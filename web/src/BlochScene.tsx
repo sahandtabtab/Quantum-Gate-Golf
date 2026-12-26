@@ -14,6 +14,7 @@ type BlochSceneProps = {
   solved: boolean;
   celebrationNonce: number;
   replayNonce: number;
+  speed: number;
   onAnimationNearEnd: () => void;
   onAnimationComplete: () => void;
 };
@@ -68,6 +69,7 @@ export default function BlochScene({
   solved,
   celebrationNonce,
   replayNonce,
+  speed,
   onAnimationNearEnd,
   onAnimationComplete,
 }: BlochSceneProps) {
@@ -125,7 +127,7 @@ export default function BlochScene({
       ? gateSequence.length
       : Math.max(1, primaryPath.length - 1);
     durationRef.current = animationMode === "replay"
-      ? Math.max(REPLAY_MIN_DURATION_MS, gateCount * REPLAY_GATE_DURATION_MS)
+      ? Math.max(REPLAY_MIN_DURATION_MS, gateCount * REPLAY_GATE_DURATION_MS) / speed
       : Math.max(SETTLE_MIN_DURATION_MS, gateCount * SETTLE_STEP_DURATION_MS);
     progressRef.current = 0;
     lastFrameTimeRef.current = 0;

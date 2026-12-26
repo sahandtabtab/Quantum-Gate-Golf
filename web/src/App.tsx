@@ -22,11 +22,12 @@ import {
 import type { Puzzle, PuzzleCase, PuzzleResult, Vec3 } from "./quantum";
 
 import {
-  HINT_COST, RANK_XP, completedCountForMode, isPuzzleUnlocked, loadProgress, modeTitle,
-  nextPuzzleForMode, numberOrZero, puzzleModeFor, puzzlesForMode, recordWin,
-  runCompletesWholeGame, saveProgress, unlockedIndexForMode, xpForPuzzle,
-  type ProgressState, type PuzzleMode,
+  HINT_COST, RANK_XP, isPuzzleUnlocked, loadProgress, numberOrZero, puzzleModeFor,
+  puzzlesForMode, recordWin, runCompletesWholeGame, saveProgress, type ProgressState,
 } from "./campaign";
+import { dailyPuzzle, dailyWin, loadDaily, localDay, saveDaily } from "./daily";
+import Menu from "./Menu";
+import { loadOptions, storeOptions } from "./Tools";
 
 const GATE_ORDER = ["X", "Y", "Z", "H", "S", "T", "SDG", "TDG"];
 const ROBUST_GATE_ORDER = ["X45", "Y45", "X90", "Y90", "XM90", "YM90", "X180", "Y180", "XM180", "YM180", "XM360"];
@@ -96,7 +97,7 @@ const CERTIFICATE_CONFETTI = Array.from({ length: 96 }, (_, index) => ({
   rotation: `${index * 31}deg`,
 }));
 
-type GameView = "levels" | "play" | "sandbox" | "complete";
+type GameView = "daily" | "levels" | "play" | "sandbox" | "complete";
 
 type ActiveRun = {
   token: number;
@@ -105,43 +106,6 @@ type ActiveRun = {
   result: PuzzleResult;
   completesWholeGame: boolean;
 };
-
-function modeCopy(mode: PuzzleMode): string {
-  if (mode === "state-transfer") {
-    return "Move |0\u27e9 to a specific target state using the given gates.";
-  }
-
-  if (mode === "unitary-design") {
-    return "Engineer a target unitary using the given gates.";
-  }
-
-  return "Build circuits that stay accurate when every available pulse overrotates.";
-}
-
-function modeEyebrow(mode: PuzzleMode): string {
-  if (mode === "state-transfer") {
-    return "State mode";
-  }
-
-  if (mode === "unitary-design") {
-    return "Design mode";
-  }
-
-  return "Robust mode";
-}
-
-function modeTagForPuzzle(puzzle: Puzzle): string | null {
-  if (puzzle.robust) {
-    return puzzle.kind === "gate-design" ? "Robust unitary" : "Robust transfer";
-  }
-
-  return puzzle.kind === "gate-design" ? "Gate design" : null;
-}
-
-function formatEpsilon(value: number): string {
-  const sign = value > 0 ? "+" : "";
-  return sign + value.toFixed(3);
-}
 
 function formatFidelityExpansion(expansion: { constant: number; linear: number; quadratic: number }): ReactNode {
   const threshold = 0.0005;
@@ -168,6 +132,11 @@ function successThresholdForPuzzle(puzzle: Puzzle): number {
 
 export default function App() {
   const [view, setView] = useState<GameView>("levels");
+  const [options, setOptions] = useState(loadOptions);
+  const [daily, setDaily] = useState(loadDaily);
+  const [today, setToday] = useState(() => localDay());
+  const dailyLevel = useMemo(() => dailyPuzzle(today), [today]);
+  const isDaily = view === "daily";
   const [puzzleId, setPuzzleId] = useState(PUZZLES[0]?.id ?? "plus_x");
   const [sequence, setSequence] = useState<string[]>([]);
   const [displaySequence, setDisplaySequence] = useState<string[]>([]);
@@ -235,7 +204,7 @@ export default function App() {
     targetState: sandboxCases[0]?.startState ?? sandboxInitialState,
     cases: sandboxCases,
   }), [sandboxCases, sandboxInitialState]);
-  const puzzle = isSandbox ? sandboxPuzzle : PUZZLES.find((item) => item.id === puzzleId) ?? PUZZLES[0];
+  const puzzle = isSandbox ? sandboxPuzzle : isDaily ? dailyLevel : PUZZLES.find((item) => item.id === puzzleId) ?? PUZZLES[0];
   const puzzleKind = puzzle.kind ?? "target";
   const isRobust = Boolean(puzzle.robust);
   const activeOverrotationEpsilon = isRobust ? FIXED_ROBUST_EPSILON : 0;
@@ -243,7 +212,7 @@ export default function App() {
   const activePuzzleCases = useMemo(() => puzzleCases(puzzle), [puzzle]);
   const primaryCase = activePuzzleCases[0];
   const activePuzzleMode = puzzleModeFor(puzzle);
-  const activeModePuzzles = isSandbox ? [] : puzzlesForMode(activePuzzleMode);
+  const activeModePuzzles = isSandbox || isDaily ? [] : puzzlesForMode(activePuzzleMode);
   const puzzleIndex = Math.max(0, activeModePuzzles.findIndex((item) => item.id === puzzle.id));
   const allowedGateSet = useMemo(() => new Set(puzzle.allowedGates ?? (isRobust ? ROBUST_GATE_ORDER : GATE_ORDER)), [isRobust, puzzle]);
   const gateLimitReached = sequence.length >= puzzle.gateLimit;
@@ -295,13 +264,30 @@ export default function App() {
   const nextLevel = activeModePuzzles[puzzleIndex + 1];
   const finalPuzzleId = PUZZLES[PUZZLES.length - 1]?.id;
 
+  // A shot already in play keeps its date even if the clock crosses midnight.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    if (view !== "levels") return;
+    const refresh = () => setToday(localDay());
+    refresh();
+    const timer = window.setInterval(refresh, 15000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [view, puzzleId]);
+
+  useEffect(() => storeOptions(options), [options]);
+  useEffect(() => saveDaily(daily), [daily]);
+
   useEffect(() => {
     saveProgress(progress);
   }, [progress]);
 
 
   useEffect(() => {
-    if (view !== "play" && view !== "sandbox") {
+    if (view === "levels" || view === "complete") {
       activeEntryKeyRef.current = "";
       return;
     }
@@ -362,6 +348,7 @@ export default function App() {
   };
 
   const playTone = (frequency: number, duration: number, volume: number, delay = 0, type: OscillatorType = "sine") => {
+    if (!options.sound) return;
     try {
       const audioContext = getAudioContext();
       if (!audioContext) {
@@ -436,14 +423,22 @@ export default function App() {
     clearRun("Sandbox");
   };
 
+  const startDaily = () => {
+    playClick();
+    setToday(localDay());
+    setView("daily");
+    clearRun("Daily shot");
+  };
+
   const resetProgress = () => {
     playClick();
-    const confirmed = window.confirm("Reset all level progress and XP?");
+    const confirmed = window.confirm("Reset all scores, XP and your daily streak?");
     if (!confirmed) {
       return;
     }
 
     setProgress({});
+    setDaily(null);
     setPuzzleId(PUZZLES[0]?.id ?? "plus_x");
     setView("levels");
     clearRun("Progress reset");
@@ -629,6 +624,10 @@ export default function App() {
       playWin();
     }
     setCelebrationNonce((current) => current + 1);
+    if (isDaily) {
+      setDaily((previous) => dailyWin(previous, today, activeRun.result.score, activeRun.sequence.length));
+      return;
+    }
     setProgress((current) => ({
       ...current,
       [activeRun.puzzle.id]: recordWin(current[activeRun.puzzle.id], activeRun.puzzle, activeRun.sequence.length, activeRun.result.score),
@@ -651,7 +650,7 @@ export default function App() {
       puzzle,
       sequence: runSequence,
       result: runResult,
-      completesWholeGame: puzzle.kind !== "sandbox" && isPuzzleSolved(puzzle, runResult.fidelity, runSequence.length) && runCompletesWholeGame(progress, puzzle.id),
+      completesWholeGame: !isDaily && puzzle.kind !== "sandbox" && isPuzzleSolved(puzzle, runResult.fidelity, runSequence.length) && runCompletesWholeGame(progress, puzzle.id),
     };
 
     setDisplaySequence(runSequence);
@@ -813,11 +812,15 @@ export default function App() {
 
   if (view === "levels") {
     return (
-      <LevelSelectScreen
+      <Menu
         progress={progress}
-        totalXp={totalXp}
+        options={options}
+        change={setOptions}
+        click={playClick}
+        daily={daily}
+        today={today}
+        startDaily={startDaily}
         availableXp={availableXp}
-        spentXp={spentXp}
         rank={rank}
         xpIntoRank={xpIntoRank}
         startPuzzle={startPuzzle}
@@ -841,6 +844,7 @@ export default function App() {
           showTrajectory={showTrajectory}
           solved={solved}
           celebrationNonce={celebrationNonce}
+          speed={options.speed}
           replayNonce={replayNonce}
           onAnimationNearEnd={revealRunResult}
           onAnimationComplete={handleAnimationComplete}
@@ -918,7 +922,7 @@ export default function App() {
           </button>
           <h2>{isSandbox ? "Sandbox controls" : isRobust ? "Robust controls" : "Gate controls"}</h2>
           <div className="panelLevelMeta">
-            <span>{isSandbox ? "Free play" : `Level ${puzzleIndex + 1} of ${activeModePuzzles.length}`}</span>
+            <span>{isSandbox ? "Free play" : isDaily ? "Daily shot" : `Level ${puzzleIndex + 1} of ${activeModePuzzles.length}`}</span>
           </div>
         </div>
 
@@ -1117,7 +1121,7 @@ export default function App() {
           </dl>
         </section>
 
-        {!isSandbox ? (
+        {!isSandbox && !isDaily ? (
         <section className="panelSection hintBox">
           <p className="hintWallet">Rank {rank} / {availableXp} XP</p>
           <div className="sectionHeader">
@@ -1135,207 +1139,6 @@ export default function App() {
         ) : null}
       </aside>
     </div>
-  );
-}
-
-function LevelSelectScreen({
-  progress,
-  totalXp,
-  availableXp,
-  spentXp,
-  rank,
-  xpIntoRank,
-  startPuzzle,
-  resetProgress,
-  showCompletion,
-  startSandbox,
-}: {
-  progress: ProgressState;
-  totalXp: number;
-  availableXp: number;
-  spentXp: number;
-  rank: number;
-  xpIntoRank: number;
-  startPuzzle: (puzzleId: string) => void;
-  resetProgress: () => void;
-  showCompletion: () => void;
-  startSandbox: () => void;
-}) {
-  const [selectedMode, setSelectedMode] = useState<PuzzleMode | null>(null);
-  const completedCount = PUZZLES.filter((item) => progress[item.id]?.solved).length;
-  const allLevelsComplete = completedCount === PUZZLES.length;
-  const xpPercent = Math.round((xpIntoRank / RANK_XP) * 100);
-  const statePuzzles = puzzlesForMode("state-transfer");
-  const designPuzzles = puzzlesForMode("unitary-design");
-  const robustPuzzles = puzzlesForMode("robust-gate-design");
-  const stateComplete = completedCountForMode("state-transfer", progress);
-  const designComplete = completedCountForMode("unitary-design", progress);
-  const robustComplete = completedCountForMode("robust-gate-design", progress);
-  const modeCards: Array<{ complete: number; mode: PuzzleMode; total: number }> = [
-    { mode: "state-transfer", complete: stateComplete, total: statePuzzles.length },
-    { mode: "unitary-design", complete: designComplete, total: designPuzzles.length },
-    { mode: "robust-gate-design", complete: robustComplete, total: robustPuzzles.length },
-  ];
-
-  const renderLevelCards = (mode: PuzzleMode, title: string) => {
-    const modePuzzles = puzzlesForMode(mode);
-    const unlockedThrough = unlockedIndexForMode(mode, progress);
-
-    return (
-      <div className="levelCardGrid">
-        {modePuzzles.map((item, index) => {
-          const record = progress[item.id];
-          const locked = index > unlockedThrough;
-          const action = record?.solved ? "Replay" : "Start";
-
-          return (
-            <button
-              type="button"
-              className={`levelCard ${record?.solved ? "cleared" : ""} ${locked ? "locked" : ""}`}
-              key={item.id}
-              disabled={locked}
-              onClick={() => startPuzzle(item.id)}
-              aria-label={locked ? `${title} level ${index + 1} locked` : `${action} ${title} Level ${index + 1}: ${plainMathText(item.title)}`}
-            >
-              <div className="levelCardTopline">
-                <span>Level {index + 1}</span>
-                <strong>{locked ? "Locked" : record?.solved ? "Cleared" : "Open"}</strong>
-              </div>
-              <h2>{renderMathLabel(item.title)}</h2>
-              <p>Gate limit: {item.gateLimit} {item.gateLimit === 1 ? "gate" : "gates"}.</p>
-              {item.gateSetLabel ? <p className="levelGateSet">{renderMathLabel(item.gateSetLabel)}</p> : null}
-              {modeTagForPuzzle(item) ? <p className="levelModeTag">{modeTagForPuzzle(item)}</p> : null}
-              <div className="levelCardStats">
-                <span>{record?.solved ? `Best: ${record.bestScore}` : `${xpForPuzzle(item, item.gateLimit)} XP`}</span>
-                <span>{record?.bestGates ? `${record.bestGates} gates` : "No run yet"}</span>
-              </div>
-            </button>
-          );
-        })}
-      </div>
-    );
-  };
-
-  if (selectedMode) {
-    const title = modeTitle(selectedMode);
-    const copy = modeCopy(selectedMode);
-    const modePuzzles = puzzlesForMode(selectedMode);
-    const modeComplete = completedCountForMode(selectedMode, progress);
-    const nextPuzzle = nextPuzzleForMode(selectedMode, progress);
-
-    return (
-      <main className="levelSelectScreen">
-        <section className="modeSubmenuHeader">
-          <button type="button" className="menuButton" onClick={() => setSelectedMode(null)}>
-            Back to modes
-          </button>
-          <div className="modeSubmenuCopy">
-            <p className="eyebrow">{modeEyebrow(selectedMode)}</p>
-            <h1>{title}</h1>
-            <p>{copy}</p>
-          </div>
-          <div className="modeSubmenuActions">
-            <strong>{modeComplete} / {modePuzzles.length} cleared</strong>
-            <button type="button" className="primaryButton" onClick={() => startPuzzle(nextPuzzle.id)}>
-              {modeComplete === modePuzzles.length ? "Review first level" : <>Continue: {renderMathLabel(nextPuzzle.title)}</>}
-            </button>
-          </div>
-        </section>
-
-        <section className="modeLevelSection" aria-label={`${title} levels`}>
-          {renderLevelCards(selectedMode, title)}
-        </section>
-      </main>
-    );
-  }
-
-  return (
-    <main className="levelSelectScreen">
-      <section className="levelHero mainMenuHero">
-        <div className="levelHeroCopy">
-          <h1>QUBIT GOLF</h1>
-          <p>
-            Choose a challenge mode: move states, synthesize unitary gates, or build circuits that resist pulse errors.
-          </p>
-          <div className="levelHeroActions mainMenuActions">
-            {allLevelsComplete ? (
-              <button type="button" className="primaryButton" onClick={showCompletion}>
-                View certificate
-              </button>
-            ) : null}
-            <button type="button" className="menuButton sandboxButton" onClick={startSandbox} aria-label="Start sandbox">
-              Open sandbox
-            </button>
-          </div>
-          <div className="mobileMenuGraphic" aria-hidden="true">
-            <MenuGraphic />
-          </div>
-          <section className="modeCardGrid mainMenuModes" aria-label="Game modes">
-            {modeCards.map((card, index) => (
-              <button
-                type="button"
-                className="modeCard"
-                key={card.mode}
-                onClick={() => setSelectedMode(card.mode)}
-                aria-label={"Open " + modeTitle(card.mode) + " levels"}
-              >
-                <span>Mode {index + 1}</span>
-                <h2>{modeTitle(card.mode)}</h2>
-                <p>{modeCopy(card.mode)}</p>
-                <strong>{card.complete} / {card.total} cleared - View levels</strong>
-              </button>
-            ))}
-          </section>
-        </div>
-
-        <div className="menuHeroSide">
-          <MenuGraphic />
-          <div className="xpCard" aria-label="Player progress">
-            <span>Rank {rank}</span>
-            <strong>{availableXp} XP</strong>
-            <div className="xpBar" aria-hidden="true">
-              <span style={{ width: `${xpPercent}%` }} />
-            </div>
-            <p>{totalXp} earned / {spentXp} spent</p>
-            <small>{xpIntoRank} / {RANK_XP} XP to next rank</small>
-            <small>{completedCount} / {PUZZLES.length} levels cleared</small>
-            <button type="button" className="textButton resetProgressButton" onClick={resetProgress} disabled={totalXp === 0 && completedCount === 0}>
-              Reset progress
-            </button>
-          </div>
-        </div>
-      </section>
-
-    </main>
-  );
-}
-
-function MenuGraphic() {
-  return (
-    <section className="quantumMenuGraphic" aria-label="Decorative Bloch sphere and quantum circuit">
-      <div className="menuBlochSphere" aria-hidden="true">
-        <span className="sphereGlow" />
-        <span className="sphereRing ringEquator" />
-        <span className="sphereRing ringMeridianA" />
-        <span className="sphereRing ringMeridianB" />
-        <span className="sphereAxis axisX" />
-        <span className="sphereAxis axisY" />
-        <span className="sphereAxis axisZ" />
-        <span className="sphereVector vectorCyan" />
-        <span className="sphereVector vectorCoral" />
-        <span className="spherePoint pointCyan" />
-        <span className="spherePoint pointCoral" />
-      </div>
-      <div className="menuCircuitGraphic" aria-hidden="true">
-        <span className="miniKet">|0⟩</span>
-        <span className="miniWire" />
-        <span className="miniGate">H</span>
-        <span className="miniGate">T</span>
-        <span className="miniGate">S⁻¹</span>
-        <span className="miniWire" />
-        <span className="miniKet">|ψ⟩</span>
-      </div>
-    </section>
   );
 }
 
