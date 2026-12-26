@@ -45,6 +45,14 @@ The lab records best results separately from campaign XP. Single-qubit experimen
 
 The two spheres display the reduced states of A and B. The width and brightness of the link indicate concurrence. A maximally entangled pure pair has concurrence 1 and both local arrows shrink to zero. The four joint amplitudes retain the phase information. Selecting detector bases changes the readout. A measurement collapses a copy, leaving the scored circuit untouched. The two-qubit Sandbox also lets you use a measurement outcome as a new input.
 
+### Compare a pair with its target
+
+In **The invisible sign**, run X on A alone. Both arrows reach the target rings, yet fidelity is zero. Choose **Compare target**. With both detectors set to Z, each state gives 01 or 10 with equal probability. Select **Try XX**. Now your pair always agrees and the target always disagrees. Changing the detector axes reveals the relative sign.
+
+The table follows the displayed state, including a paused gate or a measured copy. Cyan shows its predictions and coral shows the target. The first letter in **XY** sets A to X and the second sets B to Y. A detector’s positive result is |+⟩ in X, |+i⟩ in Y and |0⟩ in Z.
+
+When playback stops or pauses, the game suggests a setting only if it reveals a larger probability difference. It checks all nine X, Y and Z combinations, comparing the four outcome probabilities by total variation distance. Selecting **Joint state** brings back the amplitudes and measurement controls with your chosen axes. Changing axes leaves the circuit and score intact.
+
 ### Bell test
 
 In the two-qubit lab, **Bell test** uses copies of the displayed state. Compare your circuit to a Bell pair or |00⟩. Adjust the four detector directions from +z toward +x. Select a column to see the corresponding two axes on the spheres.

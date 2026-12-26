@@ -21,6 +21,87 @@ async function probabilities(page: Page) {
 const even = ["50.00%", "0.00%", "0.00%", "50.00%"];
 const odd = ["0.00%", "50.00%", "50.00%", "0.00%"];
 
+test("compare target reveals a hidden Bell sign and follows the displayed copy or playhead", async ({ page }) => {
+  await openPairs(page);
+  const press = (name: string) => button(page, name).click();
+  await press("Mission 3, The invisible sign");
+  await press("Add X on A");
+  await press("Run");
+  await expect(page.getByText("Fidelity · 0.00%")).toBeVisible({ timeout: 9000 });
+  const records = () => page.evaluate(() => localStorage.getItem("qubit-golf-pairs"));
+  const before = await records();
+  const scene = page.getByTestId("pair-scene");
+  const bounds = await scene.boundingBox();
+  const table = page.getByRole("table", { name: "Predicted joint probabilities" });
+  const cells = table.getByRole("cell");
+  await press("Compare target");
+  await expect(cells).toHaveText([...odd, ...odd]);
+  await expect(page.getByText("Same odds in ZZ")).toBeVisible();
+  expect(await scene.boundingBox()).toEqual(bounds);
+  await button(page, "Try XX").press("Enter");
+  await expect(button(page, "Joint state")).toBeFocused();
+  await expect(button(page, "Compare in X")).toHaveAttribute("aria-pressed", "true");
+  await expect(cells).toHaveText([...even, ...odd]);
+  await expect(page.getByText("A and B agree 100.00% vs 0.00%")).toBeVisible();
+  await press("Joint state");
+  expect(await probabilities(page)).toEqual(even);
+
+  await press("Measure A");
+  const copy = await probabilities(page);
+  await press("Compare target");
+  await expect(table.getByRole("rowheader", { name: "Copy" })).toBeVisible();
+  await expect(cells).toHaveText([...copy, ...odd]);
+  await press("Joint state");
+  await press("Restore");
+  await press("Compare in Z");
+  await press("Compare target");
+  await press("Add CZ");
+  await expect(cells).toHaveText([...odd, ...odd]);
+  const cursor = page.getByRole("slider", { name: "Scrub circuit" });
+  await cursor.fill("0.5");
+  await expect(cells).toHaveText([...Array(4).fill("25.00%"), ...odd]);
+  await press("Joint state");
+  await expect(cursor).toHaveValue("0.5");
+  await expect(button(page, "Select gate 2, CZ")).toBeVisible();
+  expect(await records()).toBe(before);
+  await expect(button(page, "Next")).toHaveCount(0);
+});
+
+test.describe("phone detector comparison", () => {
+  test.use({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true });
+
+  test("mixed axes reveal a phase on the wrong wire and follow the corrected run", async ({ page }) => {
+    await openPairs(page);
+    const tap = (name: string) => button(page, name).tap();
+    await page.getByRole("combobox", { name: "Select mission" }).selectOption("3");
+    for (const gate of ["H on A", "A→B", "X on A"]) await tap("Add " + gate);
+    await tap("Use wire B");
+    await tap("Add S on B");
+    await tap("Run");
+    await expect(page.getByText("Fidelity · 0.00%")).toBeVisible({ timeout: 9000 });
+    await tap("Compare target");
+    await tap("Try XY");
+    const table = page.getByRole("table");
+    await expect(table.getByRole("cell")).toHaveText([...even, ...odd]);
+    await expect(button(page, "Detector A in X")).toHaveAttribute("aria-pressed", "true");
+    await expect(button(page, "Detector B in Y")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByText("Same signs 100.00% vs 0.00%")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await tap("Use wire A");
+    await tap("Replace with S on A");
+    await expect(table.getByRole("cell")).toHaveText([...even, ...odd]);
+    await expect(button(page, "Next")).toHaveCount(0);
+    await tap("Run");
+    await expect(button(page, "Next")).toBeVisible({ timeout: 9000 });
+    await expect(page.getByText("Odds match in all 9 settings")).toBeVisible();
+    await expect(table.getByRole("cell")).toHaveText([...odd, ...odd]);
+    await tap("Next");
+    await expect(table).toHaveCount(0);
+    await tap("Sandbox");
+    await expect(button(page, "Compare target")).toHaveCount(0);
+  });
+});
+
 test("a Bell circuit entangles both wires, responds to detector changes and measures a separate copy", async ({ page }) => {
   await openPairs(page);
   const concurrence = page.locator(".pairConcurrence b");

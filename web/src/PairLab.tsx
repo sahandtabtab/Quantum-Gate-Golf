@@ -6,7 +6,7 @@ import { PairScene } from "./Scene";
 import { Tools, type Preferences } from "./Tools";
 import { useSignal } from "./signal";
 import {
-  PAIR_PUZZLES, PAIR_SANDBOX, measurePair, pairBasis, pairGateInfo, pairThreshold, simulatePair,
+  PAIR_PUZZLES, PAIR_SANDBOX, compareDetectors, measurePair, pairBasis, pairGateInfo, pairThreshold, simulatePair,
   type Basis, type PairFrame, type PairGate, type PairPuzzle, type PairRun, type PairState,
 } from "./pairs";
 import "./lab.css";
@@ -173,13 +173,78 @@ type ReadoutProps = {
   playing: boolean;
 };
 
-function Readout({ frame, bases, setBases, sample, measure, restore, playing }: ReadoutProps) {
-  const { state, probabilities } = pairBasis(frame.state, bases);
-  const correlation = probabilities[0] - probabilities[1] - probabilities[2] + probabilities[3];
+function outcomeLabel(bases: [Basis, Basis], i: number) {
+  return "|" + LABELS[bases[0]][i >> 1] + LABELS[bases[1]][i % 2] + "⟩";
+}
+
+function comparisonSummary(bases: [Basis, Basis], { difference, suggestion }: ReturnType<typeof compareDetectors>) {
+  if (!difference) return suggestion ? `Same odds in ${bases.join("")}` : "Odds match in all 9 settings";
+  const { event, current, goal } = difference;
+  if (percent(current) === percent(goal)) return `Nearly identical odds in ${bases.join("")}`;
+
+  let label;
+  if (typeof event === "number") label = outcomeLabel(bases, event);
+  else if (event === "agree") label = bases[0] === bases[1] ? "A and B agree" : "Same signs";
+  else {
+    const axis = bases[event === "A" ? 0 : 1];
+    label = `${event} in |${LABELS[axis][0]}⟩`;
+  }
+  return <>{label} <b>{percent(current)}</b> vs <b>{percent(goal)}</b></>;
+}
+
+function TargetComparison({ frame, target, bases, setBases, sample, playing }: ReadoutProps & { target: PairState }) {
+  const comparison = compareDetectors(frame.state, target, bases);
+  const { current, goal, suggestion } = comparison;
+  return (
+    <>
+      <table className="pairOdds" aria-label="Predicted joint probabilities">
+        <thead>
+          <tr>
+            <th scope="col">{bases.join("")}</th>
+            {current.map((_, i) => <th scope="col" key={i}>{outcomeLabel(bases, i)}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {[current, goal].map((row, index) => (
+            <tr key={index}>
+              <th scope="row">{index ? "Target" : sample ? "Copy" : "State"}</th>
+              {row.map((p, i) => (
+                <td key={i}>
+                  {percent(p)}
+                  <div className="pairMeter"><i style={{ width: p * 100 + "%" }} /></div>
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="labPanelRow pairDifference">
+        <span aria-live={playing ? "off" : "polite"}>{comparisonSummary(bases, comparison)}</span>
+        {!playing && suggestion && <button onClick={() => setBases(suggestion)}
+          title="Use the detector setting with the largest probability difference">
+          Try {suggestion.join("")} <Icon name="arrow" size={15} />
+        </button>}
+      </div>
+    </>
+  );
+}
+
+function Readout({ target, ...props }: ReadoutProps & { target: PairState | null }) {
+  const [comparing, setComparing] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const { bases, setBases } = props;
+  function trySetting(setting: [Basis, Basis]) {
+    setBases(setting);
+    // The suggestion disappears once the new axes are selected.
+    toggle.current?.focus({ preventScroll: true });
+  }
   return (
     <section className="pairReadout" aria-label="Joint state">
       <div className="labPanelRow">
-        <span className="labLabel">Joint state</span>
+        {target ? <button className="pairSwitch" ref={toggle} onClick={() => setComparing(!comparing)}>
+          <Icon name={comparing ? "back" : "target"} size={16} />
+          {comparing ? "Joint state" : "Compare target"}
+        </button> : <span className="labLabel">Joint state</span>}
         <div className="pairDetectors">
           {QUBITS.map((wire, i) => (
             <div key={wire} role="group" aria-label={`Detector ${wire}`}>
@@ -192,9 +257,19 @@ function Readout({ frame, bases, setBases, sample, measure, restore, playing }: 
           ))}
         </div>
       </div>
+      {comparing && target ? <TargetComparison {...props} target={target} setBases={trySetting} /> : <Amplitudes {...props} />}
+    </section>
+  );
+}
+
+function Amplitudes({ frame, bases, sample, measure, restore, playing }: ReadoutProps) {
+  const { state, probabilities } = pairBasis(frame.state, bases);
+  const correlation = probabilities[0] - probabilities[1] - probabilities[2] + probabilities[3];
+  return (
+    <>
       <div className="pairAmplitudes">
         {state.map((z, i) => {
-          const label = "|" + LABELS[bases[0]][i >> 1] + LABELS[bases[1]][i % 2] + "⟩";
+          const label = outcomeLabel(bases, i);
           const value = amplitude(z);
           return (
             <div key={i} role="group" aria-label={label}>
@@ -229,7 +304,7 @@ function Readout({ frame, bases, setBases, sample, measure, restore, playing }: 
           {sample && <button className="pairRestore" onClick={restore}>Restore</button>}
         </div>
       </div>
-    </section>
+    </>
   );
 }
 
@@ -502,7 +577,7 @@ function Session({ puzzle, index, best, dialog, options, click, finish, advance 
         </div>
         <Timeline run={run} progress={progress} played={played} measuring={!!sample}
           scrub={(value) => { setPlaying(false); seek(value); }} />
-        <Readout frame={frame} bases={bases} setBases={setBases} sample={sample} measure={measure}
+        <Readout frame={frame} target={puzzle.target} bases={bases} setBases={setBases} sample={sample} measure={measure}
           restore={() => { click(); setSample(null); }} playing={playing} />
       </div>
       <div className="labConsole">

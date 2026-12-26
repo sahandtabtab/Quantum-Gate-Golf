@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import {
-  PAIR_PUZZLES, PAIR_SANDBOX, applyPairGate, measurePair, pairBasis, pairFidelity, pairFrame,
+  PAIR_PUZZLES, PAIR_SANDBOX, applyPairGate, compareDetectors, measurePair, pairBasis, pairFidelity, pairFrame,
   pairGateInfo, pairProbabilities, simulatePair, type Basis, type PairGate, type PairState,
 } from "../src/pairs";
 import { STANDARD_GATES, type Vec3 } from "../src/quantum";
@@ -121,6 +121,59 @@ test("basis amplitudes, marginal means and correlations agree for all pairs of d
   const quarter = run("HA", "CNOT_AB", "XB", "SA").final.state;
   near(pairProbabilities(quarter, "Y", "X"), [.5, 0, 0, .5]);
   near(pairProbabilities(quarter, "X", "Y"), [0, .5, .5, 0]);
+});
+
+test("the comparison distinguishes relative phases hidden from every same-axis detector", () => {
+  const quarter = PAIR_PUZZLES.find(p => p.id === "pair-quarter")!;
+  const target = quarter.target!;
+  const other = simulatePair(quarter, ["HA", "CNOT_AB", "XB", "SB"]).final.state;
+  expect(pairFidelity(other, target)).toBeCloseTo(0, 12);
+  for (const axis of bases) {
+    const comparison = compareDetectors(other, target, [axis, axis]);
+    expect(comparison.difference).toBeNull();
+    expect(comparison.suggestion).toEqual(["X", "Y"]);
+  }
+  const xy = compareDetectors(other, target, ["X", "Y"]);
+  near(xy.current, [.5, 0, 0, .5]);
+  near(xy.goal, [0, .5, .5, 0]);
+  expect(xy.difference?.event).toBe("agree");
+  expect(xy.suggestion).toBeNull();
+  // YX is equally informative with reversed predictions. Keep it selected.
+  const yx = compareDetectors(other, target, ["Y", "X"]);
+  near(yx.current, xy.goal);
+  near(yx.goal, xy.current);
+  expect(yx.suggestion).toBeNull();
+  const phased = target.map(({ re, im }) => ({ re: -im, im: re })) as PairState;
+  expect(compareDetectors(phased, target, ["X", "Y"])).toMatchObject({ difference: null, suggestion: null });
+});
+
+test("comparison finds the largest observable probability gap across all missions and detector pairs", () => {
+  const settings = bases.flatMap(a => bases.map(b => [a, b] as [Basis, Basis]));
+  for (const puzzle of PAIR_PUZZLES) {
+    const target = puzzle.target!;
+    const run = simulatePair(puzzle, puzzle.solution);
+    for (const state of [puzzle.initial, run.at(.37).state, run.final.state]) {
+      // Independently check all subsets of the four possible detector outcomes.
+      const gaps = settings.map(setting => {
+        const actual = pairProbabilities(state, ...setting);
+        const desired = pairProbabilities(target, ...setting);
+        return Math.max(...Array.from({ length: 16 }, (_, mask) =>
+          actual.reduce((sum, p, i) => mask & (1 << i) ? sum + p - desired[i] : sum, 0)));
+      });
+      const best = Math.max(...gaps);
+      for (const [i, setting] of settings.entries()) {
+        const { difference, suggestion } = compareDetectors(state, target, setting);
+        const gap = difference ? Math.abs(difference.current - difference.goal) : 0;
+        expect(gap).toBeCloseTo(gaps[i], 10);
+        if (!suggestion) expect(gap).toBeCloseTo(best, 10);
+        else {
+          const chosen = settings.findIndex(([a, b]) => a === suggestion[0] && b === suggestion[1]);
+          expect(gaps[chosen]).toBeCloseTo(best, 10);
+          expect(gaps[chosen]).toBeGreaterThan(gap + 1e-10);
+        }
+      }
+    }
+  }
 });
 
 test("local projective measurement collapses a Bell pair and repeated measurements are stable", () => {

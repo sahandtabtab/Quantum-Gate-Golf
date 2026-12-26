@@ -102,11 +102,41 @@
   background-color: color-mix(in srgb, var(--wire) 6%, transparent);
   border-color: currentColor;
 }
+.pairSwitch, .pairDifference button {
+  min-height: 32px;
+  gap: 6px;
+  font-size: 14px;
+}
+.pairSwitch svg { color: var(--coral); }
+.pairSwitch:hover, .pairDifference button { color: var(--cyan); }
+/* Keep the spheres stationary when switching readouts. */
+.pairOdds, .pairAmplitudes {
+  margin-block: clamp(10px, 1.9vh, 24px);
+  min-height: 88px;
+}
+.pairOdds {
+  table-layout: fixed;
+  border-spacing: 0;
+  width: 100%;
+  text-align: left;
+}
+.pairOdds th, .pairOdds td { padding: 0 0 0 clamp(10px, 2vw, 38px); }
+.pairOdds th { font-size: 15px; font-weight: 450; }
+.pairOdds th:first-child { padding: 0; width: 56px; font-size: 13px; color: var(--muted); }
+.pairOdds tbody tr, .pairDifference b { color: var(--cyan); }
+.pairOdds tbody tr:last-child, .pairDifference b:last-child { color: var(--coral); }
+.pairOdds tbody th:first-child { color: inherit; }
+.pairOdds td, .pairDifference b { font: 14px var(--labMono); }
+.pairOdds .pairMeter { margin: 4px 0 0; }
+.pairOdds .pairMeter i { background: currentColor; box-shadow: none; }
+.pairDifference { min-height: 33px; font-size: 14px; gap: 6px; color: var(--muted); }
+.pairDifference b { white-space: nowrap; }
+.pairDifference b:first-child { margin-left: 6px; }
+.pairDifference button { flex-shrink: 0; }
 .pairAmplitudes {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: clamp(14px, 2.2vw, 38px);
-  margin-block: clamp(10px, 1.9vh, 24px);
 }
 .pairAmplitudes > div { display: grid; gap: 5px; }
 .pairVector { gap: 8px; font-size: 17px; }
@@ -244,6 +274,7 @@
   .pairVector { gap: 6px; }
   .pairVector svg { width: 28px; height: 28px; }
   .pairAmplitudes { gap: 16px; }
+  .pairOdds, .pairAmplitudes { min-height: 82px; }
   .pairComplex { font-size: 12px; }
   .pairConcurrence b { display: block; margin: 5px 0; }
   .pairMeasure button { padding-inline: 9px; }
@@ -264,7 +295,7 @@
 @media (min-width: 861px) and (max-height: 770px) {
   .pairLab .labConsole { gap: 14px; }
   .pairReadout { padding-block: 8px 12px; }
-  .pairAmplitudes { margin-block: 10px; }
+  .pairAmplitudes, .pairOdds { margin-block: 10px; }
   .pairGoal { gap: 4px 12px; margin-top: 12px; }
 }
 @media (max-width: 860px) {
@@ -284,7 +315,8 @@
   .pairDetectors { gap: 16px; }
   .pairDetectors button { width: 32px; height: 36px; }
   .pairDetectors b { margin-right: 5px; }
-  .pairAmplitudes { margin-block: 8px 12px; }
+  .pairAmplitudes, .pairOdds { margin-block: 8px 12px; }
+  .pairSwitch, .pairDifference, .pairDifference button { min-height: 36px; }
   .pairMeasure button { min-height: 36px; }
   .pairLab .labBrief h1 { margin-top: 9px; }
   .pairGoal { margin-top: 8px; gap: 3px 10px; }
@@ -298,6 +330,14 @@
   .pairLab .labBack { font-size: 17px; gap: 8px; }
   .pairReadout .labLabel { line-height: 1.18; max-width: 52px; }
   .pairAmplitudes { gap: 9px; }
+  .pairSwitch, .pairDifference button { gap: 4px; font-size: 12px; text-align: left; }
+  .pairOdds, .pairAmplitudes { min-height: 70px; }
+  .pairOdds th:first-child { width: 39px; font-size: 12px; }
+  .pairOdds th, .pairOdds td { padding-left: 7px; }
+  .pairOdds th { font-size: 13px; }
+  .pairOdds td, .pairDifference, .pairDifference b { font-size: clamp(12px, 3.3vw, 13px); }
+  .pairOdds .pairMeter { margin-top: 2px; }
+  .pairDifference b:first-child { margin-left: 2px; }
   .pairAmplitudes > div { gap: 3px; }
   .pairComplex { font-size: clamp(9px, 2.9vw, 12px); }
   .pairAmplitudes b { font-size: 13px; }

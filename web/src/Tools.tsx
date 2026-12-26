@@ -102,6 +102,7 @@ export function Tools({ options, change, reset, compact = false, lab = false, pa
                 <>
                   <Lesson icon="circuit" title="Build two wires">Choose A or B for a single-qubit gate. A dot marks a control. Select a gate to move it or remove it. When the circuit is full, choosing a gate replaces the selection.</Lesson>
                   <Lesson icon="orbit" title="Read the link">Each globe shows the local state of one qubit. When the arrows shrink and the link brightens, the pair becomes entangled. Concurrence ranges from 0 for a product state to 1 for a maximally entangled pair.</Lesson>
+                    <Lesson icon="target" title="Compare target">Two pairs can look identical on the spheres. Compare their predicted outcomes, then try the suggested detector axes to see where the probabilities differ most. In XY, A measures X and B measures Y.</Lesson>
                   <Lesson icon="pulse" title="Test a prediction">Select X, Y or Z for each detector. Measure one qubit on a copy, then check what you can predict about the other. Restore the copy to try again.</Lesson>
                 </>
               )}

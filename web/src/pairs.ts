@@ -273,6 +273,57 @@ export function pairProbabilities(state: PairState, a: Basis, b: Basis): PairPro
   return pairBasis(state, [a, b]).probabilities;
 }
 
+// Prefer a common axis on ties. Keep the player's axes if they already
+// distinguish the states just as well.
+const detectorSettings: [Basis, Basis][] = [
+  ["X", "X"], ["Y", "Y"], ["Z", "Z"],
+  ["X", "Y"], ["Y", "X"], ["X", "Z"], ["Z", "X"], ["Y", "Z"], ["Z", "Y"],
+];
+
+// Among four outcomes, every event is a single outcome, a pair or the
+// complement of one of these. Complements have the same absolute gap.
+// These seven events therefore attain the total variation distance.
+function detectorEvents([p, q, r, s]: PairProbabilities) {
+  return [
+    { event: "agree", probability: p + s },
+    { event: "A", probability: p + q },
+    { event: "B", probability: p + r },
+    { event: 0, probability: p }, { event: 1, probability: q },
+    { event: 2, probability: r }, { event: 3, probability: s },
+  ] as const;
+}
+
+/** Compare predicted counts without sampling or collapsing either state. */
+export function compareDetectors(state: PairState, target: PairState, bases: [Basis, Basis]) {
+  const tolerance = 1e-10;
+  const current = pairProbabilities(state, ...bases);
+  const goal = pairProbabilities(target, ...bases);
+  const events = detectorEvents(current);
+  const goals = detectorEvents(goal);
+  let difference = null;
+  let largest = 0;
+  for (const [i, { event, probability }] of events.entries()) {
+    const gap = Math.abs(probability - goals[i].probability);
+    if (gap > largest + tolerance) {
+      largest = gap;
+      difference = { event, current: probability, goal: goals[i].probability };
+    }
+  }
+
+  let suggestion = null;
+  for (const setting of detectorSettings) {
+    if (setting[0] === bases[0] && setting[1] === bases[1]) continue;
+    const here = pairProbabilities(state, ...setting);
+    const there = pairProbabilities(target, ...setting);
+    const gap = here.reduce((sum, p, i) => sum + Math.abs(p - there[i]), 0) / 2;
+    if (gap > largest + tolerance) {
+      largest = gap;
+      suggestion = setting;
+    }
+  }
+  return { current, goal, difference, suggestion };
+}
+
 /** Project one wire onto an eigenstate of the selected Pauli operator.
  * Outcome 0 is the +1 eigenstate. The returned state is back in Z coordinates. */
 export function measurePair(state: PairState, qubit: Qubit, basis: Basis = "Z", random = Math.random) {
