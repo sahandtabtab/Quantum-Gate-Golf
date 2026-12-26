@@ -92,8 +92,7 @@
 .statusPanel .missionState { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .missionState:has(.solved, .running, .failed) { margin-top: 20px; }
 .missionState .statusPill:not(.solved, .running, .failed) { display: none; }
-.missionState .solved, .game .pass { color: light-dark(#08654f, #89efd0); }
-.missionState .failed { color: var(--target); }
+.game .pass { color: light-dark(#08654f, #89efd0); }
 .missionState .running { color: var(--cyan); }
 .missionState .running::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: playing .65s alternate infinite; }
 .missionState .paused::before { animation: none; }

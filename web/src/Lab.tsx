@@ -7,6 +7,7 @@ import {
 } from "./dynamics";
 import { rememberLevel } from "./resume";
 import { Icon } from "./Icon";
+import { frameLabRun, ResultCue } from "./ResultCue";
 import { LabScene } from "./Scene";
 import { Tools, type Preferences } from "./Tools";
 import { useSignal } from "./signal";
@@ -169,6 +170,7 @@ function ExperimentView({ experiment, navigation, extended, sound, speed, inDial
   const dirty = played.length !== gates.length || gates.some((gate, i) => gate !== played[i]);
   const paused = !playing && played.length > 0 && progress < 1;
   const result = finished && !playing && !dirty;
+  const outcome = run.solved ? "win" : "miss";
   const full = gates.length === gateLimit;
 
   function seek(t: number) {
@@ -198,9 +200,7 @@ function ExperimentView({ experiment, navigation, extended, sound, speed, inDial
   function start(replay = false) {
     if (playing || !(replay ? played : gates).length) return;
     click();
-    if (stage.current && stage.current.getBoundingClientRect().top < 0) {
-      stage.current.scrollIntoView({ block: "start" });
-    }
+    frameLabRun(stage.current);
     if (!replay) {
       setPlayed(gates);
       setFinished(false);
@@ -290,6 +290,7 @@ function ExperimentView({ experiment, navigation, extended, sound, speed, inDial
       <div className="labStage" ref={stage}>
         <div className="labViewport">
           <LabScene scan={scan} run={run} progress={progress} mode={mode} target={experiment.target} resetView={resetView} />
+          {finished && <ResultCue outcome={outcome} hidden={!result || progress < 1} />}
           <Instrument experiment={experiment} frame={frame} />
           <button className="labOrbit" aria-label="Reset view" title="Reset view" onClick={() => setResetView((v) => v + 1)}>
             <Icon name="orbit" size={23} />
@@ -363,8 +364,9 @@ function ExperimentView({ experiment, navigation, extended, sound, speed, inDial
         {!control && <Probe experiment={experiment} frame={frame} scan={scan} onScan={setScan} />}
         <div className="labResponse">
           <div className="labPanelRow">
-            <span aria-live="polite" className={result && run.solved ? "labWin" : ""}>
-              {result ? (run.solved ? "Solved" : "Last run") + " · " + scorePercent(run.final.score, experiment.threshold)
+            <span aria-live="polite" data-outcome={result ? outcome : undefined}>
+              {result && <Icon name={run.solved ? "check" : "close"} size={18} />}
+              {result ? (run.solved ? "Solved" : "Try again") + " · " + scorePercent(run.final.score, experiment.threshold)
                 : playing ? "Running" : paused && !dirty ? "Paused" : played.length ? "Draft changed"
                 : gates === preset ? "Run the preset or edit it" : gates.length ? "Ready to run" : "Empty sequence"}
             </span>

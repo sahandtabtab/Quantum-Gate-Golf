@@ -26,7 +26,7 @@ test("compare target reveals a hidden Bell sign and follows the displayed copy o
   await press("Mission 3, The invisible sign");
   await press("Add X on A");
   await press("Run");
-  await expect(page.getByText("Fidelity · 0.00%")).toBeVisible({ timeout: 9000 });
+  await expect(page.getByText("Try again · 0.00%")).toBeVisible({ timeout: 9000 });
   const records = () => page.evaluate(() => localStorage.getItem("qubit-golf-pairs"));
   const before = await records();
   const scene = page.getByTestId("pair-scene");
@@ -77,7 +77,10 @@ test.describe("phone detector comparison", () => {
     await tap("Use wire B");
     await tap("Add S on B");
     await tap("Run");
-    await expect(page.getByText("Fidelity · 0.00%")).toBeVisible({ timeout: 9000 });
+    await expect(page.getByText("Try again · 0.00%")).toBeVisible({ timeout: 9000 });
+    const verdict = await page.locator(".labResponse [data-outcome]").boundingBox();
+    const controls = await page.locator(".labTransport").boundingBox();
+    expect(verdict!.y + verdict!.height).toBeLessThan(controls!.y);
     await tap("Compare target");
     await tap("Try XY");
     const table = page.getByRole("table");

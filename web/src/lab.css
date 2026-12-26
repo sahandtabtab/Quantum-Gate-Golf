@@ -289,7 +289,6 @@
 }
 .labResponse button { gap: 7px; min-height: 34px; }
 .labResponse p, .labWave p { font-size: 13px; margin-top: 6px; }
-.labWin { color: var(--cyan); }
 .labTransport { gap: 8px; }
 .labTransport button {
   min-height: 48px;

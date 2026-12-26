@@ -97,7 +97,7 @@ test("a near miss that rounds up to the threshold is still shown as below it", a
   await page.getByRole("slider", { name: "x drive, slice 3" }).press("ArrowUp");
   await page.getByRole("slider", { name: "x drive, slice 4" }).press("ArrowUp");
   await button(page, "Run").click();
-  await expect(page.getByText("Last run · <99.90%")).toBeVisible({ timeout: 10000 });
+  await expect(page.getByText("Try again · <99.90%")).toBeVisible({ timeout: 10000 });
   await expect(page.getByText("Best <99.90%")).toBeVisible();
   await expect(page.locator(".labTraceLabel").first()).toContainText("<99.90%");
   await expect(button(page, "Next")).toHaveCount(0);

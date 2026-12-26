@@ -39,6 +39,7 @@ import { dailyPuzzle, dailyWin, dayLabel, loadDaily, localDay, saveDaily } from 
 import Menu, { twoDigits } from "./Menu";
 import { loadOptions, storeOptions, Tools, FullDetail, type Options } from "./Tools";
 import { Icon } from "./Icon";
+import { ResultCue } from "./ResultCue";
 import Rush, { resetRush } from "./Rush";
 import { PulseError } from "./PulseError";
 import { Circuit, CircuitLibrary } from "./Circuit";
@@ -253,6 +254,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
   const robustFidelityExpansion = useMemo(() => isRobust && sequence.length > 0 ? fidelityExpansionForSequence(puzzle, sequence) : null, [isRobust, puzzle, sequence]);
   const unitarySpec = useMemo(() => unitarySpecForPuzzle(puzzle), [puzzle]);
   const solved = !isSandbox && resultRevealed && isPuzzleSolved(puzzle, result.fidelity, displaySequence.length);
+  const outcome = resultRevealed && !isSandbox ? (solved ? "win" : "miss") : undefined;
   // At the cap, an explicit selection (or the just-missed shot) can be
   // corrected in place. Never replace a draft on the basis of a stale replay.
   const missedDraft = resultRevealed && !solved && !isSandbox && sequence.length === displaySequence.length
@@ -817,11 +819,11 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
               <span><Tex>{`≥ ${(puzzleSuccessThreshold * 100).toFixed(1)}%`}</Tex> fidelity</span>
             </div>}
           </div>
-          <div ref={feedbackRef} className="shotFeedback"
+          <div ref={feedbackRef} className="shotFeedback" data-outcome={outcome}
             style={{ minHeight: isRunning && !resultRevealed ? feedbackHeight : undefined }}>
             <div className="missionState" aria-live="polite">
-              <span className={`statusPill ${solved ? "solved" : isRunning ? "running" : resultRevealed && !isSandbox ? "failed" : ""}${paused ? " paused" : ""}`}>
-                {solved && <Icon name="check" size={16} />}{statusText}
+              <span className={`statusPill ${solved ? "solved" : outcome ? "failed" : isRunning ? "running" : ""}${paused ? " paused" : ""}`}>
+                {outcome && <Icon name={solved ? "check" : "close"} size={22} />}{statusText}
               </span>
               {solved && !!earned && <strong className="award">+{earned} XP</strong>}
               {solved && isDaily && <strong className="award">{daily?.streak} day streak</strong>}
@@ -831,7 +833,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
                 </button>
               )}
             </div>
-            {resultRevealed && !isSandbox && <p role="status" className="coach">
+            {outcome && <p role="status" className="coach">
               {prose(lessonFor(puzzle, result, displaySequence, solved, earlierPeak, activeOverrotationEpsilon))}
             </p>}
           </div>
@@ -963,6 +965,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
               onAnimationNearEnd={revealRunResult}
               onAnimationComplete={handleAnimationComplete}
             />
+            {outcome && <ResultCue outcome={outcome} />}
             {isSandbox && picking && (
               <button className="pickPrompt" aria-label="Cancel picking" onClick={()=>pick(null)}>
                 {picking==="axis"?"Tap the sphere to set the axis":"Tap the sphere to set the start"} <Icon name="close" size={15}/>

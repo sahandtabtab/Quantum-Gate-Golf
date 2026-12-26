@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { rememberLevel } from "./resume";
 import BellBench from "./BellBench";
 import { Icon } from "./Icon";
+import { frameLabRun, ResultCue } from "./ResultCue";
 import { PairScene } from "./Scene";
 import { Tools, type Preferences } from "./Tools";
 import { useSignal } from "./signal";
@@ -460,6 +461,7 @@ function Session({ puzzle, index, best, dialog, options, click, finish, advance 
   const sandbox = !puzzle.target;
   const dirty = played.length !== draft.gates.length || played.some((gate, i) => gate !== draft.gates[i]);
   const finished = complete && progress === 1 && !dirty && !playing;
+  const outcome = run.solved ? "win" : "miss";
   const resume = played.length > 0 && progress < 1 && !dirty;
   const active = playing && !dialog;
   const current = played[frame.gateIndex];
@@ -494,8 +496,7 @@ function Session({ puzzle, index, best, dialog, options, click, finish, advance 
   function start(replay = false) {
     if (playing || !(replay ? played : draft.gates).length) return;
     click();
-    const rect = stage.current?.getBoundingClientRect();
-    if (rect && (rect.top < 0 || rect.bottom > window.innerHeight)) stage.current?.scrollIntoView({ block: "start" });
+    frameLabRun(stage.current);
     if (!replay && !resume) {
       setPlayed(draft.gates);
       setComplete(false);
@@ -574,6 +575,7 @@ function Session({ puzzle, index, best, dialog, options, click, finish, advance 
       <div className="labStage" ref={stage}>
         <div className="labViewport">
           <PairScene run={view} progress={sample ? 0 : progress} resetView={resetView} bases={bases} target={puzzle.target} />
+          {complete && !sandbox && <ResultCue outcome={outcome} hidden={!finished} />}
           <button className="labOrbit" title="Reset view" aria-label="Reset view" onClick={() => setResetView((v) => v + 1)}>
             <Icon name="orbit" size={23} />
           </button>
@@ -627,8 +629,9 @@ function Session({ puzzle, index, best, dialog, options, click, finish, advance 
         </div>
         <div className="labResponse">
           <div className="labPanelRow">
-            <span aria-live="polite" className={finished && run.solved ? "labWin" : ""}>
-              {finished && run.final.score !== null ? (run.solved ? "Solved" : "Fidelity") + " · " + percent(run.final.score)
+            <span aria-live="polite" data-outcome={finished && !sandbox ? outcome : undefined}>
+              {finished && !sandbox && <Icon name={run.solved ? "check" : "close"} size={18} />}
+              {finished && run.final.score !== null ? (run.solved ? "Solved" : "Try again") + " · " + percent(run.final.score)
                 : playing ? "Running" : resume ? "Paused" : played.length ? dirty ? "Draft changed" : "Run complete"
                 : draft.gates.length ? "Ready to run" : "Choose a gate to begin"}
             </span>

@@ -1,0 +1,49 @@
+[data-outcome="win"] { --outcome: light-dark(#087052, #8de7bd); }
+[data-outcome="miss"] { --outcome: light-dark(#ad4025, #ff9e83); }
+
+.resultCue {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  container-type: size;
+  pointer-events: none;
+  color: var(--outcome);
+}
+.resultCue svg {
+  position: absolute;
+  width: clamp(38px, 13cqmin, 72px);
+  right: max(4%, 50% - 46cqmin);
+  bottom: max(4%, 50% - 46cqmin);
+}
+.pairLab .resultCue svg { right: 50%; translate: 50% 0; }
+
+.shotFeedback[data-outcome] .statusPill, .labResponse [data-outcome] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--outcome);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.shotFeedback[data-outcome] .statusPill { font-size: clamp(21px, 1.8vw, 30px); }
+.shotFeedback[data-outcome] .coach { border-color: var(--outcome); }
+.labResponse [data-outcome] { font-size: clamp(14px, 4vw, 17px); }
+[data-outcome] .icon { stroke-width: 2.3; }
+@media (max-width: 640px) {
+  .shotFeedback[data-outcome] .statusPill { font-size: 18px; }
+  .shotFeedback[data-outcome] .missionState { gap: 6px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .resultCue { animation: resultFade 1.8s ease-out both; }
+  .resultCue path { stroke-dasharray: 1; animation: drawResult .32s ease-out both; }
+  .resultCue path + path { animation-delay: .12s; }
+  .shotFeedback[data-outcome] .statusPill, .labResponse [data-outcome] {
+    animation: resultEnter .28s ease-out both;
+  }
+}
+@keyframes drawResult { from { stroke-dashoffset: 1; } }
+@keyframes resultFade { 0%, 100% { opacity: 0; } 10%, 72% { opacity: 1; } }
+@keyframes resultEnter { from { opacity: 0; transform: translateY(4px); } }
