@@ -206,8 +206,11 @@ export function lessonFor(puzzle: Puzzle, result: PuzzleResult, gates: string[],
   const { finalBloch: [x, y, z], targetBloch, cases } = result;
   if (puzzle.robust) {
     if (gates.length < puzzle.gateLimit) return "Use all " + puzzle.gateLimit + " pulses. Each turn overshoots by 10%.";
-    return solved ? "The turns compensate for each other at this error setting." :
-      "Try changing the pulse axes. A turn about −x reverses the direction of an x pulse.";
+    if (!solved) return "Try changing the pulse axes. A turn about −x reverses the direction of an x pulse.";
+    const ideal = evaluatePuzzle(puzzle, gates, 0).fidelity;
+    return ideal < (puzzle.successThreshold ?? .999)
+      ? `With ideal pulses, fidelity drops to ${(ideal * 100).toFixed(2)}%. Try ε = −0.1.`
+      : "Your circuit also meets the target with ideal pulses. Try ε = −0.1.";
   }
   if (puzzle.kind === "gate-design") {
     if (solved) return "All three probes agree with the target rotation up to global phase.";

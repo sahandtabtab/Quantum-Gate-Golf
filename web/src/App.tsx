@@ -36,7 +36,7 @@ import Menu, { twoDigits } from "./Menu";
 import { loadOptions, storeOptions, Tools, FullDetail, type Options } from "./Tools";
 import { Icon } from "./Icon";
 import Rush, { resetRush } from "./Rush";
-import { Sensitivity } from "./Experiments";
+import { PulseError } from "./PulseError";
 import { Circuit, CircuitLibrary } from "./Circuit";
 import { resetPairs } from "./PairLab";
 import { resetDetective } from "./Detective";
@@ -1020,7 +1020,10 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
             show={showReadout}
             expansion={isRobust && (robustFidelityExpansion ? formatFidelityExpansion(robustFidelityExpansion) : "Add gates to estimate.")}
           />
-          {isRobust && resultRevealed && <Sensitivity puzzle={puzzle} gates={displaySequence} epsilon={activeOverrotationEpsilon} />}
+          {isRobust && showReview && !isRunning && (
+            <PulseError puzzle={puzzle} gates={displaySequence} pinned={comparison}
+              epsilon={activeOverrotationEpsilon} focusedProbe={focusedProbe} />
+          )}
         </aside>
         <Circuit
           draft={sequence} played={displaySequence} limit={puzzle.gateLimit} start={circuitStartLabel}

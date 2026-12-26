@@ -394,7 +394,7 @@
 .shotDots i { aspect-ratio: 1; border-radius: 50%; background: var(--probe-3); animation: sampleDot .25s ease-out both; }
 .shotDots .hit { background: var(--cyan); }
 @keyframes sampleDot { from { opacity: 0; transform: scale(.25); } }
-.samples p, .sensitivity p { font-size: 12px; line-height: 1.5; color: var(--muted); margin-top: 10px; }
+.samples p, .sensitivity .pulseData p { font-size: 12px; line-height: 1.5; color: var(--muted); margin-top: 10px; }
 .probability .switches { margin-bottom: 9px; }
 .game .copyExperiment { width: min(700px, 94vw); max-width: 94vw; max-height: calc(100dvh - 16px); font-size: 13px; }
 .copyExperiment .sheetContent { padding: clamp(16px, 3vw, 26px); }
@@ -440,10 +440,72 @@
   .copyExperiment .switches button { min-height: 36px; }
   .copyExperiment .meter { margin-top: 5px; }
 }
-.sensitivity { border-top: 1px solid var(--line); }
-.sensitivity summary { padding-block: 16px; cursor: pointer; color: var(--cyan); }
-.sensitivity svg { cursor: crosshair; width: 100%; }
-.sensitivity span { color: var(--muted); }
+.explorePulse { width: 100%; min-height: 48px; border-top: 1px solid var(--line); color: var(--cyan); }
+.explorePulse .icon:last-child { margin-left: auto; }
+.game .sensitivity { width: min(760px, 94vw); max-width: 94vw; max-height: calc(100dvh - 16px); }
+.sensitivity .sheetContent { padding: clamp(14px, 3vw, 24px); }
+.sensitivity h2 { text-transform: none; letter-spacing: -.04em; }
+.pulseGrid { display: grid; grid-template-columns: 1fr minmax(268px, 1fr); gap: 24px; margin-top: 12px; }
+.pulseView { display: flex; flex-direction: column; min-width: 0; }
+.pulseSphere { position: relative; flex: 1; }
+.pulseView .probeGuide { justify-content: center; padding-top: 8px; }
+.sensitivity .switches button { padding: 8px 12px; font-weight: 500; min-height: 34px; }
+.pulseData strong { font-size: 20px; font-weight: 500; }
+.firstPulse { color: var(--muted); margin-top: 4px; }
+.pulsePlot {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 12px;
+  margin: 22px 7px 14px 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.pulseScale { display: flex; flex-direction: column; justify-content: space-between; text-align: right; margin-block: -8px; }
+.pulsePlot .row { grid-column: 2; }
+.pulseChart { position: relative; }
+.pulseChart svg { display: block; overflow: visible; width: 100%; }
+.pulseChart g { stroke: currentColor; }
+.pulseChart g, .sensitivity tbody tr { color: var(--cyan); }
+.pulseChart g + g, .sensitivity tbody tr + tr { color: var(--ghost); }
+.pulseChart g + g polyline { stroke-dasharray: 7 5; }
+/* Align the native thumb's centre with the full width of the plot. */
+.pulseChart input {
+  position: absolute; inset: 0 -6px; width: calc(100% + 12px); height: 100%;
+  appearance: none; margin: 0; background: transparent; cursor: ew-resize; touch-action: pan-y;
+}
+.pulseChart input::-webkit-slider-thumb { appearance: none; width: 12px; height: 12px; background: transparent; }
+.pulseChart input::-moz-range-thumb { width: 12px; height: 12px; border: 0; background: transparent; }
+.sensitivity table { width: 100%; border-collapse: collapse; text-align: right; }
+.sensitivity th, .sensitivity td { padding: 6px 0; font-weight: 500; }
+.sensitivity th:first-child { text-align: left; }
+.sensitivity thead { border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+.sensitivity thead th:last-child { color: var(--probe-2); }
+.sensitivity tbody th::before {
+  content: ""; display: inline-block; width: 18px; margin-right: 7px; vertical-align: middle; border-top: 2px solid;
+}
+.sensitivity tbody tr + tr th::before { border-top-style: dashed; }
+@media (max-width: 620px) and (orientation: portrait), (max-width: 540px) {
+  .pulseGrid { grid-template-columns: 1fr; gap: 12px; margin-top: 0; }
+  .pulseSphere { flex: none; height: clamp(144px, 100dvh - 466px, 270px); }
+  .pulseSphere:has(+ .switches) { height: clamp(144px, 100dvh - 510px, 270px); }
+  .pulseData strong { font-size: 18px; }
+}
+@media (max-height: 680px) {
+  .sensitivity .sheetContent { padding: 6px 14px 10px; }
+  .game .sensitivity h2 { font-size: 22px; }
+  .pulseGrid { gap: 8px; margin-top: 0; }
+  .pulseView .pulseSphere { height: clamp(132px, 100dvh - 438px, 250px); }
+  .pulsePlot { margin-block: 14px 4px; }
+  .sensitivity .switches button { padding: 4px 9px; min-height: 32px; }
+  .sensitivity th, .sensitivity td { padding-block: 4px; }
+  .sensitivity .pulseData p { margin-top: 3px; }
+}
+@media (max-height: 390px) and (min-width: 541px) {
+  .sensitivity .sheetContent { padding-block: 3px 6px; }
+  .sensitivity .tool { min-height: 34px; }
+  .pulsePlot { margin-block: 10px 2px; row-gap: 6px; }
+  .sensitivity th, .sensitivity td { padding-block: 2px; }
+}
 
 /* Single-wire editor */
 .circuitPanel {

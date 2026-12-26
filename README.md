@@ -81,7 +81,15 @@ The bookmark opens the **Circuit library**. Save and reload drafts, compare traj
 
 In Sandbox, enter initial angles or use the crosshair beside an input to select a state or rotation axis directly on the sphere.
 
-In a robust challenge, the draft’s fidelity expansion estimates sensitivity near zero error. The smooth case uses centered differences with h = 0.001. At a simple zero of the trace overlap, an absolute-value term describes the cusp. **Explore pulse error** plots fidelity over ε from −0.2 to +0.2. Scoring uses ε = 0.1.
+### Explore pulse error
+
+In **Robust bit flip**, run a single 180° pulse around x. Open **Explore pulse error** and switch between **Ideal** and **Scored**. With ideal pulses the arrow reaches |1⟩. At ε = +0.1 the pulse turns through 198° and fidelity falls to 97.553%.
+
+Close the experiment, choose **Pin path**, then use **Undo** and try a three-pulse circuit. Open the experiment again. Drag or tap the graph to vary the fractional error on every pulse in both circuits. The solid line follows your last run and the dashed line follows the pin. Both show fidelity against the ideal target. In **Robust X gate**, switching the probe changes the sphere while the graph keeps showing whole-gate fidelity.
+
+The last column counts how many of 81 settings from −0.2 to +0.2 reach 99.8% fidelity. The single pulse reaches it at 11 settings. Can you widen the range? Only the run at ε = +0.1 with the required pulse count can clear the level.
+
+The draft’s fidelity expansion estimates sensitivity near zero error. The smooth case uses centered differences with h = 0.001. At a simple zero of the trace overlap, an absolute-value term describes the cusp.
 
 ### Measure a single qubit
 

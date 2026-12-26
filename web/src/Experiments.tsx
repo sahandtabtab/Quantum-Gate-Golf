@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
 import Scene from "./Scene";
-import { evaluatePuzzle, measureQubit, plusProbability, type PauliBasis, type Puzzle, type Vec3 } from "./quantum";
+import { measureQubit, plusProbability, type PauliBasis, type Vec3 } from "./quantum";
 
 const LABELS = { Z: ["|0⟩", "|1⟩"], X: ["|+x⟩", "|−x⟩"], Y: ["|+y⟩", "|−y⟩"] };
 const percent = (value: number) => (100 * value).toFixed(1) + "%";
@@ -143,51 +143,5 @@ function MeasuredCopy({ prepared, first, close }: { prepared: Vec3; first: Readi
         </div>
       </div>
     </dialog>
-  );
-}
-
-export function Sensitivity({ puzzle, gates, epsilon }: { puzzle: Puzzle; gates: string[]; epsilon: number }) {
-  const points = useMemo(() => Array.from({ length: 81 }, (_, i) =>
-    evaluatePuzzle(puzzle, gates, (i - 40) / 200).fidelity,
-  ), [puzzle, gates]);
-  const [cursor, setCursor] = useState<number | null>(null);
-  const liveIndex = Math.round(40 + 200 * epsilon);
-  const index = cursor ?? liveIndex;
-  const floor = Math.min(.99, Math.floor(Math.min(...points) * 100) / 100);
-  const y = (v: number) => 8 + 82 * (1 - v) / (1 - floor);
-  const curve = points.map((v, i) => (i === 0 ? "M" : "L") + i * 4 + " " + y(v)).join(" ");
-  return (
-    <details className="sensitivity">
-      <summary>Explore pulse error</summary>
-      <div className="row spread">
-        <span>ε = {((index - 40) / 200).toFixed(3)}</span>
-        <b>{(points[index] * 100).toFixed(3)}% fidelity</b>
-      </div>
-      <svg viewBox="-5 0 330 99" role="slider" tabIndex={0} aria-label="Inspect last run at different pulse errors" aria-valuemin={-.2} aria-valuemax={.2}
-        aria-valuenow={(index - 40) / 200}
-        aria-valuetext={`Error ${(index - 40) / 200}, fidelity ${(points[index] * 100).toFixed(3)}%`}
-        onKeyDown={(e) => {
-          if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-            e.stopPropagation();
-            e.preventDefault();
-            setCursor(Math.max(0, Math.min(80, index + (e.key === "ArrowLeft" ? -1 : 1))));
-          }
-        }}
-        onBlur={() => setCursor(null)}
-        onPointerMove={(event) => {
-          const rect = event.currentTarget.getBoundingClientRect();
-          const localX = 330 * (event.clientX - rect.left) / rect.width - 5;
-          setCursor(Math.max(0, Math.min(80, Math.round(localX / 4))));
-        }}
-        onPointerLeave={() => setCursor(null)}>
-        <path d="M0 8H320M0 90H320M160 8V90" stroke="#7ea7e857" />
-        <path d={`M0 ${y(puzzle.successThreshold ?? .999)}h320`} stroke="#ffb55c" strokeDasharray="6 4" />
-        <path d={curve} stroke="#3fe7ff" strokeWidth="2.5" fill="none" />
-        <circle cx={liveIndex * 4} cy={y(points[liveIndex])} r="4" fill="#ffb55c" />
-        {cursor !== null && <circle cx={index * 4} cy={y(points[index])} r="4" fill="white" />}
-      </svg>
-      <div className="row spread"><span>−0.2</span><span>0</span><span>+0.2</span></div>
-      <p>Last run, {(floor * 100).toFixed(0)}–100% fidelity. The dot marks your shot. The dashed line marks the solve threshold.</p>
-    </details>
   );
 }
