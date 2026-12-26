@@ -1,12 +1,14 @@
 # Qubit Golf
 
-A quantum puzzle game about reaching a target in as few gates as possible. It runs in a desktop or mobile browser with WebGL 2.
+A quantum puzzle game about reaching a target in as few gates as possible. It runs in a desktop or mobile browser. WebGL 2 powers the 3D view. If a graphics context is unavailable or lost, the game switches to an interactive SVG projection.
 
 [Play the published game](https://sahandtabtab.github.io/Quantum-Gate-Golf/) · [Run a local copy](#development)
 
 ![Qubit Golf in the default minimal view](docs/qubit-golf.jpg)
 
 **Play now** starts the campaign. Add gates from left to right, then press **RUN**. The cyan arrow starts at |0⟩ and the coral rings mark the target in the first course. Drag to orbit. Use the crosshair to return to the original view.
+
+**How to play → Gates** lets you compare the physical path, complex amplitudes and Z probabilities for four inputs. Try S and its inverse on |+x⟩. Their measurement odds agree in Z even though the arrows turn in opposite directions.
 
 **Watch showcase** opens five interactive demonstrations. Pause, scrub, or orbit during the experiment. Try the three-probe circuit in Sandbox, or open a related lab challenge.
 
@@ -18,7 +20,7 @@ A quantum puzzle game about reaching a target in as few gates as possible. It ru
 | Unitary design | 10 | Match a rotation on the whole sphere. Reach 99.9% gate fidelity measured by half the absolute trace of V†U. |
 | Robust gate design | 3 | Use the specified number of pulses and reach 99.8% fidelity with 10% systematic overrotation. |
 
-Clear all 31 levels to earn the **Certified Quantum Engineer!** certificate. First clears earn XP. A hint costs 220 XP and appends a gate to the draft. **Settings** lets you switch between Minimal and Full visuals, set playback speed, mute sound, or reset progress. Records, settings and drafts stay in local browser storage. Progress reset preserves saved circuits.
+Clear all 31 levels to earn the **Certified Quantum Engineer!** certificate. First clears earn XP. A hint costs 220 XP and appends a gate to the draft. **Settings** lets you switch between Minimal and Full visuals, set playback speed, mute sound, or reset progress. Records, settings and saved drafts stay in local browser storage. The main play buttons remember your course and lab separately. Progress reset preserves saved circuits.
 
 ## Quantum lab
 
@@ -37,6 +39,12 @@ The lab records best results separately from campaign XP. Single-qubit experimen
 
 The two spheres display the reduced states of A and B. The width and brightness of the link indicate concurrence. A maximally entangled pure pair has concurrence 1 and both local arrows shrink to zero. The four joint amplitudes retain the phase information. Selecting detector bases changes the readout. A measurement collapses a copy, leaving the scored circuit untouched. The two-qubit Sandbox also lets you use a measurement outcome as a new input.
 
+### Bell test
+
+In the two-qubit lab, **Bell test** uses copies of the displayed state. Compare your circuit to a Bell pair or |00⟩. Adjust the four detector directions from +z toward +x. Select a column to see the corresponding two axes on the spheres.
+
+Each correlation E is the probability of agreeing minus the probability of disagreeing. The CHSH combination S = E₀₀ + E₀₁ + E₁₀ − E₁₁ has a local bound of |S| ≤ 2. **How it works → Show maximum** sets up a Bell pair with |S| = 2√2. **Sample 400 pairs** draws 100 fresh copies per column. The measured value fluctuates and can cross a bound by chance. Only the exact prediction determines the result.
+
 ## Short games
 
 - **Daily shot** generates a reachable state puzzle each local calendar day. Win once to extend the streak.
@@ -45,7 +53,7 @@ The two spheres display the reduced states of A and B. The width and brightness 
 
 ## Study and share a shot
 
-Select a gate to move or remove it, or drag to reorder. The arrows at the ends of a long wire move between groups of eight gates. **Replay** uses the last run, including after you edit the draft. **Reset** clears the wire and its trail. Scrub through fractional rotations and use **Pin path** to compare a second circuit against the first.
+Select a gate to move or remove it, or drag to reorder. On a full wire, select the gate you want to replace and choose a new one. After a miss the last gate is ready to replace. Undo and Redo restore previous edits, including a cleared draft. The arrows at the ends of a long wire move between groups of eight gates. **Replay** uses the last run, including after you edit the draft. **Reset** clears the wire and its trail. Scrub through fractional rotations and use **Pin path** to compare a second circuit against the first.
 
 ![Three simultaneous probe trajectories and a scrubbed circuit](docs/three-probes.jpg)
 
@@ -59,10 +67,17 @@ In a robust challenge, the draft’s fidelity expansion estimates sensitivity ne
 | --- | --- |
 | 1–8 | Add a gate in palette order |
 | R | Run the draft |
-| Backspace | Undo |
+| Backspace or Ctrl/Cmd + Z | Undo a circuit edit |
+| Ctrl/Cmd + Shift + Z | Redo a circuit edit |
 | ← / → | Step through a run |
 | F / Esc | Toggle or exit presentation |
 | 1–4 in Gate Rush | Choose and run a gate |
+
+## Play offline
+
+From `web/`, run `npm ci` once and `npm run build:offline`. Open `offline/Qubit-Golf.html` from the repository root. The file includes the 3D engine, font and game code. You can copy it to another computer and open it in a browser without a server.
+
+The browser may store progress for the local file separately from the hosted game. In offline mode, sharing gives you a challenge code beginning with `#` so your local file path stays private. Append the code to the game address on the other device or select **Pass & play**.
 
 ## Development
 
@@ -85,4 +100,6 @@ npm run test:visual
 npm run build
 ```
 
-The build writes to `web/dist/`. GitHub Actions publishes it to Pages on pushes to `main`.
+To verify the single-file build, run `npm run build:offline` followed by `npm run test:offline` in `web/`. The test runs Chromium with the network disabled.
+
+The standard build writes to `web/dist/`. GitHub Actions publishes it to Pages on pushes to `main`.
