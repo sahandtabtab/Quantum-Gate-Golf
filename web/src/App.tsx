@@ -6,7 +6,7 @@ import { forgetLevels, rememberLevel } from "./resume";
 import { useCircuitDraft } from "./useCircuitDraft";
 import { hintContinuation } from "./hints";
 import { readChallenge } from "./challenge";
-import { getAudioContext, useSignal } from "./signal";
+import { getAudioContext, effectOutput, useSoundtrack, useSignal } from "./signal";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import Scene from "./Scene";
@@ -108,6 +108,7 @@ function successThresholdForPuzzle(puzzle: Puzzle): number {
 
 export default function App() {
   const [options, setOptions] = useState(loadOptions);
+  useSoundtrack(options);
   useEffect(() => storeOptions(options), [options]);
   useLayoutEffect(() => {
     document.documentElement.dataset.board = options.board;
@@ -327,7 +328,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
       gain.gain.exponentialRampToValueAtTime(peakVolume, startTime + 0.012);
       gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
       oscillator.connect(gain);
-      gain.connect(audioContext.destination);
+      gain.connect(effectOutput(audioContext));
       oscillator.start(startTime);
       oscillator.stop(startTime + duration + 0.02);
     } catch {
@@ -964,10 +965,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
               speed={options.speed}
               reviewStep={reviewStep}
               resetView={resetView}
-              onGate={(index) => {
-                const turn = displaySequence[index];
-                playTone(330 + GATE_ORDER.concat(ROBUST_GATE_ORDER).indexOf(turn) * 22, .27, .009);
-              }}
+              onGate={() => {}}
               replayNonce={replayNonce}
               onAnimationNearEnd={revealRunResult}
               onAnimationComplete={handleAnimationComplete}

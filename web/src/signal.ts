@@ -1,12 +1,31 @@
 import { useEffect, useRef } from "react";
+import type { Options } from "./Tools";
+import score from "./audio/stillwater.mp3";
+import hum from "./audio/resonance.mp3";
 
 let context: AudioContext | undefined;
+let effects: GainNode | undefined;
+const buffers = new Map<string, Promise<AudioBuffer>>();
+
+function load(ctx: AudioContext, url: string) {
+  let pending = buffers.get(url);
+  if (!pending) {
+    pending = fetch(url).then(response => response.arrayBuffer()).then(data => ctx.decodeAudioData(data));
+    buffers.set(url, pending);
+    pending.catch(() => buffers.delete(url));
+  }
+  return pending;
+}
 
 export function getAudioContext() {
   try {
     const Context = window.AudioContext ?? (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Context) return;
-    context ??= new Context();
+    if (!context) {
+      context = new Context();
+      effects = context.createGain();
+      effects.connect(context.destination);
+    }
     if (context.state === "suspended") void context.resume().catch(() => {});
     return context;
   } catch {
@@ -14,57 +33,103 @@ export function getAudioContext() {
   }
 }
 
-// A band of filtered noise follows the motion of the instrument. The stereo
-// field represents the two ports in interference and the direction otherwise.
-function signal(ctx: AudioContext) {
-  const noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-  const channel = noise.getChannelData(0);
-  for (let i=0; i<channel.length; i++) channel[i]=Math.random()*2-1;
-  const source = ctx.createBufferSource();
-  source.buffer = noise;
-  source.loop = true;
-  const filter = ctx.createBiquadFilter();
-  filter.type = "bandpass";
-  filter.Q.value = 6;
-  filter.frequency.value = 170;
-  const pan = ctx.createStereoPanner();
-  const level = ctx.createGain();
-  level.gain.value = 0;
-  source.connect(filter).connect(pan).connect(level).connect(ctx.destination);
-  source.start();
-  return {
-    update(strength:number, position:number) {
-      const now = ctx.currentTime;
-      filter.frequency.setTargetAtTime(165+strength*670,now,.068);
-      pan.pan.setTargetAtTime(.78*position,now,.06);
-      level.gain.setTargetAtTime(document.hidden?0:.04+.16*strength,now,.034);
-    },
-    stop() {
-      level.gain.setTargetAtTime(0,ctx.currentTime,.032);
-      source.stop(ctx.currentTime+.2);
-    },
-  };
+export function effectOutput(ctx: AudioContext) {
+  return effects ?? ctx.destination;
 }
 
-export function useSignal(active:boolean, strength:number, position:number) {
-  const emitter = useRef<ReturnType<typeof signal> | null>(null);
-  const current = useRef([strength,position]);
-  useEffect(()=>{
-    if (!active) return;
-    const ctx=getAudioContext();
-    if (!ctx?.createStereoPanner) return;
-    const sound=signal(ctx);
-    emitter.current=sound;
-    const visibility=()=>sound.update(current.current[0],current.current[1]);
-    document.addEventListener("visibilitychange",visibility);
-    return ()=>{
-      document.removeEventListener("visibilitychange",visibility);
-      sound.stop();
-      emitter.current=null;
+// The music belongs to the app, not a level. Start once after interaction,
+// so navigation, scrubbing and volume changes never restart the phrase.
+export function useSoundtrack({ sound, music, effects: volume }: Options) {
+  const mix = useRef({ sound, music, volume });
+  const update = useRef<() => void>(() => {});
+  useEffect(() => {
+    let live = true, loading = false;
+    let source: AudioBufferSourceNode | undefined;
+    let level: GainNode | undefined;
+    function sync() {
+      if (!context || !effects) return;
+      const ctx = context;
+      const audible = mix.current.sound && !document.hidden;
+      effects.gain.setTargetAtTime(audible ? mix.current.volume / 100 : 0, ctx.currentTime, .025);
+      const amplitude = audible ? mix.current.music * .0022 : 0;
+      if (level) level.gain.setTargetAtTime(amplitude, ctx.currentTime, amplitude ? .32 : .045);
+      if (amplitude && !loading && !source) {
+        loading = true;
+        load(ctx, score).then(buffer => {
+          if (!live) return;
+          source = ctx.createBufferSource();
+          source.loop = true;
+          source.buffer = buffer;
+          level = ctx.createGain();
+          level.gain.value = 0;
+          source.connect(level).connect(ctx.destination);
+          source.start();
+          sync();
+        }).catch(() => { loading = false; });
+      }
+    }
+    function unlock() {
+      if (!mix.current.sound) return;
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      if (mix.current.volume) void load(ctx, hum).catch(() => {});
+      sync();
+    }
+    update.current = sync;
+    document.addEventListener("pointerdown", unlock);
+    document.addEventListener("keydown", unlock);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      live = false;
+      document.removeEventListener("pointerdown", unlock);
+      document.removeEventListener("keydown", unlock);
+      document.removeEventListener("visibilitychange", sync);
+      source?.stop();
+      level?.disconnect();
     };
-  },[active]);
-  useEffect(()=>{
-    current.current=[strength,position];
-    if (!document.hidden) emitter.current?.update(strength,position);
-  },[active,strength,position]);
+  }, []);
+  useEffect(() => {
+    mix.current = { sound, music, volume };
+    if (sound && !context && navigator.userActivation?.isActive) getAudioContext();
+    update.current();
+  }, [sound, music, volume]);
+}
+
+// A steady pitched resonance. Pulse progress controls its envelope, and the
+// rotation axis (or port imbalance) sets the stereo position.
+export function useSignal(active: boolean, strength: number, position: number) {
+  const emitter = useRef<{ level: GainNode; pan: StereoPannerNode } | null>(null);
+  useEffect(() => {
+    if (!active) return;
+    const ctx = getAudioContext();
+    if (!ctx?.createStereoPanner) return;
+    let stopped = false;
+    const level = ctx.createGain();
+    const pan = ctx.createStereoPanner();
+    const source = ctx.createBufferSource();
+    level.gain.value = 0;
+    source.connect(pan).connect(level).connect(effectOutput(ctx));
+    emitter.current = { level, pan };
+    load(ctx, hum).then(buffer => {
+      if (stopped) return;
+      source.buffer = buffer;
+      source.loop = true;
+      source.start();
+    }).catch(() => {});
+    return () => {
+      emitter.current = null;
+      stopped = true;
+      if (source.buffer) {
+        level.gain.setTargetAtTime(0,ctx.currentTime,.035);
+        source.stop(ctx.currentTime+.24);
+      }
+    };
+  }, [active]);
+  useEffect(() => {
+    if (!emitter.current) return;
+    const { pan, level } = emitter.current;
+    const now = level.context.currentTime;
+    pan.pan.setTargetAtTime(.38 * position, now, .08);
+    level.gain.setTargetAtTime(.16 + .38 * strength, now, .055);
+  }, [active,strength,position]);
 }

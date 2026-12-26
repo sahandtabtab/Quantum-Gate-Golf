@@ -4,15 +4,17 @@ import { createContext, useEffect, useRef, useState } from "react";
 import { Icon, type IconName } from "./Icon";
 import GateGuide from "./GateGuide";
 
-export type Options = { sound: boolean; speed: number; detail: boolean; board: Board };
+export type Options = { sound: boolean; music: number; effects: number; speed: number; detail: boolean; board: Board };
 export const FullDetail = createContext(false);
 const KEY = "qubit-golf-options";
 
 export function loadOptions(): Options {
-  const defaults: Options = { board: 'charcoal', detail: false, sound: true, speed: 1 };
+  const defaults: Options = { board: 'charcoal', detail: false, sound: true, music: 30, effects: 70, speed: 1 };
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}");
-    return { board: saved.board === 'light' ? 'light' : 'charcoal', detail: saved.detail === true, sound: saved.sound !== false, speed: [0.5, 1, 2].includes(saved.speed) ? saved.speed : 1 };
+    const volume = (n: unknown, fallback: number) => typeof n === "number" && n >= 0 && n <= 100 ? n : fallback;
+    return { music: volume(saved.music, defaults.music), effects: volume(saved.effects, defaults.effects),
+      board: saved.board === 'light' ? 'light' : 'charcoal', detail: saved.detail === true, sound: saved.sound !== false, speed: [0.5, 1, 2].includes(saved.speed) ? saved.speed : 1 };
   } catch {
     return defaults;
   }
@@ -72,11 +74,21 @@ export function Tools({ options, change, reset, compact = false, lab = false, pa
           {sheet === "settings" ? (
             <>
               <div className="optionRow">
-                Sound effects
+                Sound
                 <button className="quiet" onClick={() => change({ ...options, sound: !options.sound })}>
                   <Icon name={options.sound ? "sound" : "muted"} /> {options.sound ? "On" : "Off"}
                 </button>
               </div>
+              {(["music","effects"] as const).map(channel => (
+                <label className="mixRow" key={channel}>
+                  {channel==="music" ? "Ambient music" : "Sound effects"}
+                  <input type="range" min="0" max="100" value={options[channel]}
+                    aria-label={channel==="music" ? "Ambient music" : "Sound effects"}
+                    aria-valuetext={options[channel] + "%"}
+                    onChange={e=>change({...options, [channel]:e.currentTarget.valueAsNumber})} />
+                  <span>{options[channel]}%</span>
+                </label>
+              ))}
               <div className="optionRow">Theme
                 <div className="switches">
                   <button aria-pressed={options.board==="charcoal"} onClick={()=>change({...options,board:"charcoal"})}>Charcoal</button>

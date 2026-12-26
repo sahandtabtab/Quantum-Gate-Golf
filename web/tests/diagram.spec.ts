@@ -60,7 +60,7 @@ test("retired chalkboard preferences migrate to Charcoal without resetting other
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-board","charcoal");
   await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem("qubit-golf-options")!)))
-    .toEqual({...options,board:"charcoal"});
+    .toEqual({...options,board:"charcoal",music:30,effects:70});
 });
 
 for (const viewport of [{width:1852,height:880},{width:390,height:844}]) {
