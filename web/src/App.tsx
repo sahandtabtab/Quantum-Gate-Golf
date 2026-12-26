@@ -6,7 +6,7 @@ import { forgetLevels, rememberLevel } from "./resume";
 import { useCircuitDraft } from "./useCircuitDraft";
 import { hintContinuation } from "./hints";
 import { readChallenge } from "./challenge";
-import { getAudioContext, effectOutput, useSoundtrack, useSignal } from "./signal";
+import { getAudioContext, effectOutput, playClear, useSoundtrack, useSignal } from "./signal";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import Scene from "./Scene";
@@ -348,17 +348,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
     playTone(870, 0.047, 0.004);
   };
   const playWin = () => {
-    playTone(523.25, 0.1, 0.025, 0);
-    playTone(659.25, 0.12, 0.022, 0.08);
-    playTone(783.99, 0.18, 0.02, 0.17);
-  };
-  const playFinale = () => {
-    playTone(523.25, 0.12, 0.026, 0);
-    playTone(659.25, 0.13, 0.026, 0.08);
-    playTone(783.99, 0.16, 0.024, 0.17);
-    playTone(1046.5, 0.18, 0.022, 0.32);
-    playTone(1318.51, 0.2, 0.02, 0.48);
-    playTone(1567.98, 0.28, 0.018, 0.66);
+    if (options.sound && options.effects > 0) playClear();
   };
   const playLoss = () => {
     playTone(246.94, 0.12, 0.018, 0, "triangle");
@@ -545,11 +535,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
       return;
     }
 
-    if (activeRun.completesWholeGame) {
-      playFinale();
-    } else {
-      playWin();
-    }
+    playWin();
     if (shared) return;
     if (isDaily) {
       setDaily((previous) => dailyWin(previous, today, activeRun.result.score, activeRun.sequence.length));

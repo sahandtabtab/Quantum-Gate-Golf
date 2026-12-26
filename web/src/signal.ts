@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import type { Options } from "./Tools";
 import score from "./audio/stillwater.mp3";
 import hum from "./audio/resonance.mp3";
+import arrival from "./audio/arrival.mp3";
 
 let context: AudioContext | undefined;
 let effects: GainNode | undefined;
@@ -35,6 +36,22 @@ export function getAudioContext() {
 
 export function effectOutput(ctx: AudioContext) {
   return effects ?? ctx.destination;
+}
+
+// The chord has its own soft attack and decay. Match its loudest moment
+// to the swell of the gate hum, then follow the shared effects volume.
+export function playClear() {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  void load(ctx, arrival).then(buffer => {
+    if (document.hidden) return;
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    const level = ctx.createGain();
+    level.gain.value = .3;
+    source.connect(level).connect(effectOutput(ctx));
+    source.start();
+  }).catch(() => {});
 }
 
 // The music belongs to the app, not a level. Start once after interaction,
@@ -72,7 +89,10 @@ export function useSoundtrack({ sound, music, effects: volume }: Options) {
       if (!mix.current.sound) return;
       const ctx = getAudioContext();
       if (!ctx) return;
-      if (mix.current.volume) void load(ctx, hum).catch(() => {});
+      if (mix.current.volume) {
+        void load(ctx, hum).catch(() => {});
+        void load(ctx, arrival).catch(() => {});
+      }
       sync();
     }
     update.current = sync;

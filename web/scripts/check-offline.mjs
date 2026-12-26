@@ -11,12 +11,12 @@ try {
   page.on("pageerror", e => errors.push(e.message));
   page.on("console", msg => { if (msg.type() === "error") errors.push(msg.text()); });
   const button = name => page.getByRole("button", { name, exact: true });
-  const loops = [];
-  await page.exposeFunction("loopDuration", duration => loops.push(duration));
+  const loops = [], cues = [];
+  await page.exposeFunction("recordSound", (loop, duration) => (loop ? loops : cues).push(duration));
   await page.addInitScript(() => {
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function(...args) {
-      if (this.loop && this.buffer) window.loopDuration(this.buffer.duration);
+      if (this.buffer) window.recordSound(this.loop, this.buffer.duration);
       return start.apply(this,args);
     };
   });
@@ -34,6 +34,7 @@ try {
   await button("RUN").click();
   await expect(button("Next level")).toBeVisible({ timeout: 10000 });
   await expect.poll(()=>loops.length).toBeGreaterThanOrEqual(2);
+  await expect.poll(()=>cues.length).toBe(1);
   await button("Main menu").click();
   await button("Start sandbox").click();
   await button("H Hadamard").click();
@@ -51,7 +52,7 @@ try {
   await button("Show maximum").click();
   await expect(page.locator(".bellMeter strong")).toHaveText("2.828");
   expect(errors).toEqual([]);
-  console.log("Offline fonts, graphics, music, gate hum, campaign, challenges and Bell test passed.");
+  console.log("Offline fonts, graphics, music, gate hum, level-clear cue, campaign, challenges and Bell test passed.");
 } finally {
   await browser.close();
 }
