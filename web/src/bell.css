@@ -60,7 +60,7 @@
   height: 13px;
   background: var(--wire);
   border-radius: 50%;
-  box-shadow: 0 0 9px color-mix(in srgb, var(--wire) 40%, transparent);
+
 }
 .bellAngles input::-moz-range-thumb { width: 13px; height: 13px; background: var(--wire); border: 0; }
 .labResponse .bellPreset { color: var(--cyan); }

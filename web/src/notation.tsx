@@ -1,4 +1,4 @@
-import { Tex, prose } from "./Tex";
+import { Tex, latex, prose } from "./Tex";
 import { gateDescriptionForName, gateSymbolForName, gateRotation, isCustomRotationGate } from "./quantum";
 
 const SUBSCRIPT_PATTERN = /_\{([^}]+)\}|_([^_\s{}()[\],;]+)/g;
@@ -19,8 +19,11 @@ export function isPulseGate(gateName: string): boolean {
   return Boolean(gateDescriptionForName(gateName).toLowerCase().includes("pulse"));
 }
 
-export function renderGateSymbol(gateName: string) {
-  return <Tex>{gateSymbolText(gateName)}</Tex>;
+export function renderGateSymbol(gateName: string, compact = false) {
+  const symbol = gateSymbolText(gateName);
+  // Stack the fraction inside narrow circuit cells to leave the signed axis legible.
+  const source = compact ? latex(symbol).replace(/\\pi \/([24])/, "\\tfrac{\\pi}{$1}") : latex(symbol);
+  return <Tex source={source}>{plainMathText(symbol)}</Tex>;
 }
 
 

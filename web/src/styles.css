@@ -171,14 +171,14 @@
 }
 .probeGuide { display: flex; gap: 12px; align-items: center; color: var(--muted); font-size: 12px; }
 .probeGuide b { color: var(--ink); font-weight: 500; }
-.probeGuide span:first-child::before {
+.probeGuide > span:first-child::before {
   content: "";
   display: inline-block;
   margin-right: 6px;
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  border: 2px solid var(--target);
+  background: var(--target);
 }
 @container playback (max-width: 585px) {
   .stageFooter { flex-wrap: wrap; }
@@ -592,6 +592,9 @@
 .wireGate[draggable=true] { cursor: grab; }
 .wireGate[draggable=true]:active { cursor: grabbing; }
 .wireGate.pulse, .wireGate.custom { flex-basis: 76px; font-size: 14px; }
+.wireGate.pulse { container-type: inline-size; }
+.wireGate.pulse > span { width: 100%; }
+.wireGate.pulse .tex { font-size: min(1.12em, 32cqi); }
 .wireGate > span { white-space: nowrap; overflow: hidden; padding-block: 3px; }
 .wireGate:hover:enabled, .wireGate[aria-pressed=true] {
   border-color: currentColor;

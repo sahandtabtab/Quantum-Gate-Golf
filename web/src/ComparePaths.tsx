@@ -1,3 +1,4 @@
+import { Tex, prose } from "./Tex";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Review, gatesAt } from "./Analysis";
 import { Icon } from "./Icon";
@@ -96,7 +97,7 @@ function PathInspector({ played, pinned, step: initialStep, epsilon, input, clos
             <div className="switches" role="group" aria-label="Comparison input">
               {probes.map(({ label, stateMatch }, i) => (
                 <button key={label} aria-pressed={index === i} onClick={() => select(i)}>
-                  {label}<small>{percent(stateMatch)}</small>
+                  {prose(label)}<small>{percent(stateMatch)}</small>
                 </button>
               ))}
             </div>
@@ -125,7 +126,7 @@ function PathOutput({ label, gates, state, epsilon, step }: {
           </span>
         ))}
       </span>
-      <b title={output.startsWith("(") ? "Bloch vector (x, y, z)" : undefined}>{output}</b>
+      <b title={output.startsWith("(") ? "Bloch vector (x, y, z)" : undefined}><Tex>{output}</Tex></b>
     </div>
   );
 }

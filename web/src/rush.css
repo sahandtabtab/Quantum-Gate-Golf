@@ -3,7 +3,7 @@
   display: grid;
   grid-template-rows: auto 1fr;
   padding: 0 max(var(--pad), (100vw - 1440px) / 2);
-  background: radial-gradient(ellipse at 29% 55%, #0c293db3, transparent 58%);
+  background: var(--bg);
 }
 .rushBoard {
   display: grid;

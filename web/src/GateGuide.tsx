@@ -1,3 +1,4 @@
+import { HOME, initialView } from "./coordinates";
 import { Tex, prose } from "./Tex";
 import { useState } from "react";
 import { describeTurn } from "./notation";
@@ -17,8 +18,8 @@ const INPUTS = [
 
 // Orthographic projection with north up. Sample the physical path so that
 // opposite phase gates draw opposite turns even at equal Z probabilities.
-function project([x, y, z]: Vec3) {
-  return { x: 20 * (.8 * x + .6 * y), y: 20 * ((.6 * x - .8 * y) * .4 - z * Math.sqrt(.84)) };
+function project(v: Vec3) {
+  return initialView.project(v,20);
 }
 
 function Turn({ gate, start, end }: { gate: Gate; start: Vec3; end: Vec3 }) {
@@ -31,7 +32,7 @@ function Turn({ gate, start, end }: { gate: Gate; start: Vec3; end: Vec3 }) {
   return (
     <svg viewBox="-24 -24 48 48" aria-hidden="true" fill="none" stroke="currentColor">
       <circle r="20" opacity=".38" />
-      <ellipse rx="20" ry="8" opacity=".26" />
+      <ellipse rx="20" ry={20*Math.sin(HOME.tilt)} opacity=".26" />
       <line x2={to.x} y2={to.y} />
       <polyline points={path} strokeWidth="2" />
       <circle cx={from.x} cy={from.y} r="2.7" fill="var(--panel)" stroke="var(--ink)" />

@@ -1,3 +1,4 @@
+import { Tex, prose } from "./Tex";
 import { useMemo, useRef, useState } from "react";
 import { bellExperiment, sampleBell, DEFAULT_BELL_ANGLES, type BellAngles, type BellSample } from "./bell";
 import { Icon } from "./Icon";
@@ -60,23 +61,23 @@ export default function BellBench({ current, back, click }: Props) {
           <button className="labOrbit" title="Reset view" aria-label="Reset view" onClick={() => resetView(reset + 1)}>
             <Icon name="orbit" size={23} />
           </button>
-          <div className="pairConcurrence"><span className="labLabel">Detectors</span><b>{AXES[a]} · {AXES[b]}</b></div>
+          <div className="pairConcurrence"><span className="labLabel">Detectors</span><b><Tex>{AXES[a]}</Tex> · <Tex>{AXES[b]}</Tex></b></div>
         </div>
         <div className="bellMeter">
           <div className="labPanelRow">
-            <div>Exact |S| <strong>{exact.violates && score === "2.000" ? ">2.000" : score}</strong></div>
-            <span aria-live="polite">{sample ? "Sample |S| " + sample.score.toFixed(3) : "S = E₀₀ + E₀₁ + E₁₀ − E₁₁"}</span>
+            <div>Exact <Tex>|S|</Tex> <strong>{exact.violates && score === "2.000" ? ">2.000" : score}</strong></div>
+            <span aria-live="polite">{sample ? <>Sample <Tex>|S|</Tex> {sample.score.toFixed(3)}</> : <Tex>S = E₀₀ + E₀₁ + E₁₀ − E₁₁</Tex>}</span>
           </div>
           <div className="bellScale">
             <i style={{ width: Math.min(100, exact.score / LIMIT * 100) + "%" }} />
-            <span>0</span><span>2 · Local limit</span><span>2√2</span>
+            <span>0</span><span>2 · Local limit</span><span><Tex>2√2</Tex></span>
           </div>
         </div>
         <div className="bellReadings" role="group" aria-label="Detector correlations">
           {exact.correlations.map((v, i) => (
             <button key={i} aria-pressed={selection === i} onClick={() => select(i)}
               aria-label={`Inspect A${i >> 1} and B${i & 1}`}>
-              <span>{AXES[i >> 1]} {AXES[2 + (i & 1)]}</span>
+              <span><Tex>{AXES[i >> 1]}</Tex> <Tex>{AXES[2 + (i & 1)]}</Tex></span>
               <b>{signed(v)}</b>
               <i><span style={{ left: Math.min(50, 50 + 50 * v) + "%", width: Math.abs(v) * 50 + "%" }} /></i>
               {sample && <small>{signed(sample.correlations[i])}</small>}
@@ -92,10 +93,10 @@ export default function BellBench({ current, back, click }: Props) {
             <span className="labLabel">CHSH</span>
           </div>
           <h1>Bell test</h1>
-          <p>Tune four detector angles to push |S| above 2, the limit for local hidden variables.</p>
+          <p>Tune four detector angles to push <Tex>|S|</Tex> above 2, the limit for local hidden variables.</p>
           <div className="bellSource" role="group" aria-label="Test state">
             {["Your state", "Bell pair Φ⁺", "|00⟩"].map((label, i) => (
-              <button key={i} aria-pressed={source === i} onClick={() => { click(); change(angles, i); }}>{label}</button>
+              <button key={i} aria-pressed={source === i} onClick={() => { click(); change(angles, i); }}>{prose(label)}</button>
             ))}
           </div>
         </section>
@@ -107,7 +108,7 @@ export default function BellBench({ current, back, click }: Props) {
           </div>
           {angles.map((angle, i) => (
             <label key={i} className={i === a || i === b ? "activeAxis" : ""}>
-              <span>{AXES[i]}</span>
+              <span><Tex>{AXES[i]}</Tex></span>
               <svg viewBox="-20 -20 40 40" fill="none" aria-hidden="true">
                 <circle stroke="var(--line)" r="17" />
                 <path d="M-17 0H17 M0-17V17" stroke="var(--line)" />
@@ -125,7 +126,7 @@ export default function BellBench({ current, back, click }: Props) {
                   inspect(i);
                   change(copy);
                 }} />
-              <span>{angle}°</span>
+              <span><Tex>{angle+"°"}</Tex></span>
             </label>
           ))}
         </section>
@@ -140,8 +141,8 @@ export default function BellBench({ current, back, click }: Props) {
           {sample && <p>100 copies per setting. The second row shows sampled correlations. Random variation can put a sample above a limit.</p>}
           {lesson && <>
             <p>Each detector returns +1 or −1. E is the chance of agreement minus the chance of disagreement. Tap a column to see that pair of axes.</p>
-            <p>S = A₀(B₀ + B₁) + A₁(B₀ − B₁) averaged across pairs. For preassigned local answers one bracket is zero and the other is ±2. The absolute average cannot exceed 2.</p>
-            <p>The Bell pair (|00⟩ + |11⟩) / √2 reaches 2√2. Some entangled states need angles outside the xz plane to violate the bound.</p>
+            <p><Tex>S = A₀(B₀ + B₁) + A₁(B₀ − B₁)</Tex> averaged across pairs. For preassigned local answers one bracket is zero and the other is <Tex>±2</Tex>. The absolute average cannot exceed 2.</p>
+            <p>The Bell pair <Tex>(|00⟩ + |11⟩) / √2</Tex> reaches <Tex>2√2</Tex>. Some entangled states need angles outside the xz plane to violate the bound.</p>
             <button className="bellPreset" onClick={() => { change(DEFAULT_BELL_ANGLES, 1); select(0); showResult(); }}>Show maximum <Icon name="arrow" size={16} /></button>
           </>}
         </div>

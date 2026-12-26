@@ -6,7 +6,7 @@ import { pairFrame } from "./pairs";
 import { gateRotation, rotateBlochVector, type Vec3 } from "./quantum";
 import { Tex } from "./Tex";
 import { FullDetail } from "./Tools";
-import { examples, polar } from "./coordinates";
+import { examples, HOME, camera, polar, type Camera } from "./coordinates";
 import "./fallback.css";
 
 export default function SceneFallback({ model, clock }: { model: SceneModel; clock: Playback }) {
@@ -24,7 +24,7 @@ export default function SceneFallback({ model, clock }: { model: SceneModel; clo
   const auto = ("orbit" in model && model.orbit);
 
   useEffect(() => {
-    setAngles(menu ? {yaw:.604,tilt:.398} : HOME);
+    setAngles(HOME);
     setZoom(1);
     setCursor(null);
   }, [reset,menu]);
@@ -110,30 +110,6 @@ export default function SceneFallback({ model, clock }: { model: SceneModel; clo
 const CYAN = "#72d6f5", GOLD = "#ffb680", VIOLET = "#d3a9fc", GOAL = "#ffda62";
 const COLORS = [CYAN, GOLD, VIOLET];
 const AXES: Record<"X" | "Y" | "Z", Vec3> = { X: [1, 0, 0], Y: [0, 1, 0], Z: [0, 0, 1] };
-const HOME = { yaw: -.92, tilt: .4 };
-
-// Orthographic projection in the same positive-z-up Bloch frame as the game.
-function camera({ yaw, tilt }: typeof HOME) {
-  const c = Math.cos(yaw), s = Math.sin(yaw), a = Math.cos(tilt), b = Math.sin(tilt);
-  const project = ([x, y, z]: Vec3, scale = 100) => ({
-    x: (c * y - s * x) * scale,
-    y: (b * (c * x + s * y) - a * z) * scale,
-  });
-  function surface(x: number, y: number): Vec3 | null {
-    const r = 1 - x * x - y * y;
-    if (r < 0) return null;
-    const depth = Math.sqrt(r);
-    return [-s * x + c * (b * y + a * depth), c * x + s * (b * y + a * depth), b * depth - a * y];
-  }
-  function point(v: Vec3, scale = 100) {
-    const { x, y } = project(v, scale);
-    return x.toFixed(2) + "," + y.toFixed(2);
-  }
-  const depth = ([x,y,z]:Vec3)=>a*(c*x+s*y)+b*z;
-  return { project, surface, point, depth };
-}
-type Camera = ReturnType<typeof camera>;
-
 function arc(count: number, at: (t: number) => Vec3) {
   return Array.from({ length: count + 1 }, (_, i) => at(i / count));
 }
@@ -179,6 +155,11 @@ const Surface = memo(function Surface({ lens, labelsVisible, small }: SurfacePro
   );
 });
 
+function Axis({lens,v}:{lens:Camera;v:Vec3}) {
+  const {x,y}=lens.project(v);
+  return <line x1={-x} y1={-y} x2={x} y2={y} stroke={GOAL} strokeWidth=".65" strokeDasharray="3 3"/>;
+}
+
 function Marker({ lens, vector, color = GOAL }: { lens: Camera; vector: Vec3; color?: string }) {
   const { x, y } = lens.project(vector);
   return <circle className="fallbackMarker" cx={x} cy={y} r="3" fill={color} />;
@@ -191,7 +172,7 @@ function Arrow({ lens, v, color }: { lens: Camera; v: Vec3; color: string }) {
     <g fill={color} className="fallbackArrow">
       <line x2={x} y2={y} stroke={color} strokeWidth="2" />
       {Math.hypot(x, y) > 10 && <path transform={`translate(${x} ${y}) rotate(${angle})`} d="M0 0L-10 -3.5L-10 3.5Z" />}
-      <circle cx={x} cy={y} r={2.2} stroke={color} fill="#ffffff" />
+      <circle cx={x} cy={y} r={1.1} fill={color} />
     </g>
   );
 }
@@ -233,9 +214,12 @@ function Game({ p, lens, clock }: { p: GameProps; lens: Camera; clock: Playback 
   }, [clock, p.replayNonce, p.reviewStep]);
 
   const t = p.reviewStep ?? turns;
+  const gate = p.gateSequence[clock.running ? clock.gate : Math.ceil(t)-1];
   const visible = (i: number) => p.focusedProbe === undefined || p.focusedProbe === i;
   return <>
     <Surface lens={lens} labelsVisible={!p.presentation} />
+    {gate && (clock.running || p.reviewStep!==null) && <Axis lens={lens} v={gateRotation(gate).axis}/>}
+
     {p.ghostVectors?.map((states, i) => {
       if (!visible(i)) return null;
       const gates = p.ghostSequence ?? [];
@@ -273,6 +257,7 @@ function Lab({ p, lens }: { p: LabProps; lens: Camera }) {
         <polyline points={group.map((v) => lens.point(v)).join(" ")} strokeWidth="2" />
       </g>;
     })}
+    {frame.axis && progress>0 && <Axis lens={lens} v={frame.axis}/>}
     <Trail lens={lens} color={CYAN} vectors={slice(path, progress, frame.mean)} />
     <Arrow lens={lens} v={frame.mean} color={CYAN} />
     {mode === "interference" ? [-1, 1].map((sign) => {
@@ -302,9 +287,11 @@ function Pair({ p, lens }: { p: PairProps; lens: Camera }) {
     {[frame.a, frame.b].map((v, i) => {
       const axis = p.measurementAxes?.[i] ?? AXES[p.bases[i]];
       const pos = lens.project(axis);
+      const drive = i?frame.axisB:frame.axisA;
       return <g key={i} transform={`translate(${i ? 156 : -156},0)`}>
         <text y="-139" fontSize={15} style={{ fill: COLORS[i] }}>{i ? "B" : "A"}</text>
         <Surface lens={lens} labelsVisible small />
+        {drive && progress>0 && progress<1 && <Axis lens={lens} v={drive}/>}
         <line className="fallbackDetector" x1={-pos.x} y1={-pos.y} x2={pos.x} y2={pos.y} stroke={COLORS[i]} strokeDasharray="4 2" strokeWidth={p.measurementAxes ? 2 : 1} />
         <circle cx={pos.x} cy={pos.y} r="5" stroke={COLORS[i]} fill={p.measurementAxes ? COLORS[i] : "none"} />
         <Trail lens={lens} vectors={slice(path[i], progress, v)} color={COLORS[i]} />

@@ -3,14 +3,14 @@
   flex-direction: column;
   min-height: 100svh;
   padding-inline: max(5vw,(100vw - 1690px)/2);
-  background: radial-gradient(ellipse at 65% 45%, #0c2f45 0%, #051421 27%, transparent 64%), #03070c;
+  background: var(--bg);
   overflow: clip;
 }
 .showcase header,.showcase footer { z-index: 1; display: flex; align-items: center; justify-content: space-between; }
 .showcase header { height: clamp(65px,9vh,100px); }
 .showcase header span { text-transform: uppercase; font-size: 11px; letter-spacing: .21em; color: var(--muted); }
 .exhibit { flex: 1; min-height: 400px; display: flex; align-items: center; position: relative; }
-.exhibitStage { position: absolute; inset: -9% -10% -9% 29%; mask-image: radial-gradient(ellipse closest-side,#000 77%,transparent 113%); }
+.exhibitStage { position: absolute; inset: -9% -10% -9% 29%;  }
 .exhibitCopy { position: relative; pointer-events: none; width: 34%; }
 .exhibitCopy h1 { font-size: clamp(44px,5.6vw,98px); letter-spacing: -.075em; line-height: .98; margin: 19px 0 26px; font-weight: 400; }
 .exhibitCopy p { font-size: clamp(16px,1.5vw,23px); color: #b1c6d4; line-height: 1.45; min-height: 6.6em; max-width: 20em; }
@@ -30,7 +30,7 @@
 .showcase nav button { color: var(--muted); font-size: 14px; padding-block: 12px; }
 .showcase nav button[aria-pressed=true],.showcase button:hover { color: var(--cyan); }
 @media(max-width:950px) {
-  .showcase { background: radial-gradient(ellipse at 50% 29%, #0c2f45, transparent 52%), #03070c; }
+  .showcase { background: var(--bg); }
   .showcase header span { display: none; }
   .exhibit { flex-direction: column; justify-content: center; }
   .exhibitStage { position: relative; inset: auto; width: 100vw; height: clamp(250px,48svh,520px); }

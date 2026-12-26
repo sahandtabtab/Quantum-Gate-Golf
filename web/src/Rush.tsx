@@ -1,3 +1,4 @@
+import { Tex, prose } from "./Tex";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { question } from "./rushLogic";
 import "./rush.css";
@@ -188,8 +189,8 @@ export default function Rush({ exit, click, win, miss, options, change }: RushPr
                 <p className="levelNo">Shot {attempts + (phase === "choose" ? 1 : 0)}</p>
                 <h1 aria-live="polite">{phase === "miss" ? "Miss · −5s" : phase === "hit" ? "+" + (100 + 25 * Math.min(4, combo - 1)) + " points!" : watching ? "Watch the turn" : "Which gate?"}</h1>
                 <div className="rushCoords">
-                  <span><b>Start</b> ({coordinates(shot.start)})</span>
-                  <span><em>Target</em> ({coordinates(shot.end)})</span>
+                  <span><b>Start</b> <Tex>{"("+coordinates(shot.start)+")"}</Tex></span>
+                  <span><em>Target</em> <Tex>{"("+coordinates(shot.end)+")"}</Tex></span>
                 </div>
                 <div className="gateGrid many" aria-label="Choose and run a gate">
                   {shot.choices.map((gate, index) => (
@@ -201,7 +202,7 @@ export default function Rush({ exit, click, win, miss, options, change }: RushPr
                 </div>
                 {phase === "miss" ? (
                   <>
-                    <p><b>{renderGateSymbol(shot.answer)}</b> rotates {describeTurn(shot.answer)} to reach this target.
+                    <p><b>{renderGateSymbol(shot.answer)}</b> rotates {prose(describeTurn(shot.answer))} to reach this target.
                       {comparison && <> The dashed trail shows your <b>{renderGateSymbol(missed)}</b> turn.</>}</p>
                     <div className="row">
                       <button className="quiet" onClick={() => { setChoice(shot.answer); setNonce(nonce + 1); setPhase("demo"); }}>See why</button>

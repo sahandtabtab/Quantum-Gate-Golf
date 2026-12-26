@@ -1,3 +1,4 @@
+import { Tex, prose } from "./Tex";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "./Icon";
 import { describeTurn, renderGateSymbol } from "./notation";
@@ -96,7 +97,7 @@ function Inspector({ puzzle, gates, pinned, epsilon, focusedProbe, close }: Shot
             {design && (
               <div className="switches" role="group" aria-label="Pulse error probe">
                 {cases.map((c, i) => <button key={c.label} aria-pressed={probe === i}
-                  onClick={() => setProbe(i)}>{c.startLabel}</button>)}
+                  onClick={() => setProbe(i)}><Tex>{c.startLabel}</Tex></button>)}
               </div>
             )}
             <div className="probeGuide">
@@ -106,13 +107,13 @@ function Inspector({ puzzle, gates, pinned, epsilon, focusedProbe, close }: Shot
           </div>
           <div className="pulseData">
             <div className="row spread">
-              <strong>ε = {signed(error)}</strong>
+              <strong><Tex>{"ε = "+signed(error)}</Tex></strong>
               <div className="switches" role="group" aria-label="Pulse error presets">
                 <button aria-pressed={error === 0} onClick={() => select(indexOfError(0))}>Ideal</button>
                 <button aria-pressed={index === shot} onClick={() => select(shot)}>Scored</button>
               </div>
             </div>
-            <div className="firstPulse">First pulse {renderGateSymbol(gates[0])} → {describeTurn(gates[0], error)}</div>
+            <div className="firstPulse">First pulse {renderGateSymbol(gates[0])} → {prose(describeTurn(gates[0], error))}</div>
             <div className="pulsePlot">
               <div className="pulseScale" aria-hidden="true"><span>100%</span><span>{Math.round(floor * 100)}%</span></div>
               <div className="pulseChart" onPointerLeave={() => preview(undefined)}
@@ -142,7 +143,7 @@ function Inspector({ puzzle, gates, pinned, epsilon, focusedProbe, close }: Shot
             </div>
             <table aria-label="Fidelity against the target">
               <thead><tr>
-                <th>{design ? "Gate" : "State"} fidelity</th><th>At ε</th><th>≥ {(threshold * 100).toFixed(1)}%</th>
+                <th>{design ? "Gate" : "State"} fidelity</th><th>At <Tex>ε</Tex></th><th>≥ {(threshold * 100).toFixed(1)}%</th>
               </tr></thead>
               <tbody>
                 {curves.map(({ label, results, hits }) => (
@@ -150,7 +151,7 @@ function Inspector({ puzzle, gates, pinned, epsilon, focusedProbe, close }: Shot
                 ))}
               </tbody>
             </table>
-            <p>Drag across {errors.length} settings. Only ε = +{epsilon} scores.
+            <p>Drag across {errors.length} settings. Only <Tex>{"ε = +"+epsilon}</Tex> scores.
               {!pinned && <><br />Pin one shot, then run another to compare.</>}
             </p>
           </div>

@@ -1,5 +1,6 @@
 import { useContext, useEffect, useLayoutEffect, useRef } from "react";
 import * as T from "three";
+import { eye } from "./coordinates";
 import { FullDetail } from "./Tools";
 import { drawingSurface } from "./Scene";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -79,7 +80,7 @@ export default function PairView(props:PairProps) {
     renderer.setPixelRatio(ratio);
     host.appendChild(renderer.domElement);
     const camera=new T.OrthographicCamera(-1,1,1,-1,.1,30);
-    camera.position.set(3.3,2.6,4.3);
+    camera.position.copy(world(eye));
     camera.lookAt(0,0,0);
     const controls=new OrbitControls(camera,renderer.domElement);
     controls.enableDamping=true;

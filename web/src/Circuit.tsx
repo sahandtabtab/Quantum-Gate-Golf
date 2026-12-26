@@ -94,7 +94,7 @@ export function Circuit({ draft, played, limit, start, end, running, active, sel
                   drag(null);
                 }}
               >
-                <span>{isCustomRotationGate(gate) && slice.length > 3 ? <Tex>R_n</Tex> : renderGateSymbol(gate)}</span>
+                <span>{isCustomRotationGate(gate) && slice.length > 3 ? <Tex>R_n</Tex> : renderGateSymbol(gate, true)}</span>
               </button>
             );
           })}

@@ -2,7 +2,7 @@
 .detective {
   --plus: #83e4ff;
   --minus: #efbb87;
-  background: radial-gradient(ellipse 55% 72% at 50% 51%, #0d2436, transparent), var(--bg);
+  background: var(--bg);
 }
 .detectiveReader {
   position: absolute;
@@ -154,7 +154,7 @@ button.candidateRow:disabled { opacity: 1; cursor: default; }
 .evidenceDots i.positive { background: var(--plus); color: var(--plus); }
 .evidenceDots i.negative { background: var(--minus); color: var(--minus); }
 .evidenceDots i.emptyTrace { grid-column: 1 / -1; height: 1px; width: 100%; background: var(--line); animation: none; }
-@keyframes detectDot { from { transform: scale(1.85); box-shadow: 0 0 18px currentColor; } }
+@keyframes detectDot { from { transform: scale(1.85);  } }
 .caseFeedback { grid-area: 3 / 1; }
 .caseFeedback h2 { color: var(--cyan); margin-bottom: 10px; }
 .caseFeedback, .caseAction { border-top: 1px solid var(--line); padding-top: 18px; }
@@ -194,7 +194,7 @@ button.candidateRow:disabled { opacity: 1; cursor: default; }
   .caseAction { grid-area: 4 / 2; }
 }
 @media (max-width: 630px) {
-  .detective { background: radial-gradient(ellipse 70% 26% at 75% 16%, #0d2436, transparent), var(--bg); }
+  .detective { background: var(--bg); }
   .caseDesk {
     grid-template-rows: repeat(6, auto);
     align-content: start;

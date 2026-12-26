@@ -1,3 +1,4 @@
+import { Tex, prose } from "./Tex";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { rememberLevel } from "./resume";
 import BellBench from "./BellBench";
@@ -189,7 +190,7 @@ function comparisonSummary(bases: [Basis, Basis], { difference, suggestion }: Re
     const axis = bases[event === "A" ? 0 : 1];
     label = `${event} in |${LABELS[axis][0]}⟩`;
   }
-  return <>{label} <b>{percent(current)}</b> vs <b>{percent(goal)}</b></>;
+  return <>{prose(label)} <b>{percent(current)}</b> vs <b>{percent(goal)}</b></>;
 }
 
 function TargetComparison({ frame, target, bases, setBases, sample, playing }: ReadoutProps & { target: PairState }) {
@@ -201,7 +202,7 @@ function TargetComparison({ frame, target, bases, setBases, sample, playing }: R
         <thead>
           <tr>
             <th scope="col">{bases.join("")}</th>
-            {current.map((_, i) => <th scope="col" key={i}>{outcomeLabel(bases, i)}</th>)}
+            {current.map((_, i) => <th scope="col" key={i}><Tex>{outcomeLabel(bases, i)}</Tex></th>)}
           </tr>
         </thead>
         <tbody>
@@ -251,7 +252,7 @@ function Readout({ target, ...props }: ReadoutProps & { target: PairState | null
               <b>{wire}</b>
               {BASES.map((basis) => (
                 <button key={basis} aria-label={`Detector ${wire} in ${basis}`} aria-pressed={bases[i] === basis}
-                  onClick={() => setBases(i ? [bases[0], basis] : [basis, bases[1]])}>{basis}</button>
+                  onClick={() => setBases(i ? [bases[0], basis] : [basis, bases[1]])}><Tex>{basis}</Tex></button>
               ))}
             </div>
           ))}
@@ -280,9 +281,9 @@ function Amplitudes({ frame, bases, sample, measure, restore, playing }: Readout
                   <line x2={z.re * 15.5} y2={-z.im * 15.5} stroke="var(--cyan)" strokeWidth="1.6" />
                   <circle cx={z.re * 15.5} cy={-z.im * 15.5} r="2.2" fill="var(--cyan)" />
                 </svg>
-                <span>{label}</span>
+                <span><Tex>{label}</Tex></span>
               </div>
-              <span className="pairComplex" title={"Amplitude " + value}>{value}</span>
+              <span className="pairComplex" title={"Amplitude " + value}><Tex>{value}</Tex></span>
               <div className="pairMeter"><i style={{ width: probabilities[i] * 100 + "%" }} /></div>
               <b>{percent(probabilities[i])}</b>
             </div>
@@ -290,7 +291,7 @@ function Amplitudes({ frame, bases, sample, measure, restore, playing }: Readout
         })}
       </div>
       <div className="labPanelRow pairMeasure">
-        <span aria-live="polite">{sample ? sample.report : (
+        <span aria-live="polite">{sample ? prose(sample.report) : (
           <span title="Probability of matching signs minus probability of opposite signs">
             Correlation &nbsp;{signed(correlation)}
           </span>
@@ -331,7 +332,7 @@ function gateLabel(gate: PairGate) {
 function GateColumn({ gate }: { gate: PairGate }) {
   const { qubits, symbol } = pairGateInfo(gate);
   if (qubits.length === 1) {
-    return <span className={"pairTile wire" + qubits[0]}>{symbol}</span>;
+    return <span className={"pairTile wire" + qubits[0]}><Tex>{symbol}</Tex></span>;
   }
   return (
     <>
@@ -374,7 +375,7 @@ function Editor({ wire, setWire, puzzle, draft, playing, activeStep, select, edi
       <button key={gate} title={info.description} aria-label={`${full ? "Replace with" : "Add"} ${gateLabel(gate)}`}
         disabled={playing} onClick={() => add(gate)} onFocus={() => setPreview(gate)} onBlur={() => setPreview(undefined)}
         onMouseEnter={() => setPreview(gate)} onMouseLeave={() => setPreview(undefined)}>
-        {info.symbol}
+        <Tex>{info.symbol}</Tex>
       </button>
     );
   }
@@ -398,7 +399,7 @@ function Editor({ wire, setWire, puzzle, draft, playing, activeStep, select, edi
       </div>
       <div className="labPanelRow labSelection">
         <span>{full && !playing && <strong>Replace {number(selected)} · </strong>}
-          {inspecting ? pairGateInfo(inspecting).description : "Gates run from left to right"}</span>
+          {inspecting ? prose(pairGateInfo(inspecting).description) : "Gates run from left to right"}</span>
         <div className="labEditTools">
           <button disabled={playing || !selected} onClick={() => move(-1)} aria-label="Move left" title="Move left"><Icon name="left" size={18} /></button>
           <button disabled={playing || selected >= gates.length - 1} onClick={() => move(1)} aria-label="Move right" title="Move right"><Icon name="right" size={18} /></button>
@@ -417,7 +418,7 @@ function Editor({ wire, setWire, puzzle, draft, playing, activeStep, select, edi
               const info = pairGateInfo(key);
               return info.symbol === symbol && info.qubits[0] === wire;
             });
-            return gate ? choice(gate) : <button key={symbol} disabled title={`Unavailable on ${wire}`}>{symbol}</button>;
+            return gate ? choice(gate) : <button key={symbol} disabled title={`Unavailable on ${wire}`}><Tex>{symbol}</Tex></button>;
           })}
         </div>
         <span className="labLabel">Pair</span>
@@ -587,16 +588,16 @@ function Session({ puzzle, index, best, dialog, options, click, finish, advance 
             <span className="pairBest">{best !== undefined ? "Best " + percent(best) : "Fidelity ≥ " + percent(pairThreshold)}</span>
           </div>}
           <h1>{puzzle.title}</h1>
-          <p>{puzzle.mission}</p>
+          <p>{prose(puzzle.mission)}</p>
           <div className="pairGoal">
-            <span>Start</span><b>{source.initialLabel}</b>
-            {puzzle.target && <><span>Target</span><b>{puzzle.targetLabel}</b></>}
+            <span>Start</span><b>{source.initialLabel.includes("⟩")?<Tex>{source.initialLabel}</Tex>:source.initialLabel}</b>
+            {puzzle.target && <><span>Target</span><b><Tex>{puzzle.targetLabel}</Tex></b></>}
           </div>
           {sandbox && <div className="pairPrepare">
             <button disabled={playing} onClick={() => prepare({ ...puzzle, initial: frame.state, initialLabel: "Captured state" })}>
               Use current state
             </button>
-            <button disabled={playing || source === puzzle} onClick={() => prepare(puzzle)}>Reset to |00⟩</button>
+            <button disabled={playing || source === puzzle} onClick={() => prepare(puzzle)}>Reset to <Tex>|00⟩</Tex></button>
           </div>}
         </section>
         <Editor wire={wire} setWire={setWire} draft={draft} puzzle={puzzle} playing={playing} activeStep={dirty || sample || progress === 1 ? -1 : frame.gateIndex}
@@ -615,7 +616,7 @@ function Session({ puzzle, index, best, dialog, options, click, finish, advance 
           {BASES.map((axis, i) => (
             <button key={axis} aria-label={`Compare in ${axis}`} title={`Set both detectors to ${axis}`}
               aria-pressed={bases[0] === axis && bases[1] === axis} onClick={() => setBases([axis, axis])}>
-              <span>{axis}{axis}</span><b>{signed(frame.correlations[i], 2)}</b>
+              <span><Tex>{axis+axis}</Tex></span><b>{signed(frame.correlations[i], 2)}</b>
             </button>
           ))}
         </div>
@@ -631,7 +632,7 @@ function Session({ puzzle, index, best, dialog, options, click, finish, advance 
             </button>
           </div>
           {finished && run.constraint && <p>{run.constraint}</p>}
-          {lesson && <p>{puzzle.lesson}</p>}
+          {lesson && <p>{prose(puzzle.lesson)}</p>}
         </div>
         <div className="labTransport">
           <button className="labRun" disabled={!draft.gates.length} onClick={() => playing ? setPlaying(false) : start()}>

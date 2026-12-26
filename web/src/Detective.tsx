@@ -1,3 +1,4 @@
+import { Tex, prose } from "./Tex";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
 import Scene from "./Scene";
@@ -39,7 +40,7 @@ function Rules({ close }: { close: () => void }) {
       <p>Each case hides one equally likely candidate. Every shot uses a fresh copy of that same hidden state. The cyan arrow previews the candidate you select.</p>
       <p>The table shows each candidate’s chance of a + result. Measure in X, Y or Z. A single + rules out a 0% prediction. A 50% prediction allows either sign.</p>
       <h3>Choose a state</h3>
-      <p>For a Bloch vector (x, y, z), P(X+) = (1 + x)/2. The same rule holds for Y and Z. Multiply the probabilities of the observed signs, then normalize across candidates to get their updated chances.</p>
+      <p>For a Bloch vector <Tex>(x, y, z)</Tex>, <Tex>P(X+) = (1 + x)/2</Tex>. The same rule holds for Y and Z. Multiply the probabilities of the observed signs, then normalize across candidates to get their updated chances.</p>
       <p>Confidence is the highest of those chances. Lock your choice at {percent(THRESHOLD)} confidence or after using every copy. On a keyboard use X, Y or Z to sample and 1–8 to select a candidate.</p>
       <h3>Score a case</h3>
       <p>Earn up to 100 points for informative measurements. Each batch earns credit for its expected reduction in uncertainty relative to the best axis for that batch size. After locking, rewind the evidence to see the expected gain in bits. One bit can settle a choice between two equally likely states.</p>
@@ -60,14 +61,14 @@ function Candidates({ level, odds, guess, revealed, choose }: {
       </div>
       <div className="candidateRow labels" aria-hidden="true">
         <span>State</span>
-        {revealed ? <span>Probability</span> : AXES.map(axis => <span key={axis}>{axis}+</span>)}
+        {revealed ? <span>Probability</span> : AXES.map(axis => <span key={axis}><Tex>{axis+"+"}</Tex></span>)}
       </div>
       {level.models.map((model, i) => (
         <button key={model.label} className="candidateRow"
           aria-pressed={guess === i} aria-label={"Select " + model.label}
           aria-describedby={"prediction-" + i}
           disabled={revealed} onClick={() => choose(i)}>
-          <span className="modelName"><i />{model.label}</span>
+          <span className="modelName"><i />{prose(model.label)}</span>
           <span className="candidateStats" id={"prediction-" + i}>
             {revealed ? <>
               <span className="chanceBar"><i style={{ width: odds[i] * 100 + "%" }} /></span>
@@ -137,7 +138,7 @@ function Detector({ data, remaining, budget, batch, setBatch, sample, disabled, 
         return (
           <button className="measureAxis" key={axis} aria-label={"Measure " + AXES[axis]}
             onClick={() => sample(axis)} disabled={disabled} aria-describedby={"count-" + axis}>
-            <strong>{AXES[axis]}</strong>
+            <strong><Tex>{AXES[axis]}</Tex></strong>
             <span className="evidenceDots" aria-hidden="true">
               {outcomes.length === 0 && <i className="emptyTrace" />}
               {outcomes.map((hit, j) => <i key={j} className={hit ? "positive" : "negative"} />)}
@@ -289,8 +290,8 @@ export default function Detective({ exit, click, win, miss, options, change }: P
               onGate={() => {}} onAnimationComplete={() => {}} onAnimationNearEnd={() => {}} />
           </div>
           <div className="legend">
-            <span><i className="dot" />{result ? "Choice" : "Preview"} {candidate.label}</span>
-            {(result || last) && <span><i className="dot goalDot" />{result ? "Source " + source.label :
+            <span><i className="dot" />{result ? "Choice" : "Preview"} {prose(candidate.label)}</span>
+            {(result || last) && <span><i className="dot goalDot" />{result ? <>Source {prose(source.label)}</> :
               "Last " + AXES[last!.basis] + (lastPlus ? "+" : "−")}</span>}
             <button aria-label="Center view" className="tool" onClick={() => setReset(n => n + 1)}><Icon name="aim" size={17} /></button>
           </div>
@@ -320,7 +321,7 @@ export default function Detective({ exit, click, win, miss, options, change }: P
               <span style={{ left: 100 * THRESHOLD + "%" }} />
             </div>
             <p>{canLock ? "Select the candidate that best fits the data." : `Reach ${percent(THRESHOLD)} or use every copy to lock.`}</p>
-            <button className="primaryButton" disabled={!canLock} onClick={lock}><Icon name="lock" size={16} />Lock {candidate.label}</button>
+            <button className="primaryButton" disabled={!canLock} onClick={lock}><Icon name="lock" size={16} />Lock {prose(candidate.label)}</button>
           </>}
         </section>
       </div>

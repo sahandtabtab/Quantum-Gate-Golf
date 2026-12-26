@@ -13,7 +13,10 @@ try {
   const button = name => page.getByRole("button", { name, exact: true });
   await page.goto(file);
   await expect(page.locator(".resonator canvas, .resonator svg.sceneMount, .resonator .sceneMount svg").first()).toBeVisible();
+  await expect(page.locator(".stateEquation [role=math]")).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
+  expect(await page.evaluate(() => Array.from(document.fonts)
+    .some(font=>font.family==="KaTeX_Math" && font.status==="loaded"))).toBe(true);
   expect(await page.evaluate(() => document.fonts.check('16px "Space Grotesk"'))).toBe(true);
   expect(await page.locator(".rank img").evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
   await button("Play now").click();

@@ -6,7 +6,7 @@ A quantum puzzle game about reaching a target in as few gates as possible. It ru
 
 ![Qubit Golf in the default minimal view](docs/qubit-golf.jpg)
 
-**Play now** starts the campaign. Add gates from left to right, then press **RUN**. The cyan arrow starts at |0⟩ and the coral rings mark the target in the first course. Drag to orbit. Use the crosshair to return to the original view.
+**Play now** starts the campaign. Add gates from left to right, then press **RUN**. The cyan arrow starts at |0⟩ and the gold point marks the target in the first course. Drag to orbit. Use the crosshair to return to the original view.
 
 **How to play → Gates** lets you compare the physical path, complex amplitudes and Z probabilities for four inputs. Try S and its inverse on |+x⟩. Their measurement odds agree in Z even though the arrows turn in opposite directions.
 
@@ -22,11 +22,13 @@ A quantum puzzle game about reaching a target in as few gates as possible. It ru
 
 Clear all 31 levels to earn the **Certified Quantum Engineer!** certificate. First clears earn XP. **Gate hint** spends 220 XP to append one gate from a shortest solution that keeps your draft intact. If the draft already meets the goal or you need to edit a gate to finish within the limit, you keep your XP.
 
-In **Unitary design**, select a probe below the sphere to follow its path. The coral rings mark its target. **Match** shows that probe’s squared overlap with its target as you run or scrub. Select the same probe again to restore all three paths. This also works in Robust X and shared rotation challenges.
+In **Unitary design**, select a probe below the sphere to follow its path. The gold point marks its target. **Match** shows that probe’s squared overlap with its target as you run or scrub. Select the same probe again to restore all three paths. This also works in Robust X and shared rotation challenges.
 
 Try Z in **Design X gate**. Both gates take |+y⟩ to |−y⟩, so that probe matches perfectly. Now select |0⟩. Z leaves it at the north pole and X takes it to the south pole. Gate fidelity compares the whole rotation and gives this shot 0%.
 
-**Settings** lets you switch between Minimal and Full visuals, set playback speed, mute sound, or reset progress. Records, settings and saved drafts stay in local browser storage. The main play buttons remember your course and lab separately. Progress reset preserves saved circuits.
+Switch between **Chalkboard** and **Charcoal** with the two-tone button at the top of the menu or under **Settings** during a shot. The menu diagram shows the angles of a pure state. The gold arc measures tilt from the north pole and the green arc measures azimuth from the positive x axis. Both match the colors in the equation.
+
+On the sphere, the solid half of the equator faces you. The dashed half is behind the center. The gold dashed diameter marks the active gate axis, and the path follows the full signed rotation. Choose **Full** to add the other two coordinate great circles. **Settings** also lets you set playback speed, mute sound, or reset progress. Records, settings and saved drafts stay in local browser storage. The main play buttons remember your course and lab separately. Progress reset preserves saved circuits.
 
 ## Quantum lab
 
@@ -43,13 +45,13 @@ The lab records best results separately from campaign XP. Single-qubit experimen
 
 ![A Bell pair in the two-qubit lab](docs/bell-pair.jpg)
 
-The two spheres display the reduced states of A and B. The width and brightness of the link indicate concurrence. A maximally entangled pure pair has concurrence 1 and both local arrows shrink to zero. The four joint amplitudes retain the phase information. Selecting detector bases changes the readout. A measurement collapses a copy, leaving the scored circuit untouched. The two-qubit Sandbox also lets you use a measurement outcome as a new input.
+The two spheres display the reduced states of A and B. A maximally entangled pure pair has concurrence 1 and both local arrows shrink to zero. The four joint amplitudes retain the phase information. Selecting detector bases changes the readout. A measurement collapses a copy, leaving the scored circuit untouched. The two-qubit Sandbox also lets you use a measurement outcome as a new input.
 
 ### Compare a pair with its target
 
 In **The invisible sign**, run X on A alone. Both arrows reach the target rings, yet fidelity is zero. Choose **Compare target**. With both detectors set to Z, each state gives 01 or 10 with equal probability. Select **Try XX**. Now your pair always agrees and the target always disagrees. Changing the detector axes reveals the relative sign.
 
-The table follows the displayed state, including a paused gate or a measured copy. Cyan shows its predictions and coral shows the target. The first letter in **XY** sets A to X and the second sets B to Y. A detector’s positive result is |+⟩ in X, |+i⟩ in Y and |0⟩ in Z.
+The table follows the displayed state, including a paused gate or a measured copy. Cyan shows its predictions and gold shows the target. The first letter in **XY** sets A to X and the second sets B to Y. A detector’s positive result is |+⟩ in X, |+i⟩ in Y and |0⟩ in Z.
 
 When playback stops or pauses, the game suggests a setting only if it reveals a larger probability difference. It checks all nine X, Y and Z combinations, comparing the four outcome probabilities by total variation distance. Selecting **Joint state** brings back the amplitudes and measurement controls with your chosen axes. Changing axes leaves the circuit and score intact.
 
@@ -77,7 +79,7 @@ Try H then Z on **Find |+y⟩**. Choose **Peak** to see the arrow meet the targe
 
 In Sandbox, run X from |0⟩, select **Pin path**, append Z and run again. **Compare paths** shows a 100% state match and a 0% gate match. Both circuits send |0⟩ to the south pole. Select |+x⟩ to see the difference. X leaves that input in place and the extra Z sends it to |−x⟩.
 
-In the comparison, the coral rings mark the pinned output. The slider moves the cyan arrow through the last run. **State match** compares the two outputs for one input. **Gate match** uses the same trace overlap as Unitary design. Both ignore global phase. Robust comparisons apply the same overrotation to both paths. Closing the comparison leaves the main playhead, draft and score untouched.
+In the comparison, the gold point marks the pinned output. The slider moves the cyan arrow through the last run. **State match** compares the two outputs for one input. **Gate match** uses the same trace overlap as Unitary design. Both ignore global phase. Robust comparisons apply the same overrotation to both paths. Closing the comparison leaves the main playhead, draft and score untouched.
 
 ![Three simultaneous probe trajectories and a scrubbed circuit](docs/three-probes.jpg)
 
@@ -100,7 +102,7 @@ The draft’s fidelity expansion estimates sensitivity near zero error. The smoo
 In Sandbox, run H from |0⟩. Start each experiment by selecting X in the readout.
 
 - **Sample 100** measures 100 independently prepared copies. Every X result is |+x⟩. Switch to Z and sample again. Each copy has equal chances of giving |0⟩ and |1⟩.
-- **Measure one** measures a single copy and opens its own sphere. The cyan arrow shows the copy and the coral rings mark the original preparation. Select Z and press **Measure Z** twice. The first result has a 50% chance and the second always repeats it. Switch back to X. Both X outcomes now have a 50% chance because the Z measurement changed the state.
+- **Measure one** measures a single copy and opens its own sphere. The cyan arrow shows the copy and the gold point marks the original preparation. Select Z and press **Measure Z** twice. The first result has a 50% chance and the second always repeats it. Switch back to X. Both X outcomes now have a 50% chance because the Z measurement changed the state.
 
 The table shows the last three outcomes and their probabilities just before each measurement. **Fresh copy** restores the original preparation. You can also pause during a gate and measure at that angle. Closing the experiment leaves the circuit and playhead untouched.
 
@@ -119,7 +121,7 @@ The table shows the last three outcomes and their probabilities just before each
 
 ## Play offline
 
-From `web/`, run `npm ci` once and `npm run build:offline`. Open `offline/Qubit-Golf.html` from the repository root. The file includes the 3D engine, font and game code. You can copy it to another computer and open it in a browser without a server.
+From `web/`, run `npm ci` once and `npm run build:offline`. Open `offline/Qubit-Golf.html` from the repository root. The file includes the 3D engine, KaTeX, fonts and game code. You can copy it to another computer and open it in a browser without a server.
 
 The browser may store progress for the local file separately from the hosted game. In offline mode, sharing gives you a challenge code beginning with `#` so your local file path stays private. Append the code to the game address on the other device or select **Pass & play**.
 

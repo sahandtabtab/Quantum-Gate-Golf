@@ -1,3 +1,4 @@
+import { Tex, prose } from "./Tex";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { EXPERIMENTS, simulateExperiment, type Experiment } from "./dynamics";
 import { blochVector, sequenceStates, smoothstep, stateFromBloch } from "./quantum";
@@ -133,14 +134,14 @@ export default function Showcase({exit,experiment,sandbox,options,change,pair}:P
         <section className="exhibitCopy" key={chapter}>
           <small className="eyebrow">0{chapter+1} &nbsp; / &nbsp; {exhibit.focus}</small>
           <h1>{exhibit.title}</h1>
-          <p key={caption}>{exhibit.story[caption]}</p>
+          <p key={caption}>{prose(exhibit.story[caption])}</p>
           <div className="demonstration">
             {frame && (item?.mode==="interference" ?
               <><span>Dark &nbsp;{percentage(1-frame.probability)}</span>Bright &nbsp;{percentage(frame.probability)}</> :
               item?.mode==="echo" ? <>Coherence &nbsp;{percentage(frame.coherence)}</> :
               <>Worst fidelity &nbsp;{percentage(frame.score)}</>)}
-            {linked && <><span>C &nbsp;{linked.concurrence.toFixed(2)}</span> ⟨XX⟩ &nbsp;{linked.correlations[0].toFixed(2)}</>}
-            {!linked && !frame && sequence.map((gate,j)=><b key={j} className={i===j?"on":""}>{gate}</b>)}
+            {linked && <><span><Tex>C</Tex> &nbsp;{linked.concurrence.toFixed(2)}</span> <Tex>⟨XX⟩</Tex> &nbsp;{linked.correlations[0].toFixed(2)}</>}
+            {!linked && !frame && sequence.map((gate,j)=><b key={j} className={i===j?"on":""}><Tex>{gate}</Tex></b>)}
           </div>
         </section>
       </div>

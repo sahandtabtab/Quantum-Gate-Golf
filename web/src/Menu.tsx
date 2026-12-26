@@ -3,7 +3,7 @@ import { resumeLevel } from "./resume";
 import { PUZZLES } from "./quantum";
 import { puzzleModeFor, RANK_XP, completedCountForMode, modeTitle, nextPuzzleForMode, puzzlesForMode, unlockedIndexForMode, xpForPuzzle, type ProgressState, type PuzzleMode } from "./campaign";
 import { dayLabel, type DailyRecord } from "./daily";
-import { Tex } from "./Tex";
+import { Tex, prose } from "./Tex";
 import { Icon } from "./Icon";
 import { Tools, type Preferences } from "./Tools";
 
@@ -223,7 +223,7 @@ function Course({ mode, progress, start }: CourseProps) {
               onClick={() => start(level.id)}>
               <span className="tileNo">{twoDigits(i + 1)}</span>
               <span>
-                <strong>{level.title}</strong>
+                <strong>{prose(level.title)}</strong>
                 <small>{level.gateLimit} gate{level.gateLimit > 1 ? "s" : ""} · {record?.solved ? `Best ${record.bestScore}` : `${xpForPuzzle(level, level.gateLimit)} XP`}</small>
               </span>
               <Icon name={locked ? "lock" : record?.solved ? "check" : "play"} size={18} />

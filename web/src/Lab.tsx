@@ -1,3 +1,4 @@
+import { Tex, prose } from "./Tex";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import {
   EXPERIMENTS, gateInfo, reachesThreshold, simulateExperiment, waveformGate, waveformInfo,
@@ -301,7 +302,7 @@ function ExperimentView({ experiment, navigation, sound, speed, inDialog, click,
         <div className="labBrief">
           {navigation}
           <h1>{experiment.title}</h1>
-          <p>{experiment.mission}</p>
+          <p>{prose(experiment.mission)}</p>
           <div className="labGoal">
             <span>{experiment.metric} ≥ {percent(experiment.threshold)}</span>
             {best !== undefined && <span>Best {scorePercent(best, experiment.threshold)}</span>}
@@ -330,11 +331,11 @@ function ExperimentView({ experiment, navigation, sound, speed, inDialog, click,
           )}
           <div className="labPanelRow labSelection">
             {control ? <>
-              <span>Slice {numberLabel(selected)} · Δt = 0.25</span>
+              <span>Slice {numberLabel(selected)} · <Tex>Δt = 0.25</Tex></span>
               <button className="labRepeat" disabled={playing} onClick={() => { click(); edit(Array(gateLimit).fill(gates[selected]), selected); }}
                 title="Copy this slice to every position">Fill all</button>
             </> : <span>{full && !playing && <strong>Replace {numberLabel(selected)} · </strong>}
-              {selectedGate ? gateInfo(selectedGate).description : "Choose a pulse to begin"}</span>}
+              {selectedGate ? prose(gateInfo(selectedGate).description) : "Choose a pulse to begin"}</span>}
             <div className="labEditTools">
               <button aria-label="Move left" title="Move left" disabled={playing || selected <= 0} onClick={() => move(-1)}><Icon name="left" size={17} /></button>
               <button aria-label="Move right" title="Move right" disabled={playing || selected >= gates.length - 1} onClick={() => move(1)}><Icon name="right" size={17} /></button>
@@ -367,7 +368,7 @@ function ExperimentView({ experiment, navigation, sound, speed, inDialog, click,
             </button>
           </div>
           {result && run.constraint && <p>{run.constraint}</p>}
-          {showLesson && <p>{experiment.lesson}</p>}
+          {showLesson && <p>{prose(experiment.lesson)}</p>}
         </div>
         {transport}
       </div>
@@ -378,10 +379,10 @@ function ExperimentView({ experiment, navigation, sound, speed, inDialog, click,
 function GateLabel({ gate }: { gate: string }) {
   const symbol = gateInfo(gate).symbol;
   const match = /^(.+?)(₋?)(ₓ|ᵧ|ᶻ)$/.exec(symbol);
-  if (!match) return <span>{symbol}</span>;
+  if (!match) return <span><Tex>{symbol}</Tex></span>;
   const [, angle, minus, axis] = match;
   return <span className={symbol.length > 4 ? "labLongGate" : ""}>
-    {angle}<sub>{minus && "−"}{axis === "ₓ" ? "x" : axis === "ᵧ" ? "y" : "z"}</sub>
+    <Tex>{angle+"_{"+(minus?"-":"")+(axis==="ₓ"?"x":axis==="ᵧ"?"y":"z")+"}"}</Tex>
   </span>;
 }
 
@@ -397,14 +398,14 @@ function Instrument({ experiment, frame }: { experiment: Experiment; frame: Expe
           <line x2={16 * overlap.re} y2={-16 * overlap.im} stroke="var(--cyan)" strokeWidth={1.5} />
           <circle cx={16 * overlap.re} cy={-16 * overlap.im} r={2} fill="var(--cyan)" />
         </svg>
-        <span>{phase === null ? "Undefined" : (phase * 180 / Math.PI).toFixed(1) + "°"}</span>
+        <span>{phase === null ? "Undefined" : <Tex>{(phase * 180 / Math.PI).toFixed(1) + "°"}</Tex>}</span>
       </aside>
     );
   }
   return (
     <aside className="labInstrument" title="Bloch vector components">
       <span className="labLabel">{vectors.length > 1 ? "Mean" : "State"}</span>
-      {mean.map((v, i) => <span key={i}>{"xyz"[i]} &nbsp;{v < -.0005 ? "−" : "+"}{Math.abs(v).toFixed(3)}</span>)}
+      {mean.map((v, i) => <span key={i}><Tex>{"xyz"[i]}</Tex> &nbsp;{v < -.0005 ? "−" : "+"}{Math.abs(v).toFixed(3)}</span>)}
     </aside>
   );
 }
@@ -446,8 +447,8 @@ function Probe({ experiment, frame, scan, onScan }: {
   return (
     <section className="labProbe" aria-label={parameter + " scan"}>
       <div className="labPanelRow">
-        <span>{parameter} <b>{value}</b> {scan !== undefined && <button aria-label="Reset scan" onClick={() => onScan(undefined)}><Icon name="close" size={13} /></button>}</span>
-        <span>{quantity} <b>{percent(samples[index])}</b></span>
+        <span>{parameter} <b><Tex>{value}</Tex></b> {scan !== undefined && <button aria-label="Reset scan" onClick={() => onScan(undefined)}><Icon name="close" size={13} /></button>}</span>
+        <span>{quantity==="P(+)"?<Tex>{quantity}</Tex>:quantity} <b>{percent(samples[index])}</b></span>
       </div>
       <div className="labScan">
         <svg viewBox={`0 0 ${limit} 100`} preserveAspectRatio="none" aria-hidden="true">
@@ -460,9 +461,9 @@ function Probe({ experiment, frame, scan, onScan }: {
           min={0} max={limit} value={index} onChange={(event) => onScan(event.currentTarget.valueAsNumber)} onDoubleClick={() => onScan(undefined)} />
       </div>
       <div className="labPanelRow labEndpoints" aria-hidden="true">
-        <span>{cloud ? mode === "echo" ? "−π/τ" : "−20%" : "−180°"}</span>
+        <span><Tex>{cloud ? mode === "echo" ? "−π/τ" : "−20%" : "−180°"}</Tex></span>
         <span>{cloud ? `${vectors.length} spins` : phase ? "Port preview" : "Measurement preview"}</span>
-        <span>{cloud ? mode === "echo" ? "+π/τ" : "+20%" : "+180°"}</span>
+        <span><Tex>{cloud ? mode === "echo" ? "+π/τ" : "+20%" : "+180°"}</Tex></span>
       </div>
     </section>
   );
@@ -508,7 +509,7 @@ function Scope({ experiment, run, progress, frame, played, scrub }: ScopeProps) 
         <div className="labTraceLabel">{experiment.metric}<b>{scorePercent(frame.score, experiment.threshold)}</b></div>
         <div className="labTraceLabel labComparison">
           <label>
-            {label}<Icon name="right" size={12} />
+            {label==="P(0)"?<Tex>{label}</Tex>:label}<Icon name="right" size={12} />
             <select value={trace} aria-label="Comparison trace" onChange={(e) => setTrace(e.target.value as Trace)}>
               {(interference ? ["visibility", "bright", "dark"] as const : ["coherence", "purity", "population"] as const)
                 .filter((key) => traces[key].label !== experiment.metric)
@@ -609,10 +610,10 @@ function Waveform({ gates, selected, edit, disabled }: WaveformProps) {
 
   return (
     <div className="labWave">
-      <p>Drag across a row to shape the drive in units of π.</p>
+      <p>Drag across a row to shape the drive in units of <Tex>π</Tex>.</p>
       {AXES.map((axis) => (
         <div className="labChannel" key={axis}>
-          <span>{axis}</span>
+          <span><Tex>{axis}</Tex></span>
           <div className="labTrack" onPointerDown={(e) => paint(e, axis)} onPointerMove={(e) => paint(e, axis)}
             onLostPointerCapture={() => { drag.current = null; }}>
             {samples.map((sample, i) => (

@@ -7,6 +7,7 @@ import { gateRotation, type GateRotation, type Vec3 } from "./quantum";
 import { drawingSurface, type Playback } from "./Scene";
 import type { ExperimentMode, ExperimentRun } from "./dynamics";
 import { COLORS, UP, beam, figure, lettering, release, rotationAxis, target, world } from "./Optics";
+import { eye } from "./coordinates";
 import { illustration } from "./Polar";
 import { experimentTrace, track } from "./Traces";
 
@@ -167,8 +168,7 @@ export default function BlochScene(props: Props & {clock:Playback}) {
     const title="preview" in live.current;
     const scene=new T.Scene();
     const camera=new T.OrthographicCamera(-1,1,1,-1,.1,30);
-    if(title) camera.position.set(5,2.55,-3.45);
-    else camera.position.set(3.2,2.25,4.2);
+    camera.position.copy(world(eye));
     camera.lookAt(0,0,0);
     const surface=drawingSurface(host);
     if(!surface) return;

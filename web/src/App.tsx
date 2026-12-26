@@ -1,3 +1,4 @@
+import { initialView } from "./coordinates";
 import { Tex, prose, Unitary } from "./Tex";
 import type { PickMode } from "./Picking";
 import { forgetLevels, rememberLevel } from "./resume";
@@ -1046,7 +1047,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
               <div className="row spread">
                 <h2><Icon name="cube" />{isRobust ? "Pulses" : "Gates"}</h2>
                 <small aria-live="polite">{replaceAt !== null ? "Replace gate " + (replaceAt + 1)
-                  : gateLimitReached ? "Gate limit reached" : isDaily ? "Daily set" : puzzle.gateSetLabel}</small>
+                  : gateLimitReached ? "Gate limit reached" : isDaily ? "Daily set" : prose(puzzle.gateSetLabel ?? "")}</small>
               </div>
               <div className={`gateGrid${visibleGateOrder.length > 4 ? " many" : ""}`}
                 style={{ "--count": visibleGateOrder.length, "--wrap": Math.ceil(visibleGateOrder.length / 2) } as CSSProperties}>
@@ -1064,8 +1065,8 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
                     >
                       <span>{renderGateSymbol(gateName)}</span>
                       <GateDiagram gate={gateName} />
-                      <small>{prose(isRobust ? describeTurn(gateName).split(" ")[0] : visibleGateOrder.length > 4
-                        ? describeTurn(gateName).replace("around +", "").replace("around x + z", "x+z") : description)}</small>
+                      <small>{isRobust ? <Tex>{describeTurn(gateName).split(" ")[0]}</Tex> : visibleGateOrder.length > 4
+                        ? <Tex>{describeTurn(gateName).replace("around +", "").replace("around x + z", "x+z")}</Tex> : prose(description)}</small>
                     </button>
                   );
                 })}
@@ -1085,7 +1086,10 @@ const GateDiagram = memo(function GateDiagram({ gate }: { gate: string }) {
   const length = Math.hypot(x, z);
   const u: Vec3 = length ? [z / length, 0, -x / length] : [1, 0, 0];
   const v: Vec3 = [y * u[2], z * u[0] - x * u[2], -y * u[0]];
-  const project = (a: number, b: number, c: number) => [24 + 13 * a + 7 * b, 24 + 4 * a - 7 * b - 13 * c].map(n => n.toFixed(2)).join(",");
+  const project = (a: number, b: number, c: number) => {
+    const p = initialView.project([a,b,c], 15);
+    return (24+p.x).toFixed(2)+","+(24+p.y).toFixed(2);
+  };
   const at = (t: number) => {
     const [a, b, c] = u.map((n, i) => n * Math.cos(t) + v[i] * Math.sin(t));
     return project(a, b, c);
