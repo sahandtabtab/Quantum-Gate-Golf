@@ -25,6 +25,7 @@ type MenuProps = Preferences & {
   startPuzzle: (id: string) => void;
   startSandbox: () => void;
   startDaily: () => void;
+  startRush: () => void;
   showCompletion: () => void;
   resetProgress: () => void;
   click: () => void;
@@ -61,8 +62,9 @@ export default function Menu(props: MenuProps) {
           </div>
         )}
         <div className="row">
-          {!selected && <button className="dailyLink" onClick={startDaily} title={`${dayLabel(today)} · ${streak} day streak`}>
-            <Icon name={wonToday ? "check" : "calendar"} />Daily shot
+          {!selected && <button className="dailyLink rushLink" onClick={props.startRush} aria-label="Gate Rush"><Icon name="bolt" /><span>Gate</span>Rush</button>}
+          {!selected && <button className="dailyLink" aria-label="Daily shot" onClick={startDaily} title={`${dayLabel(today)} · ${streak} day streak`}>
+            <Icon name={wonToday ? "check" : "calendar"} />Daily<span>shot</span>
             {streak > 0 && <b>{streak}d</b>}
           </button>}
           <Tools options={options} change={change} reset={resetProgress} />

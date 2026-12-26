@@ -30,13 +30,16 @@ export type Preferences = {
 
 type Sheet = "guide" | "settings" | "gates" | "scoring";
 
-export function Tools({ options, change, reset, compact = false }: Preferences & { reset?: () => void; compact?: boolean }) {
+export function Tools({ options, change, reset, compact = false, onDialog }: Preferences & { reset?: () => void; compact?: boolean; onDialog?: (open: boolean) => void }) {
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const mute = options.sound ? "Mute sound" : "Enable sound";
 
   useEffect(() => {
-    if (sheet) dialog.current?.showModal();
+    if (sheet && !dialog.current?.open) {
+      dialog.current?.showModal();
+      onDialog?.(true);
+    }
   }, [sheet]);
 
   return (
@@ -50,7 +53,7 @@ export function Tools({ options, change, reset, compact = false }: Preferences &
       <button className="tool" aria-label="Settings" title="Settings" onClick={() => setSheet("settings")}>
         <Icon name="settings" />
       </button>
-      <dialog ref={dialog} className="sheet" aria-labelledby="sheet-title" onClose={() => setSheet(null)}
+      <dialog ref={dialog} className="sheet" aria-labelledby="sheet-title" onClose={() => { setSheet(null); onDialog?.(false); }}
         onClick={(e) => { if (e.target === e.currentTarget) dialog.current?.close(); }}>
         <div className="sheetContent">
           <div className="row spread">
@@ -70,7 +73,7 @@ export function Tools({ options, change, reset, compact = false }: Preferences &
                   <button key={speed} aria-pressed={options.speed === speed} onClick={() => change({ ...options, speed })}>{speed}×</button>
                 ))}</div>
               </div>
-              {reset && <div className="optionRow"><div>Saved progress<p>Includes XP, scores and daily streak.</p></div>
+              {reset && <div className="optionRow"><div>Saved progress<p>Includes XP, scores, Gate Rush and daily streak.</p></div>
                 <button className="quiet danger" onClick={() => { dialog.current?.close(); reset(); }}>Reset progress</button>
               </div>}
             </>

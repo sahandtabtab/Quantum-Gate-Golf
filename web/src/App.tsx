@@ -26,6 +26,7 @@ import { dailyPuzzle, dailyWin, dayLabel, loadDaily, localDay, saveDaily } from 
 import Menu, { twoDigits } from "./Menu";
 import { loadOptions, storeOptions, Tools } from "./Tools";
 import { Icon } from "./Icon";
+import Rush, { resetRush } from "./Rush";
 import { Circuit } from "./Circuit";
 import { Analysis, Review, lessonFor } from "./Analysis";
 import { describeTurn, gateFamily, gateSymbolText, plainMathText, renderGateSymbol, renderMathLabel } from "./notation";
@@ -57,7 +58,7 @@ const CERTIFICATE_CONFETTI = Array.from({ length: 96 }, (_, index) => ({
   rotation: `${index * 31}deg`,
 }));
 
-type GameView = "daily" | "levels" | "play" | "sandbox" | "complete";
+type GameView = "rush" | "daily" | "levels" | "play" | "sandbox" | "complete";
 
 type ActiveRun = {
   token: number;
@@ -370,6 +371,7 @@ export default function App() {
 
     setProgress({});
     setDaily(null);
+    resetRush();
     setPuzzleId(PUZZLES[0]?.id ?? "plus_x");
     setView("levels");
     clearRun();
@@ -539,7 +541,7 @@ export default function App() {
   const replay = () => launch(displaySequence, true);
 
   useEffect(() => {
-    if (view === "levels" || view === "complete" || isRunning) return;
+    if (view === "levels" || view === "rush" || view === "complete" || isRunning) return;
     const keyDown = (event: KeyboardEvent) => {
       if (event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
         document.querySelector("dialog[open]") || event.target instanceof HTMLInputElement) return;
@@ -591,6 +593,10 @@ export default function App() {
     setSandboxProbeMode(mode);
   };
 
+  if (view === "rush") {
+    return <Rush exit={() => { playClick(); setView("levels"); }} click={playClick} win={playWin} miss={playLoss} options={options} change={setOptions} />;
+  }
+
   if (view === "complete") {
     return (
       <CompletionScreen
@@ -613,6 +619,7 @@ export default function App() {
         click={playClick}
         daily={daily}
         today={today}
+        startRush={() => { playClick(); setView("rush"); }}
         startDaily={startDaily}
         availableXp={availableXp}
         rank={rank}
