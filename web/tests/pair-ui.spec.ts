@@ -64,12 +64,20 @@ test("reordering and replacing a full circuit leave the played sequence availabl
   await button(page, "Move left").click();
   await button(page, "Run").click();
   await expect(button(page, "Next")).toBeVisible({ timeout: 10000 });
+  await button(page, "Previous gate").click();
+  await expect(page.getByText("Paused", { exact: true })).toBeVisible();
+  await expect(button(page, "Next")).toHaveCount(0);
+  await button(page, "Next gate").click();
+  const cursor = page.getByRole("slider", { name: "Scrub circuit" });
+  await cursor.press("ArrowLeft");
+  await expect(cursor).toHaveValue("0.9999");
+  await button(page, "Next gate").click();
+  await expect(button(page, "Next")).toBeVisible();
   await button(page, "Replace with X on B").click();
   await expect(button(page, "Select gate 1, X on B")).toBeVisible();
   await expect(page.locator(".pairWires button")).toHaveCount(2);
   await expect(button(page, "Next")).toHaveCount(0);
   await button(page, "Previous gate").click();
-  const cursor = page.getByRole("slider", { name: "Scrub circuit" });
   await expect(cursor).toHaveValue("0.5");
   expect(await probabilities(page)).toEqual(["50.00%", "50.00%", "0.00%", "0.00%"]);
   await button(page, "Replay").click();
@@ -78,8 +86,15 @@ test("reordering and replacing a full circuit leave the played sequence availabl
   await expect(page.getByText("Draft changed")).toBeVisible();
   await button(page, "Undo").click();
   await expect(button(page, "Next")).toBeVisible();
+  await button(page, "Remove gate").click();
+  await button(page, "Remove gate").click();
+  await expect(button(page, "Clear circuit")).toBeEnabled();
+  expect(await probabilities(page)).toEqual(even);
   await button(page, "Clear circuit").click();
   await expect(cursor).toBeDisabled();
+  expect(await probabilities(page)).toEqual(["100.00%", "0.00%", "0.00%", "0.00%"]);
+  await button(page, "Undo").click();
+  await expect(page.locator(".pairWires button")).toHaveCount(1);
 });
 
 test("mobile sandbox accepts a measured input and keeps ten gates on two compact wires", async ({ page }) => {

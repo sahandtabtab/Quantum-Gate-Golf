@@ -1,3 +1,4 @@
+import type { PickMode } from "./Picking";
 import { readChallenge } from "./challenge";
 import { getAudioContext, useSignal } from "./signal";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
@@ -128,6 +129,9 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
   const [celebrationNonce, setCelebrationNonce] = useState(0);
   const [progress, setProgress] = useState<ProgressState>(() => loadProgress());
   const [earned, setEarned] = useState(0);
+  const [picking, pick] = useState<PickMode | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const axisRef = useRef<HTMLElement>(null);
   const [sandboxThetaDegrees, setSandboxThetaDegrees] = useState(DEFAULT_SANDBOX_THETA);
   const [sandboxProbeMode, setSandboxProbeMode] = useState<SandboxProbeMode>("single");
   const [sandboxPhiDegrees, setSandboxPhiDegrees] = useState(DEFAULT_SANDBOX_PHI);
@@ -331,6 +335,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
   };
 
   const clearRun = () => {
+    pick(null);
     setSequence([]);
     compare(undefined);
     present(false);
@@ -461,6 +466,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
       return;
     }
 
+    pick(null);
     setSequence((current) => updater(current));
     markCircuitEdited();
   };
@@ -549,6 +555,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
     if (!gates.length || isRunning) return;
     playClick();
     if (window.matchMedia("(max-width: 900px)").matches) window.scrollTo(0, 0);
+    pick(null);
     const runSequence = [...gates];
     const result = evaluatePuzzle(puzzle, runSequence, activeOverrotationEpsilon);
     activeRunRef.current = {
@@ -580,8 +587,8 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
         document.querySelector("dialog[open]")) return;
       const input = event.target instanceof HTMLInputElement;
       if (event.target instanceof HTMLInputElement && event.target.type !== "range") return;
-      if (event.key === "Escape") { present(false); return; }
-      if (event.key.toLowerCase() === "f") { present(!presenting); return; }
+      if (event.key === "Escape") { pick(null); present(false); return; }
+      if (event.key.toLowerCase() === "f") { pick(null); present(!presenting); return; }
       if (input || isRunning) return;
       const gate = visibleGateOrder[Number(event.key) - 1];
       if (!presenting && gate && !gateLimitReached) addGate(gate);
@@ -618,9 +625,40 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
     }
 
     playClick();
+    pick(null);
     setSandboxThetaDegrees(thetaDegrees);
     setSandboxPhiDegrees(phiDegrees);
   };
+
+  const choosePoint = ([x,y,z]: Vec3) => {
+    if (!isSandbox || isRunning) return;
+    const precision = (v:number) => String(Number(v.toFixed(6)));
+    if (picking === "state") {
+      const tilt = Math.atan2(Math.hypot(x,y),z)*180/Math.PI;
+      const azimuth = (Math.atan2(y,x)*180/Math.PI+360)%360;
+      setSandboxPreset(precision(tilt),precision(azimuth));
+    }
+    if (picking === "axis") {
+      setSandboxRotationAxisX(precision(x));
+      setSandboxRotationAxisY(precision(y));
+      setSandboxRotationAxisZ(precision(z));
+      pick(null);
+      playClick();
+      axisRef.current?.scrollIntoView({block:"nearest"});
+    }
+  };
+  function pickControl(mode: PickMode) {
+    const label=mode==="axis" ? "Pick rotation axis on sphere" : "Pick initial state on sphere";
+    return (
+      <button type="button" className="pickPoint" title={label} aria-label={label}
+        aria-pressed={picking===mode} disabled={isRunning} onClick={()=>{
+          pick(picking===mode?null:mode);
+          stageRef.current?.scrollIntoView({block:"nearest"});
+        }}>
+        <Icon name="aim" size={16} />
+      </button>
+    );
+  }
 
   const setSandboxProbeView = (mode: SandboxProbeMode) => {
     if (isRunning || sandboxProbeMode === mode) {
@@ -628,6 +666,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
     }
 
     playClick();
+    pick(null);
     setSandboxProbeMode(mode);
   };
 
@@ -758,7 +797,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
             <section className="panelSection sandboxStatePanel" aria-label="Sandbox initial state">
                 <div className="sectionHeader">
                   <h3>Initial state</h3>
-                  <span className="sandboxStateKet">{sandboxProbeMode === "trio" ? "probes" : "|ψ₀⟩"}</span>
+                  <span className="sandboxStateKet row">{sandboxProbeMode === "trio" ? "probes" : <>|ψ₀⟩ {pickControl("state")}</>}</span>
                 </div>
                 <div className="sandboxProbeToggle" role="group" aria-label="Sandbox probe view">
                   <button type="button" className={sandboxProbeMode === "single" ? "active" : ""} onClick={() => setSandboxProbeView("single")} disabled={isRunning}>Single state</button>
@@ -806,10 +845,10 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
                 )}
               </section>
 
-            <section className="panelSection sandboxRotationPanel" aria-label="Sandbox custom rotation">
+            <section ref={axisRef} className="panelSection sandboxRotationPanel" aria-label="Sandbox custom rotation">
                 <div className="sectionHeader">
                   <h3>Custom rotation</h3>
-                  <span className="sandboxStateKet">{renderMathLabel(sandboxCustomRotationLabel)}</span>
+                  <span className="sandboxStateKet row">{renderMathLabel(sandboxCustomRotationLabel)} {pickControl("axis")}</span>
                 </div>
                 <div className="angleInputGrid axisInputGrid" aria-label="Rotation axis">
                   <label>
@@ -857,8 +896,10 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
             </section>
           )}
         <section className="sceneStage" aria-label="Bloch sphere">
-          <div className="stage">
+          <div className="stage" ref={stageRef}>
             <Scene
+              picking={isSandbox ? picking : null}
+              onPick={choosePoint}
               keyVectors={keyVectors}
               gateSequence={displaySequence}
               gateErrorEpsilon={activeOverrotationEpsilon}
@@ -881,6 +922,11 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
               onAnimationNearEnd={revealRunResult}
               onAnimationComplete={handleAnimationComplete}
             />
+            {isSandbox && picking && (
+              <button className="pickPrompt" aria-label="Cancel picking" onClick={()=>pick(null)}>
+                {picking==="axis"?"Tap the sphere to set the axis":"Tap the sphere to set the start"} <Icon name="close" size={15}/>
+              </button>
+            )}
             {solved && celebrationNonce > 0 && <div className="celebrationBurst" key={celebrationNonce} aria-hidden="true" />}
           </div>
           <div className="stageFooter">
@@ -898,7 +944,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
                 <Icon name={comparison ? "close" : "orbit"} size={17} />{comparison ? "Pinned" : "Pin path"}
               </button>}
               <button className="tool centerView" aria-label="Center view" title="Center view" onClick={() => setResetView((n) => n + 1)}><Icon name="aim" /></button>
-              <button className="tool focusView" aria-label={focusTitle} title={focusTitle + " (F)"} onClick={() => present(!presenting)}>
+              <button className="tool focusView" aria-label={focusTitle} title={focusTitle + " (F)"} onClick={() => { pick(null); present(!presenting); }}>
                 <svg viewBox="0 0 24 24" height="19" width="19" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
                   <path d={presenting ? "M3 8h5V3m8 0v5h5M3 16h5v5m8 0v-5h5" : "M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5"} />
                 </svg>

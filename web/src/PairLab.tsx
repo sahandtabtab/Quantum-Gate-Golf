@@ -120,8 +120,10 @@ type TimelineProps = {
 };
 
 function Timeline({ run, progress, played, measuring, scrub }: TimelineProps) {
-  const previous = run.boundaries.filter((t) => t < progress - .0001).at(-1);
-  const next = run.boundaries.find((t) => t > progress + .0001);
+  // The slider rounds to four decimals. Keep the adjacent boundary reachable
+  // even when the playhead is only one slider increment from an endpoint.
+  const previous = run.boundaries.filter((t) => t < progress - .00005).at(-1);
+  const next = run.boundaries.find((t) => t > progress + .00005);
   const frame = run.at(progress);
   const active = played[frame.gateIndex];
   return (
@@ -237,6 +239,7 @@ type EditorProps = {
   reset: () => void;
   undo: () => void;
   canUndo: boolean;
+  canClear: boolean;
 };
 
 function gateLabel(gate: PairGate) {
@@ -261,7 +264,7 @@ function GateColumn({ gate }: { gate: PairGate }) {
   );
 }
 
-function Editor({ puzzle, draft, playing, activeStep, select, edit, reset, undo, canUndo }: EditorProps) {
+function Editor({ puzzle, draft, playing, activeStep, select, edit, reset, undo, canUndo, canClear }: EditorProps) {
   const [wire, setWire] = useState<Wire>("A");
   const [preview, setPreview] = useState<PairGate>();
   const { gates, selected } = draft;
@@ -302,7 +305,7 @@ function Editor({ puzzle, draft, playing, activeStep, select, edit, reset, undo,
         <span className="labLabel">Circuit &ensp;{gates.length} / {gateLimit}</span>
         <div className="labEditTools">
           <button title="Undo" aria-label="Undo" disabled={playing || !canUndo} onClick={undo}><Icon name="undo" size={17} /></button>
-          <button title="Clear circuit" aria-label="Clear circuit" disabled={playing || !gates.length} onClick={reset}><Icon name="reset" size={17} /></button>
+          <button title="Clear circuit" aria-label="Clear circuit" disabled={playing || !canClear} onClick={reset}><Icon name="reset" size={17} /></button>
         </div>
       </div>
       <div className="pairWires" role="group" aria-label="Gate sequence">
@@ -366,7 +369,7 @@ function Session({ puzzle, index, best, dialog, options, click, finish, advance 
   const frame = useMemo(() => view.at(sample ? 0 : progress), [view, sample, progress]);
   const sandbox = !puzzle.target;
   const dirty = played.length !== draft.gates.length || played.some((gate, i) => gate !== draft.gates[i]);
-  const finished = complete && !dirty && !playing;
+  const finished = complete && progress === 1 && !dirty && !playing;
   const resume = played.length > 0 && progress < 1 && !dirty;
   const active = playing && !dialog;
   const current = played[frame.gateIndex];
@@ -427,7 +430,8 @@ function Session({ puzzle, index, best, dialog, options, click, finish, advance 
   }
 
   function reset() {
-    edit([], 0);
+    if (draft.gates.length) edit([], 0);
+    else click();
     setPlayed([]);
     setComplete(false);
     seek(0);
@@ -498,6 +502,7 @@ function Session({ puzzle, index, best, dialog, options, click, finish, advance 
           </div>}
         </section>
         <Editor draft={draft} puzzle={puzzle} playing={playing} activeStep={dirty || sample || progress === 1 ? -1 : frame.gateIndex}
+          canClear={draft.gates.length > 0 || played.length > 0}
           select={(selected) => setDraft({ ...draft, selected })} edit={edit} reset={reset} undo={undo} canUndo={!!history.length} />
         <div className="pairCompare" role="group" aria-label="Matching detector axes">
           <span className="labLabel">Correlations</span>

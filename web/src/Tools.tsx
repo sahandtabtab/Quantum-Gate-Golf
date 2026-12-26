@@ -118,7 +118,7 @@ export function Tools({ options, change, reset, compact = false, lab = false, pa
                     Each gate rotates the arrow. Add gates within the limit, then press RUN. Order matters! Try swapping two gates and compare the paths.
                   </Lesson>
                   <Lesson icon="replay" title="Learn from each shot">
-                    Scrub a run to inspect a partial turn. Pin the path and try a second circuit against the dashed trace. Save drafts with the bookmark button.
+                    Scrub a run to inspect a partial turn. Pin the path and try a second circuit against the dashed trace. The bookmark saves drafts and exports Python. In Sandbox it also creates challenges. Use the crosshair by a Sandbox input to pick a point on the sphere.
                   </Lesson>
                   <p className="keys">Use 1–8 to add gates, R to run, Backspace to undo, ← or → to review and F for presentation mode.</p>
                   <p>θ measures tilt from north. ϕ measures the angle around the equator from +x toward +y. At the poles, any ϕ gives the same point.</p>
@@ -148,7 +148,7 @@ export function Tools({ options, change, reset, compact = false, lab = false, pa
                   <p>Lab records are separate from campaign XP. Open How it works below the editor for the physics behind each experiment.</p>
                 </>
               )}
-              {sheet === "scoring" && pairs && <p>Reach 99.9% joint-state fidelity within the gate limit. The two local states can match while the correlations differ. Changing the measurement axes or measuring a copy leaves your score unchanged.</p>}
+              {sheet === "scoring" && pairs && <p>Reach 99.9% joint-state fidelity within the gate limit. The two local states can match while the correlations differ. A common phase on all four amplitudes leaves the score unchanged. Measure a copy to explore the correlations.</p>}
               {sheet === "scoring" && rush && <p>You have 60 seconds of decision time. A hit earns 100 points plus up to 100 extra for a streak. A miss costs five seconds and ends the streak. Your best total is saved on this device.</p>}
               {sheet === "scoring" && !lab && !pairs && !rush && (
                 <>

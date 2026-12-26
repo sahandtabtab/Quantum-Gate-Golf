@@ -1,5 +1,6 @@
 import { useContext, useEffect, useLayoutEffect, useRef } from "react";
 import * as T from "three";
+import { surfacePicker, type PickOptions } from "./Picking";
 import { FullDetail } from "./Tools";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { gateRotation, smoothstep, type GateRotation, type Vec3 } from "./quantum";
@@ -19,7 +20,7 @@ export type LabProps = {
   orbit?: boolean;
 };
 export type MenuProps = { preview: number };
-export type GameProps = {
+export type GameProps = PickOptions & {
   keyVectors: Vec3[];
   probeKeyVectors?: Vec3[][];
   gateSequence: string[];
@@ -239,6 +240,11 @@ export default function BlochScene(props: Props) {
     let split=0;
     const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
     let dirty=true, first=true, size=1, frame=0, reset=0, lastMode=-1;
+    const picker = game ? surfacePicker(renderer.domElement,camera,texture,()=>{
+      const p=live.current;
+      return "gateSequence" in p ? p : {};
+    },()=>{dirty=true;}) : undefined;
+    if(picker) scene.add(picker.guide);
     let lastTime=0, seconds=0, settle=0;
     const resize=()=>{
       const {width,height}=host.getBoundingClientRect();
@@ -265,6 +271,7 @@ export default function BlochScene(props: Props) {
     controls.addEventListener("start",()=>{ grabbed=true; });
     function draw(time:number) {
       const p=live.current;
+      if(!("picking" in p && p.picking)) picker?.hide();
       if(detail.current!==detailed) {
         detailed=detail.current;
         // Layer 1 is decorative. Changing it leaves the run and orbit intact.
@@ -323,6 +330,7 @@ export default function BlochScene(props: Props) {
     return ()=>{
       cancelAnimationFrame(frame);
       observer.disconnect();
+      picker?.dispose();
       controls.dispose();
       release(scene);
       texture.dispose();
@@ -331,5 +339,5 @@ export default function BlochScene(props: Props) {
     };
   },[]);
 
-  return <div className="sceneMount" data-testid="bloch-scene" aria-label="Interactive Bloch sphere. Drag to orbit." ref={mount} />;
+  return <div className={"sceneMount"+("picking" in props && props.picking?" selecting":"")} data-testid="bloch-scene" aria-label="Interactive Bloch sphere. Drag to orbit." ref={mount} />;
 }

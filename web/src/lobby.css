@@ -123,6 +123,27 @@ button, .row, .tools { display: inline-flex; align-items: center; justify-conten
 .sceneMount, .sceneMount canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sceneMount canvas { cursor: grab; touch-action: none; display: block; }
 .sceneMount canvas:active { cursor: grabbing; }
+.sceneMount.selecting canvas { cursor: crosshair; }
+.pickPoint { width: 26px; height: 26px; color: var(--muted); }
+.pickPoint:hover,.pickPoint[aria-pressed=true] { color: var(--cyan); }
+.pickPrompt {
+  position: absolute;
+  left: 50%;
+  top: 3px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  color: var(--cyan);
+  padding: 5px 11px;
+  border: 1px solid var(--line);
+  background: #0c1b25ed;
+  border-radius: 5px;
+  font-size: 13px;
+}
+.pickPrompt:active:not(:disabled) { transform: translateX(-50%); }
+@media(max-width:760px) {
+  .pickPoint { width: 36px; height: 33px; }
+}
+
 .resonator .modelLabel {
   position: absolute;
   left: 50%;
