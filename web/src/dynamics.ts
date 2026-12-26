@@ -1,6 +1,14 @@
 import { blochVector, gateRotation, type Complex, type QubitState, type Vec3 } from "./quantum";
 
-export type ExperimentMode = "ensemble" | "echo" | "open" | "interference" | "control";
+// The menu, Lab tabs, Continue and Next all follow this order.
+export const LAB_MODES = [
+  { mode: "interference", name: "Interference", copy: "Control interference between two paths." },
+  { mode: "ensemble", name: "Ensemble", copy: "Steer 401 spins with one sequence." },
+  { mode: "echo", name: "Spin echo", copy: "Bring drifting spins back into phase." },
+  { mode: "open", name: "Open systems", copy: "Control a qubit as it loses coherence." },
+  { mode: "control", name: "Pulse control", copy: "Shape the driving field over time." },
+] as const;
+export type ExperimentMode = typeof LAB_MODES[number]["mode"];
 
 export type Experiment = {
   id: string;
@@ -112,7 +120,7 @@ function hold(count: number, x: number, y: number, z = 0): string[] {
   return Array(count).fill(waveformGate(x, y, z));
 }
 
-export const EXPERIMENTS: Experiment[] = [
+const challenges: Experiment[] = [
   {
     ...INVERSION, id: "ensemble-inversion", mode: "ensemble", title: "Collective inversion",
     mission: "Invert 401 spins with pulse amplitude errors from −20% to +20%. Every spin must land near |1⟩.",
@@ -235,6 +243,8 @@ export const EXPERIMENTS: Experiment[] = [
     solution: [...hold(2, 1, 0), ...hold(6, 0, 1), ...hold(2, 1, 0)],
   },
 ];
+
+export const EXPERIMENTS = LAB_MODES.flatMap(({ mode }) => challenges.filter(item => item.mode === mode));
 
 type Drive = { axis: Vec3; rate: number };
 type Snapshot = { vectors: Vec3[]; spinor: QubitState };

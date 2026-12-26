@@ -2,7 +2,7 @@ import { reordered, useGateDrag } from "./useGateDrag";
 import { Tex, prose } from "./Tex";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import {
-  EXPERIMENTS, brightPort, gateInfo, reachesThreshold, simulateExperiment, waveformGate, waveformInfo,
+  EXPERIMENTS, LAB_MODES, brightPort, gateInfo, reachesThreshold, simulateExperiment, waveformGate, waveformInfo,
   type Experiment, type ExperimentFrame, type ExperimentMode, type ExperimentRun,
 } from "./dynamics";
 import { rememberLevel } from "./resume";
@@ -15,13 +15,6 @@ import "./lab.css";
 import { InterferenceGoal, Interferometer, ViewGuide, viewMission, type Perspective } from "./Interference";
 
 const LAB_KEY = "qubit-golf-lab";
-const MODES: Record<ExperimentMode, string> = {
-  ensemble: "Ensemble",
-  echo: "Spin echo",
-  open: "Open systems",
-  interference: "Interference",
-  control: "Pulse control",
-};
 type RecordBook = Record<string, { solved: boolean; score: number }>;
 type LabProps = Preferences & {
   initialMode: ExperimentMode;
@@ -105,10 +98,10 @@ export default function Lab({ initialMode, initialId, exit, options, change, ...
       <header className="labHeader">
         <button className="labBack" onClick={exit} aria-label="Back to menu"><Icon name="back" /> Lab</button>
         <nav className="labModes" aria-label="Lab modes">
-          {(Object.keys(MODES) as ExperimentMode[]).map((mode) => (
+          {LAB_MODES.map(({ mode, name }) => (
             <button key={mode} aria-pressed={experiment.mode === mode} onClick={() => {
               if (experiment.mode !== mode) choose(resume(mode));
-            }}>{MODES[mode]}</button>
+            }}>{name}</button>
           ))}
         </nav>
         <Tools compact lab options={options} change={change} onDialog={setDialog} />

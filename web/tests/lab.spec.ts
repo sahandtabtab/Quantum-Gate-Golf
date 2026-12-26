@@ -260,3 +260,20 @@ test("compact interference views fit a narrow screen even with the reference shi
     })).toBe(true);
   }
 });
+
+test("Interference follows the two-qubit lab and leads into Ensemble", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("qubit-golf-options", JSON.stringify({ speed: 2, sound: false })));
+  await page.goto("/");
+  const modes = ["Interference", "Ensemble", "Spin echo", "Open systems", "Pulse control"];
+  await expect(page.locator(".modeEntry strong")).toHaveText([
+    "State transfer", "Unitary design", "Robust gate design", "Two-qubit lab", ...modes,
+  ]);
+  await button(page, "Open Interference").click();
+  await expect(page.locator(".labModes button")).toHaveText(modes);
+  await page.getByRole("button", { name: /^Experiment 3,/ }).click();
+  await button(page, "Clear sequence").click();
+  for (let i = 0; i < 4; i++) await button(page, "Add πₓ").click();
+  await button(page, "Run").click();
+  await button(page, "Next").click();
+  await expect(page.getByRole("heading", { name: "Collective inversion" })).toBeVisible();
+});

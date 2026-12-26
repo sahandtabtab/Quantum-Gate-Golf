@@ -14,7 +14,7 @@ import Detective from "./Detective";
 import Showcase, { MenuShowcase } from "./Showcase";
 import { MenuScene } from "./Scene";
 import Lab, { labProgress } from "./Lab";
-import { EXPERIMENTS, type ExperimentMode } from "./dynamics";
+import { EXPERIMENTS, LAB_MODES, type ExperimentMode } from "./dynamics";
 
 const COURSES = [
   { mode: "state-transfer", name:"State transfer", copy: "Guide a single qubit to its target." },
@@ -24,11 +24,7 @@ const COURSES = [
 
 const LAB = [
   { mode: "pairs", name: "Two-qubit lab", copy: "Entangle two qubits and measure a pair." },
-  { mode: "ensemble", name: "Ensemble", copy: "Steer 401 spins with one sequence." },
-  { mode: "echo", name: "Spin echo", copy: "Bring drifting spins back into phase." },
-  { mode: "open", name: "Open systems", copy: "Control a qubit as it loses coherence." },
-  { mode: "interference", name: "Interference", copy: "Turn relative phase into light." },
-  { mode: "control", name: "Pulse control", copy: "Shape the driving field over time." },
+  ...LAB_MODES,
 ] as const;
 
 export function twoDigits(n: number) {
