@@ -1,14 +1,26 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { PUZZLES } from "./quantum";
 import { RANK_XP, completedCountForMode, modeTitle, nextPuzzleForMode, puzzlesForMode, unlockedIndexForMode, xpForPuzzle, type ProgressState, type PuzzleMode } from "./campaign";
 import { dayLabel, type DailyRecord } from "./daily";
-import { Icon, RankBadge, Wordmark } from "./Icon";
+import { Icon } from "./Icon";
 import { Tools, type Preferences } from "./Tools";
 
+import { MenuScene } from "./Scene";
+import Lab, { labProgress } from "./Lab";
+import { EXPERIMENTS, type ExperimentMode } from "./dynamics";
+
 const COURSES = [
-  { mode: "state-transfer", icon: "target", copy: "Guide a single qubit to its target." },
-  { mode: "unitary-design", icon: "cube", copy: "Match a rotation on three probes." },
-  { mode: "robust-gate-design", icon: "shield", copy: "Outsmart imperfect pulses." },
+  { mode: "state-transfer", name:"State transfer", copy: "Guide a single qubit to its target." },
+  { mode: "unitary-design", name:"Unitary design", copy: "Match a rotation on three probes." },
+  { mode: "robust-gate-design", name:"Robust gate design", copy: "Correct systematic pulse errors." },
+] as const;
+
+const LAB = [
+  { mode: "ensemble", name: "Ensemble", copy: "Steer 401 spins with one sequence." },
+  { mode: "echo", name: "Spin echo", copy: "Bring drifting spins back into phase." },
+  { mode: "open", name: "Open systems", copy: "Control a qubit as it loses coherence." },
+  { mode: "interference", name: "Interference", copy: "Turn relative phase into light." },
+  { mode: "control", name: "Pulse control", copy: "Shape the driving field over time." },
 ] as const;
 
 export function twoDigits(n: number) {
@@ -29,107 +41,115 @@ type MenuProps = Preferences & {
   showCompletion: () => void;
   resetProgress: () => void;
   click: () => void;
+  win: () => void;
+  miss: () => void;
 };
 
 export default function Menu(props: MenuProps) {
   const { progress, rank, availableXp, xpIntoRank, today, daily, startPuzzle, startSandbox, startDaily, showCompletion, resetProgress, options, change } = props;
   const [selected, select] = useState<PuzzleMode | null>(null);
+  const [preview, setPreview] = useState(0);
+  const [experiments, setExperiments] = useState(false);
+  const [mode, launch] = useState<ExperimentMode | null>(null);
+
+  if (mode) return <Lab initialMode={mode} click={props.click} win={props.win} miss={props.miss}
+    options={options} change={change} exit={() => { launch(null); window.scrollTo(0,0); }} />;
+
   const next = PUZZLES.find((level) => !progress[level.id]?.solved);
+  const records = labProgress();
   const complete = PUZZLES.filter((level) => progress[level.id]?.solved).length;
+  const labCount = EXPERIMENTS.filter((item) => records[item.id]?.solved).length;
+  const nextLab = EXPERIMENTS.find(item => !records[item.id]?.solved) ?? EXPERIMENTS[0];
   const wonToday = daily?.day === today;
   const streak = daily && daily.day >= today - 1 ? daily.streak : 0;
+  const active = [...COURSES,...LAB][preview];
 
-  function choose(mode: PuzzleMode | null) {
+  function choose(item: PuzzleMode | null) {
     props.click();
-    select(mode);
-    window.scrollTo(0, 0);
+    select(item);
+    if (item) setPreview(COURSES.findIndex(c => c.mode === item));
+    window.scrollTo(0,0);
+  }
+  function openLab(mode: ExperimentMode) {
+    props.click();
+    launch(mode);
+    window.scrollTo(0,0);
+  }
+  function tab(lab: boolean) {
+    props.click();
+    setExperiments(lab);
+    setPreview(lab ? COURSES.length : 0);
   }
 
   return (
-    <main className={selected ? "lobby levelsView" : "lobby"}>
-      <header className="lobbyBar pageWidth">
-        {selected ? (
-          <button className="quiet" onClick={() => choose(null)}><Icon name="back" /> Back to modes</button>
-        ) : (
+    <main className={"lobby"+(selected ? " levelsView" : "")}>
+      <header className="lobbyBar">
+        {selected ? <button className="quiet" onClick={() => choose(null)}><Icon name="back" />Back to modes</button> :
           <div className="rank" aria-label="Player progress" title={`${RANK_XP - xpIntoRank} XP to next rank`}>
-            <RankBadge />
+            <img width="44" height="44" alt="" src={import.meta.env.BASE_URL+"icon.svg"} />
             <div>
               <div className="row spread"><b>Rank {rank}</b><span>{availableXp} XP</span></div>
               <div className="meter" role="progressbar" aria-label="Rank progress" aria-valuenow={xpIntoRank} aria-valuemax={RANK_XP}>
                 <i style={{ width: xpIntoRank / RANK_XP * 100 + "%" }} />
               </div>
             </div>
-          </div>
-        )}
-        <div className="row">
-          {!selected && <button className="dailyLink rushLink" onClick={props.startRush} aria-label="Gate Rush"><Icon name="bolt" /><span>Gate</span>Rush</button>}
-          {!selected && <button className="dailyLink" aria-label="Daily shot" onClick={startDaily} title={`${dayLabel(today)} · ${streak} day streak`}>
-            <Icon name={wonToday ? "check" : "calendar"} />Daily<span>shot</span>
-            {streak > 0 && <b>{streak}d</b>}
-          </button>}
-          <Tools options={options} change={change} reset={resetProgress} />
-        </div>
+          </div>}
+        <Tools options={options} change={change} reset={resetProgress} />
       </header>
-      {selected ? (
-        <Course mode={selected} progress={progress} start={startPuzzle} />
-      ) : (
-        <>
-          <section className="titleScene">
-            <div className="menuHeroSide"><MenuGraphic /></div>
-            <div className="heroText pageWidth">
-              <div className="mobileMenuGraphic"><MenuGraphic /></div>
-              <h1 aria-label="QUBIT GOLF"><Wordmark /></h1>
-              <p>Build a quantum circuit. Hit the target.</p>
-              <div className="row heroActions">
-                <button className="primaryButton" onClick={() => next ? startPuzzle(next.id) : showCompletion()}>
-                  <Icon name={next ? "play" : "trophy"} />{next ? complete ? "Continue" : "Play now" : "Certificate"}
-                </button>
-                <button className="quiet" aria-label="Start sandbox" onClick={startSandbox}><Icon name="flask" /> Sandbox</button>
-              </div>
+      <div className="menuBody">
+        <section className="resonator" aria-label="3D instrument">
+          <MenuScene preview={preview} />
+          <div className="modelLabel"><Icon name="orbit" size={18} /> Drag to orbit</div>
+        </section>
+        {selected ? <Course mode={selected} progress={progress} start={startPuzzle} /> :
+          <section className="menuIndex" aria-label="Game modes">
+            <div className="intro">
+              <h1 aria-label="QUBIT GOLF">Qubit <span>Golf</span></h1>
+              <p>{experiments ? "Explore spin echo, decoherence and pulse design." : "Reach the target in as few quantum gates as possible."}</p>
             </div>
-          </section>
-          <section className="courseSection pageWidth" aria-label="Game modes">
-            <div className="row courseHeader">
-              <Icon name="flag" size={23} /><h2>Choose a course</h2>
-              <span className="hairline" />
-              <small><b>{complete}</b> / {PUZZLES.length} cleared</small>
+            <div className="row heroActions">
+              <button className="primaryButton" onClick={() => experiments ? openLab(nextLab.mode) : next ? startPuzzle(next.id) : showCompletion()}>
+                <Icon name={experiments || next ? "play" : "trophy"} size={17} />{experiments ? labCount ? "Resume lab" : "Enter lab" : next ? complete ? "Continue" : "Play now" : "Certificate"}
+              </button>
+              <button className="quiet" aria-label="Start sandbox" onClick={startSandbox}><Icon name="flask" size={18} /> Sandbox</button>
             </div>
-            <div className="courseGrid">
-              {COURSES.map(({ mode, icon, copy }, i) => {
-                const total = puzzlesForMode(mode).length;
-                const count = completedCountForMode(mode, progress);
+            <div className="courseHeader">
+              <button aria-pressed={!experiments} onClick={() => tab(false)}>Campaign</button>
+              <button aria-pressed={experiments} onClick={() => tab(true)}>Quantum lab</button>
+              <small>{experiments ? labCount+" / "+EXPERIMENTS.length : complete+" / "+PUZZLES.length} cleared</small>
+            </div>
+            <div key={String(experiments)} className="modeList">
+              {(experiments ? LAB : COURSES).map(({ mode, name, copy }, i) => {
+                const index = experiments ? i+COURSES.length : i;
+                const items = EXPERIMENTS.filter(item => item.mode===mode);
+                const campaign = COURSES[i]?.mode;
+                const count = experiments ? items.filter(item=>records[item.id]?.solved).length : completedCountForMode(campaign,progress);
+                const total = experiments ? items.length : puzzlesForMode(campaign).length;
                 return (
-                  <button key={mode} className={`courseCard ${mode}`} aria-label={`Open ${modeTitle(mode)} levels`} onClick={() => choose(mode)}>
-                    <span className="landscape"><span className="courseNumber"><Icon name={icon} size={17} />Course {twoDigits(i + 1)}</span></span>
-                    <span className="courseInfo">
-                      <span className="row spread"><strong>{modeTitle(mode)}</strong><Icon name="arrow" size={22} /></span>
-                      <span className="modeCopy">{copy}</span>
-                      <span className="row courseProgress">
-                        <span className="meter"><i style={{ width: count / total * 100 + "%" }} /></span>
-                        <span><b>{count}</b> / {total}</span>
-                      </span>
-                    </span>
+                  <button key={mode} className={"modeEntry"+(preview===index?" lit":"")}
+                    aria-label={experiments ? "Open "+name : "Open "+modeTitle(campaign)+" levels"}
+                    onPointerEnter={() => setPreview(index)} onFocus={() => setPreview(index)}
+                    onClick={() => experiments ? openLab(LAB[i].mode) : choose(campaign)}>
+                    <span className="modeNumber">{twoDigits(i+1)}</span>
+                    <span className="modeWords"><strong>{name}</strong><small>{copy}</small></span>
+                    <span className="courseCount">{twoDigits(count)} / {twoDigits(total)}</span>
+                    <Icon name="arrow" size={20} />
                   </button>
                 );
               })}
             </div>
-          </section>
-        </>
-      )}
-    </main>
-  );
-}
-
-function MenuGraphic() {
-  return (
-    <div className="quantumMenuGraphic" aria-hidden="true">
-      <div className="menuBlochSphere">
-        <i className="sphereGlow" /><i className="meteor" /><i className="meteor" />
-        {Array.from({ length: 28 }, (_, i) => (
-          <i key={i} className="firefly" style={{ left: (37 + i * 29 % 62) + "%", top: (51 + i * 17 % 38) + "%", animationDelay: -i * 0.61 + "s" }} />
-        ))}
+          </section>}
       </div>
-    </div>
+      <footer className="lobbyFooter">
+        <div>
+          <button aria-label="Daily shot" onClick={startDaily} title={`${dayLabel(today)} · ${streak} day streak`}>
+            <Icon name={wonToday ? "check" : "calendar"} size={18}/>Daily shot{streak>0 && <b>{streak}d</b>}
+          </button>
+          <button onClick={props.startRush} aria-label="Gate Rush"><Icon name="bolt" size={16}/>Gate Rush</button>
+        </div>
+        <span className="previewTitle"><i />{active.name}</span>
+      </footer>
+    </main>
   );
 }
 
@@ -138,19 +158,24 @@ type CourseProps = { mode: PuzzleMode; progress: ProgressState; start: (id: stri
 function Course({ mode, progress, start }: CourseProps) {
   const levels = puzzlesForMode(mode);
   const title = modeTitle(mode);
+  const list = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const entry = list.current?.querySelector<HTMLButtonElement>("button:not(.clear):enabled");
+    if (entry && list.current) list.current.scrollTop = entry.offsetTop;
+  }, [mode]);
   const unlocked = unlockedIndexForMode(mode, progress);
   const cleared = completedCountForMode(mode, progress);
   const next = nextPuzzleForMode(mode, progress);
   const index = COURSES.findIndex((course) => course.mode === mode);
   return (
-    <section className={`course pageWidth ${mode}`} aria-label={title + " levels"}>
-      <header className="courseBanner landscape">
+    <section className={`course ${mode}`} aria-label={title + " levels"}>
+      <header className="courseBanner">
         <p className="eyebrow">Course {twoDigits(index + 1)} &nbsp; / &nbsp; {cleared} of {levels.length} cleared</p>
-        <h1>{title}</h1>
+        <h1>{COURSES[index].name}</h1>
         <p>{COURSES[index].copy}</p>
         <button className="primaryButton" onClick={() => start(next.id)}><Icon name="play" />{cleared === levels.length ? "Play again" : (cleared ? "Continue" : "Start course")}</button>
       </header>
-      <div className="levelGrid">
+      <div className="levelGrid" ref={list}>
         {levels.map((level, i) => {
           const record = progress[level.id];
           const locked = i > unlocked;

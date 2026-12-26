@@ -1,0 +1,627 @@
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import {
+  EXPERIMENTS, gateInfo, simulateExperiment, waveformGate, waveformInfo,
+  type Experiment, type ExperimentFrame, type ExperimentMode, type ExperimentRun,
+} from "./dynamics";
+import { Icon } from "./Icon";
+import { LabScene } from "./Scene";
+import { Tools, type Preferences } from "./Tools";
+import "./lab.css";
+
+const LAB_KEY = "qubit-golf-lab";
+const MODES: Record<ExperimentMode, string> = {
+  ensemble: "Ensemble",
+  echo: "Spin echo",
+  open: "Open systems",
+  interference: "Interference",
+  control: "Pulse control",
+};
+type RecordBook = Record<string, { solved: boolean; score: number }>;
+type LabProps = Preferences & {
+  initialMode: ExperimentMode;
+  exit: () => void;
+  click: () => void;
+  win: () => void;
+  miss: () => void;
+};
+
+export function labProgress(): RecordBook {
+  try {
+    const records = JSON.parse(localStorage.getItem(LAB_KEY) ?? "{}");
+    const valid: RecordBook = {};
+    for (const { id } of EXPERIMENTS) {
+      const entry = records[id];
+      if (Number.isFinite(entry?.score) && entry.score >= 0 && entry.score <= 1) {
+        valid[id] = { score: entry.score, solved: entry.solved === true };
+      }
+    }
+    return valid;
+  } catch {
+    return {};
+  }
+}
+
+export function resetLab() {
+  try { localStorage.removeItem(LAB_KEY); } catch { /* Session only. */ }
+}
+
+function percent(value: number) {
+  return (value * 100).toFixed(2) + "%";
+}
+
+function numberLabel(index: number) {
+  return String(index + 1).padStart(2, "0");
+}
+
+function experiments(mode: ExperimentMode) {
+  return EXPERIMENTS.filter((item) => item.mode === mode);
+}
+
+export default function Lab({ initialMode, exit, options, change, ...sounds }: LabProps) {
+  const [records, setRecords] = useState(labProgress);
+  const [inDialog, setDialog] = useState(false);
+  function resume(mode: ExperimentMode) {
+    const levels = experiments(mode);
+    return levels.find((item) => !records[item.id]?.solved) ?? levels[0];
+  }
+  const [experiment, setExperiment] = useState(() => resume(initialMode));
+  const list = experiments(experiment.mode);
+  const next = EXPERIMENTS[EXPERIMENTS.indexOf(experiment) + 1];
+
+  function choose(level: Experiment) {
+    sounds.click();
+    setExperiment(level);
+    window.scrollTo(0, 0);
+  }
+
+  function record(run: ExperimentRun) {
+    const { id } = experiment;
+    if (run.solved) sounds.win();
+    else sounds.miss();
+    if (run.constraint) return;
+    const prior = records[id];
+    const best = { solved: run.solved || Boolean(prior?.solved), score: Math.max(run.final.score, prior?.score ?? 0) };
+    const updated = { ...records, [id]: best };
+    setRecords(updated);
+    try { localStorage.setItem(LAB_KEY, JSON.stringify(updated)); } catch { /* Session only. */ }
+  }
+
+  return (
+    <main className="lab">
+      <header className="labHeader">
+        <button className="labBack" onClick={exit} aria-label="Back to menu"><Icon name="back" /> Lab</button>
+        <nav className="labModes" aria-label="Lab modes">
+          {(Object.keys(MODES) as ExperimentMode[]).map((mode) => (
+            <button key={mode} aria-pressed={experiment.mode === mode} onClick={() => {
+              if (experiment.mode !== mode) choose(resume(mode));
+            }}>{MODES[mode]}</button>
+          ))}
+        </nav>
+        <Tools compact options={options} change={change} onDialog={setDialog} />
+      </header>
+      <ExperimentView key={experiment.id} experiment={experiment} speed={options.speed}
+        click={sounds.click} inDialog={inDialog} onFinish={record} onNext={next ? () => choose(next) : exit}
+        last={!next} best={records[experiment.id]?.score}
+        navigation={
+          <nav className="labLevels" aria-label="Experiments">
+            <span className="labLabel">Experiment</span>
+            {list.map((item, i) => (
+              <button key={item.id} title={item.title} aria-current={item === experiment ? "step" : undefined}
+                aria-label={`Experiment ${i + 1}, ${item.title}${records[item.id]?.solved ? ", solved" : ""}`}
+                onClick={() => choose(item)}>
+                {numberLabel(i)}{records[item.id]?.solved && <Icon name="check" size={13} />}
+              </button>
+            ))}
+          </nav>
+        }
+      />
+    </main>
+  );
+}
+
+type ExperimentProps = {
+  experiment: Experiment;
+  navigation: React.ReactNode;
+  speed: number;
+  click: () => void;
+  inDialog: boolean;
+  onFinish: (run: ExperimentRun) => void;
+  onNext: () => void;
+  last: boolean;
+  best?: number;
+};
+type Draft = { gates: string[]; selected: number };
+type Edit = (gates: string[], selected: number, checkpoint?: boolean) => void;
+
+function ExperimentView({ experiment, navigation, speed, inDialog, click, onFinish, onNext, last, best }: ExperimentProps) {
+  const { mode, preset, gateLimit, allowedGates } = experiment;
+  const control = mode === "control";
+  const [draft, setDraft] = useState<Draft>({ gates: preset, selected: 0 });
+  const { gates, selected } = draft;
+  const [history, setHistory] = useState<Draft[]>([]);
+  const [resetView, setResetView] = useState(0);
+  const [played, setPlayed] = useState<string[]>([]);
+  const [progress, setProgress] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [finished, setFinished] = useState(false);
+  const [showLesson, setShowLesson] = useState(false);
+  const [inspectedGate, inspect] = useState("");
+  const stage = useRef<HTMLDivElement>(null);
+  const playhead = useRef(0);
+  const run = useMemo(() => simulateExperiment(experiment, played), [experiment, played]);
+  const frame = useMemo(() => run.at(progress), [run, progress]);
+  const dirty = played.length !== gates.length || gates.some((gate, i) => gate !== played[i]);
+  const paused = !playing && played.length > 0 && progress < 1;
+  const result = finished && !playing && !dirty;
+  const full = gates.length === gateLimit;
+  const selectedGate = inspectedGate || gates[selected];
+
+  function seek(t: number) {
+    playhead.current = t;
+    setProgress(t);
+    if (t === 1 && !finished) {
+      setFinished(true);
+      onFinish(run);
+    }
+  }
+
+  useEffect(() => {
+    if (!playing || inDialog) return;
+    // Fit long sequences on screen while preserving the relative duration of every pulse.
+    const duration = Math.max(2100, Math.min(8000, run.duration * 1800)) / speed;
+    const start = performance.now() - playhead.current * duration;
+    let timer = requestAnimationFrame(tick);
+    function tick(now: number) {
+      const t = Math.min(1, Math.max(0, (now - start) / duration));
+      seek(t);
+      if (t < 1) timer = requestAnimationFrame(tick);
+      else setPlaying(false);
+    }
+    return () => cancelAnimationFrame(timer);
+  }, [playing, inDialog, run, speed]);
+
+  function start(replay = false) {
+    if (playing || !(replay ? played : gates).length) return;
+    click();
+    if (stage.current && stage.current.getBoundingClientRect().top < 0) {
+      stage.current.scrollIntoView({ block: "start" });
+    }
+    if (!replay) {
+      setPlayed(gates);
+      setFinished(false);
+    }
+    seek(0);
+    setPlaying(true);
+  }
+
+  function edit(next: string[], index: number, checkpoint = true) {
+    if (playing || next.length > gateLimit) return;
+    if (checkpoint) setHistory((stack) => [...stack.slice(-47), draft]);
+    setDraft({ gates: next, selected: Math.max(0, Math.min(index, next.length - 1)) });
+    inspect("");
+  }
+
+  function add(gate: string) {
+    if (playing) return;
+    click();
+    if (full) edit(gates.map((prev, i) => i === selected ? gate : prev), selected);
+    else edit([...gates, gate], gates.length);
+  }
+
+  function undo() {
+    if (playing || !history.length) return;
+    click();
+    setDraft(history[history.length - 1]);
+    setHistory(history.slice(0, -1));
+  }
+
+  function clear() {
+    click();
+    edit(control ? Array(gateLimit).fill(waveformGate(0, 0, 0)) : [], 0);
+    setPlayed([]);
+    setFinished(false);
+    seek(0);
+  }
+
+  function move(offset: number) {
+    const next = [...gates];
+    const to = selected + offset;
+    [next[to], next[selected]] = [next[selected], next[to]];
+    click();
+    edit(next, to);
+  }
+
+  function remove() {
+    const next = [...gates];
+    if (control) next[selected] = waveformGate(0, 0, 0);
+    else next.splice(selected, 1);
+    click();
+    edit(next, selected);
+  }
+
+  useEffect(() => {
+    function shortcut(event: KeyboardEvent) {
+      if (inDialog || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) return;
+      if (event.key.toLowerCase() === "r") start();
+      if (event.key === "Backspace") {
+        event.preventDefault();
+        undo();
+      }
+      const gate = allowedGates[Number(event.key) - 1];
+      if (gate) add(gate);
+    }
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, [draft, history, playing, inDialog, allowedGates]);
+
+  const transport = (
+    <div className="labTransport">
+      {playing ? (
+        <button className="labRun" onClick={() => setPlaying(false)}><i className="labPause" />Pause</button>
+      ) : (
+        <button className="labRun" disabled={!gates.length} onClick={() => {
+          if (paused && !dirty) setPlaying(true);
+          else start();
+        }}><Icon name="play" size={15} />{paused && !dirty ? "Resume" : "Run"}</button>
+      )}
+      <button className="labReplay" disabled={playing || !played.length} onClick={() => start(true)}
+        title="Replay the last run"><Icon name="replay" size={17} />Replay</button>
+      {result && run.solved && <button className="labNext" onClick={onNext}>{last ? "Menu" : "Next"}<Icon name="arrow" size={17} /></button>}
+    </div>
+  );
+
+  return (
+    <section className="labBench">
+      <div className="labStage" ref={stage}>
+        <div className="labViewport">
+          <LabScene run={run} progress={progress} mode={mode} target={experiment.target} resetView={resetView} />
+          <Instrument experiment={experiment} frame={frame} />
+          <button className="labOrbit" aria-label="Reset view" title="Reset view" onClick={() => setResetView((v) => v + 1)}>
+            <Icon name="orbit" size={23} />
+          </button>
+        </div>
+        <Scope experiment={experiment} run={run} frame={frame} played={played} progress={progress}
+          scrub={(value) => { setPlaying(false); seek(value); }} />
+      </div>
+      <div className="labConsole">
+        <div className="labBrief">
+          {navigation}
+          <h1>{experiment.title}</h1>
+          <p>{experiment.mission}</p>
+          <div className="labGoal">
+            <span>{experiment.metric} ≥ {percent(experiment.threshold)}</span>
+            {best !== undefined && <span>Best {percent(best)}</span>}
+          </div>
+        </div>
+        <section className="labEdit" aria-label="Sequence editor">
+          <div className="labPanelRow">
+            <span className="labLabel">{control ? "Waveform" : "Sequence"}&ensp;{gates.length} / {gateLimit}</span>
+            <div className="labEditTools">
+              <button title="Load the starting example" disabled={playing} onClick={() => { click(); edit(preset, 0); }}>Preset</button>
+              <button title="Undo" aria-label="Undo" disabled={playing || !history.length} onClick={undo}><Icon name="undo" size={17} /></button>
+              <button title="Clear sequence" aria-label="Clear sequence" disabled={playing || !gates.length} onClick={clear}><Icon name="reset" size={17} /></button>
+            </div>
+          </div>
+          {control ? (
+            <Waveform gates={gates} selected={selected} disabled={playing} edit={edit} />
+          ) : (
+            <div className="labWire" style={{ gridTemplateColumns: `repeat(${gateLimit}, minmax(0, 1fr))` }}>
+              {Array.from({ length: gateLimit }, (_, i) => gates[i] ? (
+                <button key={i} aria-label={`Select pulse ${i + 1}, ${gateInfo(gates[i]).description}`}
+                  aria-pressed={i === selected} disabled={playing} onClick={() => setDraft({ gates, selected: i })}>
+                  <GateLabel gate={gates[i]} />
+                </button>
+              ) : <span key={i}>{numberLabel(i)}</span>)}
+            </div>
+          )}
+          <div className="labPanelRow labSelection">
+            {control ? <>
+              <span>Slice {numberLabel(selected)} · Δt = 0.25</span>
+              <button className="labRepeat" disabled={playing} onClick={() => { click(); edit(Array(gateLimit).fill(gates[selected]), selected); }}
+                title="Copy this slice to every position">Fill all</button>
+            </> : <span>{full && !playing && <strong>Replace {numberLabel(selected)} · </strong>}
+              {selectedGate ? gateInfo(selectedGate).description : "Choose a pulse to begin"}</span>}
+            <div className="labEditTools">
+              <button aria-label="Move left" title="Move left" disabled={playing || selected <= 0} onClick={() => move(-1)}><Icon name="left" size={17} /></button>
+              <button aria-label="Move right" title="Move right" disabled={playing || selected >= gates.length - 1} onClick={() => move(1)}><Icon name="right" size={17} /></button>
+              <button aria-label={control ? "Zero selected slice" : "Remove pulse"} title={control ? "Zero slice" : "Remove pulse"}
+                disabled={playing || !gates.length} onClick={remove}><Icon name="close" size={17} /></button>
+            </div>
+          </div>
+          {!control && (
+            <div className="labPalette" style={{ gridTemplateColumns: `repeat(${allowedGates.length > 5 ? Math.ceil(allowedGates.length / 2) : allowedGates.length}, 1fr)` }}>
+              {allowedGates.map((name) => (
+                <button key={name} aria-label={`${full ? "Replace with" : "Add"} ${gateInfo(name).symbol}`} title={gateInfo(name).description}
+                  disabled={playing} onClick={() => add(name)} onMouseEnter={() => inspect(name)} onMouseLeave={() => inspect("")}
+                  onFocus={() => inspect(name)} onBlur={() => inspect("")}>
+                  <GateLabel gate={name} />
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+        {!control && <Probe experiment={experiment} frame={frame} />}
+        <div className="labResponse">
+          <div className="labPanelRow">
+            <span aria-live="polite" className={result && run.solved ? "labWin" : ""}>
+              {result ? (run.solved ? "Solved" : "Last run") + " · " + percent(run.final.score)
+                : playing ? "Running" : paused && !dirty ? "Paused" : played.length ? "Draft changed"
+                : gates === preset ? "Run the preset or edit it" : gates.length ? "Ready to run" : "Empty sequence"}
+            </span>
+            <button aria-expanded={showLesson} onClick={() => setShowLesson(!showLesson)}>
+              How it works <Icon name={showLesson ? "close" : "guide"} size={16} />
+            </button>
+          </div>
+          {result && run.constraint && <p>{run.constraint}</p>}
+          {showLesson && <p>{experiment.lesson}</p>}
+        </div>
+        {transport}
+      </div>
+    </section>
+  );
+}
+
+function GateLabel({ gate }: { gate: string }) {
+  const symbol = gateInfo(gate).symbol;
+  const match = /^(.+?)(₋?)(ₓ|ᵧ|ᶻ)$/.exec(symbol);
+  if (!match) return <span>{symbol}</span>;
+  const [, angle, minus, axis] = match;
+  return <span className={symbol.length > 4 ? "labLongGate" : ""}>
+    {angle}<sub>{minus && "−"}{axis === "ₓ" ? "x" : axis === "ᵧ" ? "y" : "z"}</sub>
+  </span>;
+}
+
+function Instrument({ experiment, frame }: { experiment: Experiment; frame: ExperimentFrame }) {
+  const { mean, overlap, vectors, phase } = frame;
+  if (experiment.mode === "interference") {
+    return (
+      <aside className="labInstrument labPhase" title="Complex overlap of the two arms">
+        <span className="labLabel">Phase</span>
+        <svg viewBox="-19 -19 38 38" aria-label="Arm overlap" role="img">
+          <circle r={16} fill="none" stroke="var(--line)" />
+          <path d="M-18 0H18M0-18V18" stroke="var(--line)" />
+          <line x2={16 * overlap.re} y2={-16 * overlap.im} stroke="var(--cyan)" strokeWidth={1.5} />
+          <circle cx={16 * overlap.re} cy={-16 * overlap.im} r={2} fill="var(--cyan)" />
+        </svg>
+        <span>{phase === null ? "Undefined" : (phase * 180 / Math.PI).toFixed(1) + "°"}</span>
+      </aside>
+    );
+  }
+  return (
+    <aside className="labInstrument" title="Bloch vector components">
+      <span className="labLabel">{vectors.length > 1 ? "Mean" : "State"}</span>
+      {mean.map((v, i) => <span key={i}>{"xyz"[i]} &nbsp;{v < -.0005 ? "−" : "+"}{Math.abs(v).toFixed(3)}</span>)}
+    </aside>
+  );
+}
+
+// Scan one parameter at the current time without changing the challenge or its score.
+function Probe({ experiment, frame }: { experiment: Experiment; frame: ExperimentFrame }) {
+  const { vectors, overlap, mean } = frame;
+  const { mode, noise, target } = experiment;
+  const cloud = vectors.length > 1;
+  const phase = mode === "interference";
+  const limit = cloud ? vectors.length - 1 : 360;
+  const [index, setIndex] = useState(limit / 2);
+  const offset = index * 2 / limit - 1;
+  const unit = mode === "echo" ? offset.toFixed(2) + "π" : (20 * offset).toFixed(1) + "%";
+  const parameter = cloud ? noise === "amplitude" ? "Amplitude error" : "Initial detuning" : phase ? "Reference phase" : "Axis from +z to +x";
+  const value = cloud ? unit : (index - 180) + "°";
+  const quantity = cloud ? "Fidelity" : phase ? "Bright" : "P(+)";
+  const samples = useMemo(() => {
+    if (cloud) {
+      const [x, y, z] = target;
+      return vectors.map(([u, v, w]) => (1 + x * u + y * v + z * w) / 2);
+    }
+    // Interference reads Re[exp(−iφ) ⟨A|B⟩]. Open systems project along a
+    // freely chosen axis n = (sin θ, 0, cos θ) on the Bloch sphere.
+    const c = phase ? overlap.re : mean[2];
+    const s = phase ? overlap.im : mean[0];
+    return Array.from({ length: 361 }, (_, i) => {
+      const angle = Math.PI * (i - 180) / 180;
+      return (1 + c * Math.cos(angle) + s * Math.sin(angle)) / 2;
+    });
+  }, [vectors, mean, overlap, phase, cloud, target]);
+  const points = samples.map((v, i) => `${i},${(100 * (1 - v)).toFixed(2)}`).join(" ");
+
+  return (
+    <section className="labProbe" aria-label={parameter + " scan"}>
+      <div className="labPanelRow">
+        <span>{parameter} <b>{value}</b></span>
+        <span>{quantity} <b>{percent(samples[index])}</b></span>
+      </div>
+      <div className="labScan">
+        <svg viewBox={`0 0 ${limit} 100`} preserveAspectRatio="none" aria-hidden="true">
+          <path d={`M0 0 H${limit} M0 50 H${limit} M0 100 H${limit} M${limit / 2} 0 v100`}
+            stroke="var(--line)" vectorEffect="non-scaling-stroke" />
+          <polyline points={points} stroke="var(--cyan)" fill="none" vectorEffect="non-scaling-stroke" strokeWidth={1.5} />
+        </svg>
+        <i style={{ left: 100 * index / limit + "%" }}><i style={{ top: 100 * (1 - samples[index]) + "%" }} /></i>
+        <input type="range" aria-label={parameter} aria-valuetext={`${value}, ${quantity} ${percent(samples[index])}`}
+          min={0} max={limit} value={index} onChange={(event) => setIndex(event.currentTarget.valueAsNumber)} />
+      </div>
+      <div className="labPanelRow labEndpoints" aria-hidden="true">
+        <span>{cloud ? mode === "echo" ? "−π" : "−20%" : "−180°"}</span>
+        <span>{cloud ? `${vectors.length} spins` : phase ? "Port preview" : "Measurement preview"}</span>
+        <span>{cloud ? mode === "echo" ? "+π" : "+20%" : "+180°"}</span>
+      </div>
+    </section>
+  );
+}
+
+const traces = {
+  coherence: { label: "Coherence", read: (f: ExperimentFrame) => f.coherence },
+  purity: { label: "Purity", read: (f: ExperimentFrame) => f.purity },
+  population: { label: "P(0)", read: (f: ExperimentFrame) => f.probability },
+  visibility: { label: "Visibility", read: (f: ExperimentFrame) => Math.hypot(f.overlap.re, f.overlap.im) },
+  bright: { label: "Bright port", read: (f: ExperimentFrame) => f.probability },
+  dark: { label: "Dark port", read: (f: ExperimentFrame) => 1 - f.probability },
+};
+type Trace = keyof typeof traces;
+
+type ScopeProps = {
+  experiment: Experiment;
+  run: ExperimentRun;
+  progress: number;
+  frame: ExperimentFrame;
+  played: string[];
+  scrub: (time: number) => void;
+};
+
+function Scope({ experiment, run, progress, frame, played, scrub }: ScopeProps) {
+  const interference = experiment.mode === "interference";
+  const [trace, setTrace] = useState<Trace>(interference ? "visibility" : experiment.mode === "open" ? "purity" : "coherence");
+  const { label, read } = traces[trace];
+  const curves = useMemo(() => {
+    const samples = Array.from({ length: 151 }, (_, i) => run.at(i / 150));
+    function path(values: number[]) {
+      return values.map((v, i) => `${i ? "L" : "M"}${i} ${(100 * (1 - v)).toFixed(3)}`).join("");
+    }
+    return { score: path(samples.map((s) => s.score)), comparison: path(samples.map(read)) };
+  }, [run, read]);
+  const active = played.length > 0;
+  const previous = run.boundaries.filter((t) => t < progress - .0001).at(-1);
+  const next = run.boundaries.find((t) => t > progress + .0001);
+
+  return (
+    <div className="labScope">
+      <div className="labScopeHead">
+        <div className="labTraceLabel">{experiment.metric}<b>{percent(frame.score)}</b></div>
+        <div className="labTraceLabel labComparison">
+          <label>
+            {label}<Icon name="right" size={12} />
+            <select value={trace} aria-label="Comparison trace" onChange={(e) => setTrace(e.target.value as Trace)}>
+              {(interference ? ["visibility", "bright", "dark"] as const : ["coherence", "purity", "population"] as const)
+                .filter((key) => traces[key].label !== experiment.metric)
+                .map((key) => <option key={key} value={key}>{traces[key].label}</option>)}
+            </select>
+          </label>
+          <b>{percent(read(frame))}</b>
+        </div>
+        <div className="labStep">
+          <button aria-label="Previous step" disabled={!active || previous === undefined} onClick={() => scrub(previous ?? 0)}>
+            <Icon name="left" size={16} />
+          </button>
+          <span>t &nbsp;{frame.time.toFixed(2)}</span>
+          <button aria-label="Next step" disabled={!active || next === undefined} onClick={() => scrub(next ?? 1)}>
+            <Icon name="right" size={16} />
+          </button>
+        </div>
+      </div>
+      <div className="labPlot">
+        <svg viewBox="0 0 150 100" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 0H150M0 50H150M0 100H150" stroke="var(--line)" vectorEffect="non-scaling-stroke" />
+          {run.boundaries.map((t, i) => (
+            <line key={i} x1={150 * t} x2={150 * t} y2="100" stroke="var(--line)" vectorEffect="non-scaling-stroke" />
+          ))}
+          <g fill="none" strokeWidth="1.6">
+            <path d={curves.comparison} stroke="var(--labGold)" vectorEffect="non-scaling-stroke" />
+            <path d={curves.score} stroke="var(--cyan)" vectorEffect="non-scaling-stroke" />
+          </g>
+        </svg>
+        {active && <>
+          <div className="labAhead" style={{ left: progress * 100 + "%" }} />
+          <i className="labCursor" style={{ left: progress * 100 + "%" }}>
+            <i style={{ top: 100 * (1 - read(frame)) + "%" }} />
+            <i style={{ top: 100 * (1 - frame.score) + "%" }} />
+          </i>
+        </>}
+        <div className="labPlotLabels">
+          {active ? played.map((gate, i) => (
+            <span key={i} className={i === frame.gateIndex ? "labActivePulse" : ""}
+              style={{ width: 100 * (run.boundaries[i + 1] - run.boundaries[i]) + "%" }}>
+              {experiment.mode === "control" ? numberLabel(i) : <GateLabel gate={gate} />}
+            </span>
+          )) : <span>Run to record a trace</span>}
+        </div>
+        <input type="range" min="0" max="1" step=".0001" value={progress} disabled={!active}
+          aria-label="Scrub the last run" aria-valuetext={`Time ${frame.time.toFixed(2)} of ${run.duration.toFixed(2)}`}
+          onChange={(event) => scrub(event.currentTarget.valueAsNumber)} />
+      </div>
+    </div>
+  );
+}
+
+const AXES = ["x", "y", "z"] as const;
+type Axis = (typeof AXES)[number];
+type WaveformProps = Draft & { edit: Edit; disabled: boolean };
+
+function setField(gate: string, axis: Axis, value: number) {
+  const field = waveformInfo(gate);
+  field[axis] = Math.min(1, Math.max(-1, value));
+  return waveformGate(field.x, field.y, field.z, field.duration);
+}
+
+function Waveform({ gates, selected, edit, disabled }: WaveformProps) {
+  const drag = useRef<{ id: number; index: number; value: number; gates: string[] } | null>(null);
+  const samples = gates.map(waveformInfo);
+
+  // Treat a freehand stroke as one edit, including columns skipped between pointer events.
+  function paint(e: PointerEvent<HTMLDivElement>, axis: Axis) {
+    if (disabled || !e.isPrimary) return;
+    const first = e.type === "pointerdown";
+    const prev = drag.current;
+    if (first) e.currentTarget.setPointerCapture(e.pointerId);
+    else if (!prev || prev.id !== e.pointerId) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width;
+    const index = Math.max(0, Math.min(gates.length - 1, Math.floor(x * gates.length)));
+    const value = Math.min(1, Math.max(-1, Math.round(8 * (1 - 2 * (e.clientY - rect.top) / rect.height)) / 8));
+    const next = [...(first || !prev ? gates : prev.gates)];
+    if (!first && prev) {
+      if (index === prev.index && value === prev.value) return;
+      const distance = index - prev.index;
+      for (let i = 1; i < Math.abs(distance); i++) {
+        const j = prev.index + Math.sign(distance) * i;
+        const y = prev.value + (value - prev.value) * i / Math.abs(distance);
+        next[j] = setField(next[j], axis, Math.round(8 * y) / 8);
+      }
+    }
+    next[index] = setField(next[index], axis, value);
+    drag.current = { id: e.pointerId, index, value, gates: next };
+    edit(next, index, first);
+  }
+
+  function adjust(index: number, axis: Axis, value: number) {
+    const next = [...gates];
+    next[index] = setField(next[index], axis, value);
+    edit(next, index);
+  }
+
+  return (
+    <div className="labWave">
+      <p>Drag across a row to shape the drive in units of π.</p>
+      {AXES.map((axis) => (
+        <div className="labChannel" key={axis}>
+          <span>{axis}</span>
+          <div className="labTrack" onPointerDown={(e) => paint(e, axis)} onPointerMove={(e) => paint(e, axis)}
+            onLostPointerCapture={() => { drag.current = null; }}>
+            {samples.map((sample, i) => (
+              <div key={i} role="slider" tabIndex={disabled ? -1 : 0} aria-disabled={disabled}
+                aria-label={`${axis} drive, slice ${i + 1}`} aria-valuenow={sample[axis]} aria-valuemin={-1}
+                aria-valuemax={1} aria-orientation="vertical" className={i === selected ? "labChosen" : ""}
+                onKeyDown={(e) => {
+                  if (disabled) return;
+                  const step = e.shiftKey ? .25 : .125;
+                  const values: Record<string, number> = {
+                    ArrowUp: sample[axis] + step, ArrowRight: sample[axis] + step,
+                    ArrowDown: sample[axis] - step, ArrowLeft: sample[axis] - step,
+                    Home: -1, End: 1, Delete: 0,
+                  };
+                  if (Object.hasOwn(values, e.key)) {
+                    e.preventDefault();
+                    adjust(i, axis, values[e.key]);
+                  }
+                }}>
+                <i style={{ bottom: 50 * (1 + Math.min(0, sample[axis])) + "%", height: 50 * Math.abs(sample[axis]) + "%" }} />
+                <b style={{ bottom: 50 * (1 + sample[axis]) + "%" }} />
+              </div>
+            ))}
+          </div>
+          <span>{samples[selected][axis].toFixed(3)}</span>
+        </div>
+      ))}
+    </div>
+  );
+}

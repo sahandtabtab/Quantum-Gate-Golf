@@ -36,45 +36,8 @@ export type IconName = keyof typeof paths;
 
 export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" className="icon" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" fill={name === "play" || name === "bolt" ? "currentColor" : "none"}>
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" className="icon" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" fill={name === "play" || name === "bolt" ? "currentColor" : "none"}>
       <path d={paths[name]} />
-    </svg>
-  );
-}
-
-export function RankBadge() {
-  return (
-    <svg className="rankBadge" aria-hidden="true" width="50" height="54" viewBox="0 0 50 54" fill="none">
-      <path d="M25 2 47 14.5v25L25 52 3 39.5v-25Z" stroke="#48eaff" strokeWidth="2" fill="#053457"/>
-      <path d="M7 17 25 7l18 10v20L25 47 7 37Z" stroke="#2079a4" fill="#092049"/>
-      <path d="m25 12 3.6 7.4 8.4 1.3-6 5.7 1.4 8.1-7.4-3.9-7.4 3.9 1.4-8.1-6-5.7 8.4-1.3Z" fill="#5ff5ff"/>
-      <path d="m13 35 12 6 12-6" stroke="#4dcfeb" strokeWidth="2"/>
-    </svg>
-  );
-}
-
-export function Wordmark() {
-  return (
-    <svg className="wordmark" viewBox="0 0 860 116" fillRule="evenodd" aria-hidden="true">
-      <defs>
-        <linearGradient id="ice" x2="0" y2="1">
-          <stop stopColor="#ffffff" /><stop offset=".58" stopColor="#f6fdff" /><stop offset="1" stopColor="#bed8ff" />
-        </linearGradient>
-        <linearGradient id="aqua" x2="0" y2="1">
-          <stop stopColor="#82fffc" /><stop offset=".55" stopColor="#19efff" /><stop offset="1" stopColor="#00b6ff" />
-        </linearGradient>
-      </defs>
-      <g transform="translate(22 5) skewX(-12)" fill="url(#ice)">
-        <path d="M26 0H74Q98 0 98 24V67Q98 83 85 88L108 106H70L53 92H24Q0 92 0 69V24Q0 0 26 0ZM35 22Q28 22 28 30V62Q28 70 36 70H62Q70 70 70 62V30Q70 22 62 22Z"/>
-        <path d="M108 0H136V61Q136 70 145 70H163Q172 70 172 61V0H200V67Q200 92 175 92H133Q108 92 108 67Z"/>
-        <path d="M211 0H281Q303 0 303 20V26Q303 40 291 44Q306 47 306 62V71Q306 92 283 92H211ZM239 20V35H270Q276 35 276 28Q276 20 270 20ZM239 55V72H272Q279 72 279 63Q279 55 272 55Z"/>
-        <path d="M316 0H344V92H316ZM352 0H437V23H409V92H381V23H352Z"/>
-      </g>
-      <g transform="translate(22 5) skewX(-12)" fill="url(#aqua)">
-        <path d="M26 0H94V22H36Q28 22 28 30V62Q28 70 36 70H68V56H48V38H95V92H25Q0 92 0 68V24Q0 0 26 0Z" transform="translate(464)"/>
-        <path transform="translate(569)" d="M24 0H73Q97 0 97 24V68Q97 92 73 92H24Q0 92 0 68V24Q0 0 24 0ZM36 22Q28 22 28 30V62Q28 70 36 70H61Q69 70 69 62V30Q69 22 61 22Z"/>
-        <path d="M676 0H704V69H746V92H676ZM754 0H835V23H782V39H827V60H782V92H754Z"/>
-      </g>
     </svg>
   );
 }
