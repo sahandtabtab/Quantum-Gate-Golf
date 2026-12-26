@@ -43,8 +43,8 @@ export function Analysis({ puzzle, result, probes, unitary, step, expansion, sho
           </>
         ) : (
           <>
-            {!sandbox && <div><dt>Target</dt><dd>{formatAngles(result.targetBloch)}</dd></div>}
-            <div><dt>Current</dt><dd>{formatAngles(result.finalBloch)}</dd></div>
+            {!sandbox && <div className="anglePair"><dt>Target</dt><dd>{formatAngles(result.targetBloch)}</dd></div>}
+            <div className="anglePair"><dt>Current</dt><dd>{formatAngles(result.finalBloch)}</dd></div>
             <div className="stateKet"><dt>State</dt><dd>{formatState(result.finalState)}</dd></div>
           </>
         )}
@@ -106,31 +106,45 @@ export function reviewResult(puzzle: Puzzle, gates: string[], step: number, epsi
   return { ...result, finalState };
 }
 
-export function Review({ gates, step, running, setStep, epsilon }: {
+export function Review({ gates, step, running, paused, togglePause, setStep, epsilon }: {
   gates: string[];
   step: number;
   running: boolean;
+  paused: boolean;
+  togglePause?: () => void;
   setStep: (step: number) => void;
   epsilon: number;
 }) {
   const index = Math.ceil(step);
   const turn = gates[index - 1];
   const progress = step / gates.length * 100;
-  const portion = turn && step < index ? gatesAt(gates, step)[index - 1] : turn;
+  const fraction = step - index + 1;
+  const action = !paused ? "Pause" : step === gates.length ? "Finish" : "Resume";
+  const finishing = running && !togglePause;
+  const description = turn ? <span><b>{renderGateSymbol(turn)}</b> {describeTurn(turn, epsilon, fraction)}</span>
+    : <span>Starting state</span>;
   return (
     <div className="review" aria-label="Shot review">
-      <div className="reviewLabel">
-        <small>{running ? "Playing" : "Review"} · {index}/{gates.length}</small>
-        {turn ? <span><b>{renderGateSymbol(turn)}</b> {describeTurn(portion, epsilon)}</span> : <span>Starting state</span>}
-      </div>
-      <button aria-label="Previous step" disabled={!step || running} onClick={() => setStep(index - 1)}><Icon name="left" /></button>
+      {running ? (
+        <button className="reviewLabel" onClick={togglePause} disabled={finishing}
+          aria-label={action + " run"} aria-keyshortcuts="P" title={action + " run (P)"}>
+          <small><Icon name={paused ? "play" : "pause"} size={14} />{action} · {index}/{gates.length}</small>
+          {description}
+        </button>
+      ) : (
+        <div className="reviewLabel">
+          <small>Review · {index}/{gates.length}</small>
+          {description}
+        </div>
+      )}
+      <button aria-label="Previous step" disabled={!step || finishing} onClick={() => setStep(index - 1)}><Icon name="left" /></button>
       <div className="timeline" style={{ "--position": progress + "%", "--division": 100 / gates.length + "%" } as React.CSSProperties}>
-        <input type="range" min="0" max={gates.length} step=".01" disabled={running}
+        <input type="range" min="0" max={gates.length} step=".01" disabled={running && !paused}
           value={step} aria-label="Scrub last run"
-          aria-valuetext={step ? `Gate ${index}, ${Math.round((step - index + 1) * 100)} percent complete` : "Starting state"}
+          aria-valuetext={step ? `Gate ${index}, ${Math.round(fraction * 100)} percent complete` : "Starting state"}
           onChange={e => setStep(e.currentTarget.valueAsNumber)} />
       </div>
-      <button aria-label="Next step" disabled={step === gates.length || running} onClick={() => setStep(Math.floor(step) + 1)}><Icon name="right" /></button>
+      <button aria-label="Next step" disabled={step === gates.length || finishing} onClick={() => setStep(Math.floor(step) + 1)}><Icon name="right" /></button>
     </div>
   );
 }

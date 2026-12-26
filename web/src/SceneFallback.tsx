@@ -228,16 +228,16 @@ function Game({ p, lens, clock }: { p: GameProps; lens: Camera; clock: Playback 
   const [turns, setTurns] = useState(clock.turns);
   useLayoutEffect(() => { live.current = p; });
   useLayoutEffect(() => {
-    if (clock.nonce !== p.replayNonce) clock.load(p);
+    clock.sync(p);
     setTurns(clock.turns);
-    if (!clock.running) return;
+    if (!clock.running || p.reviewStep !== null) return;
     let id = requestAnimationFrame(tick);
     function tick(now: number) {
       setTurns(clock.tick(live.current, now));
       if (clock.running) id = requestAnimationFrame(tick);
     }
     return () => cancelAnimationFrame(id);
-  }, [clock, p.replayNonce]);
+  }, [clock, p.replayNonce, p.reviewStep]);
 
   const t = p.reviewStep ?? turns;
   return <>

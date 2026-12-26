@@ -98,7 +98,6 @@ function player(scene:T.Scene, texture:T.Texture, clock:Playback) {
     tracks=(p.probeKeyVectors??[p.keyVectors]).map((states,i)=>track(trails,states,pulses,i));
     aim(p.targetVector);
     solvedAt=0;
-    clock.load(p);
   }
 
   function update(p:GameProps|LabProps,time:number,camera:T.Camera,dirty:boolean) {
@@ -138,7 +137,8 @@ function player(scene:T.Scene, texture:T.Texture, clock:Playback) {
         solvedAt=p.solved?time:0;
         dirty=true;
       }
-      if(clock.running || dirty || p.reviewStep!==previous?.reviewStep || previous?.presentation!==p.presentation) {
+      const advancing=clock.running && p.reviewStep===null;
+      if(advancing || dirty || p.reviewStep!==previous?.reviewStep || previous?.presentation!==p.presentation) {
         const turns=clock.tick(p,time);
         probes.forEach((probe,i)=>{
           probe.root.visible=!!tracks[i];
@@ -169,7 +169,11 @@ export default function BlochScene(props: Props & {clock:Playback}) {
   const detail=useRef(full);
   const mount=useRef<HTMLDivElement>(null);
   const live=useRef(props);
-  useLayoutEffect(()=>{ live.current=props; detail.current=full; });
+  useLayoutEffect(()=>{
+    live.current=props;
+    detail.current=full;
+    if("gateSequence" in props) props.clock.sync(props);
+  });
 
   useEffect(()=>{
     const host=mount.current!;

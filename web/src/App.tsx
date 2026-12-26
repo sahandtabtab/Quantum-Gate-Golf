@@ -126,9 +126,13 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
   const [progressStep, setProgressStep] = useState(0);
   const [comparison, compare] = useState<string[]>();
   const [presenting, present] = useState(false);
-  const [activeGate, setActiveGate] = useState(0);
   const [resetView, setResetView] = useState(0);
   const [isRunning, setIsRunning] = useState(false);
+  // Keep the wire locked for the entire shot. A review position during the
+  // shot pauses its clock, with the same circuit and pending result.
+  const paused = isRunning && reviewStep !== null;
+  const step = reviewStep ?? (isRunning ? progressStep : displaySequence.length);
+  const activeGate = Math.max(0, Math.ceil(step) - 1);
   const [resultRevealed, setResultRevealed] = useState(false);
   const [celebrationNonce, setCelebrationNonce] = useState(0);
   const [progress, setProgress] = useState<ProgressState>(() => loadProgress());
@@ -232,17 +236,8 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
   const canPlace = !isRunning && (!gateLimitReached || replaceAt !== null);
   const circuitStartLabel = showProbeVectors ? "probes" : primaryCase.startLabel;
   const circuitEndLabel = puzzleKind === "gate-design" ? "targets" : sandboxProbeMode === "trio" && isSandbox ? "outputs" : "|ψ⟩";
-  const statusText = isSandbox
-    ? isRunning && !resultRevealed
-      ? "Running"
-      : "Sandbox"
-    : solved
-      ? "Solved"
-      : isRunning && !resultRevealed
-        ? "Running"
-        : resultRevealed
-          ? "Try again"
-          : "Build circuit";
+  const statusText = isRunning && !resultRevealed ? (paused ? "Paused" : "Running")
+    : isSandbox ? "Sandbox" : solved ? "Solved" : resultRevealed ? "Try again" : "Build circuit";
   const totalXp = useMemo(
     () => PUZZLES.reduce((sum, item) => sum + (progress[item.id]?.xpAwarded ?? 0), 0),
     [progress],
@@ -285,7 +280,6 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
 
     setDisplaySequence([]);
     setReviewStep(null);
-    setActiveGate(0);
     setIsRunning(false);
     setResultRevealed(false);
     activeRunRef.current = null;
@@ -323,7 +317,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
   const currentTurn = displaySequence[activeGate];
   const pan = currentTurn ? gateRotation(currentTurn).axis[0] : 0;
   const sweep = Math.sin(Math.PI * (progressStep % 1));
-  useSignal(options.sound && isRunning, sweep, pan * sweep);
+  useSignal(options.sound && isRunning && !paused, sweep, pan * sweep);
   const playClick = () => {
     playTone(195, 0.076, 0.016);
     playTone(870, 0.047, 0.004);
@@ -355,7 +349,6 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
     present(false);
     setDisplaySequence([]);
     setReviewStep(null);
-    setActiveGate(0);
     setIsRunning(false);
     setResultRevealed(false);
     revealedRunKeyRef.current = "";
@@ -564,7 +557,6 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
     setDisplaySequence(runSequence);
     setProgressStep(0);
     setReviewStep(null);
-    setActiveGate(0);
     setIsRunning(true);
     setResultRevealed(false);
     revealedRunKeyRef.current = "";
@@ -573,6 +565,17 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
 
   const runCircuit = () => launch(sequence, false);
   const replay = () => launch(displaySequence, true);
+
+  const togglePause = () => {
+    if (!isRunning || revealedRunKeyRef.current) return;
+    if (paused) setProgressStep(step);
+    setReviewStep(paused ? null : step);
+  };
+
+  const seek = (position: number) => {
+    if (isRunning && revealedRunKeyRef.current) return;
+    setReviewStep(position);
+  };
 
   useEffect(() => {
     if (view === "levels" || view === "rush" || view === "complete") return;
@@ -590,13 +593,23 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
       }
       if (event.key === "Escape") { pick(null); present(false); return; }
       if (event.key.toLowerCase() === "f") { pick(null); present(!presenting); return; }
-      if (input || isRunning) return;
+      if (isRunning && event.key.toLowerCase() === "p") {
+        event.preventDefault();
+        togglePause();
+        return;
+      }
+      if (input) return;
+      if (displaySequence.length && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+        event.preventDefault();
+        seek(event.key === "ArrowLeft" ? Math.max(0, Math.ceil(step) - 1)
+          : Math.min(displaySequence.length, Math.floor(step) + 1));
+        return;
+      }
+      if (isRunning) return;
       const gate = visibleGateOrder[Number(event.key) - 1];
       if (!presenting && gate && canPlace) addGate(gate);
       else if (event.key.toLowerCase() === "r") runCircuit();
       else if (!presenting && event.key === "Backspace" && wire.canUndo) historyStep(false);
-      else if (event.key === "ArrowLeft" && displaySequence.length) setReviewStep(Math.max(0, Math.ceil(reviewStep ?? displaySequence.length) - 1));
-      else if (event.key === "ArrowRight" && reviewStep !== null) setReviewStep(Math.min(displaySequence.length, Math.floor(reviewStep) + 1));
       else return;
       event.preventDefault();
     };
@@ -714,10 +727,11 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
 
   const menu = () => {
     playClick();
+    setIsRunning(false);
+    activeRunRef.current = null;
     if(shared) history.replaceState(null,"",location.href.split("#")[0]);
     setView("levels");
   };
-  const step = isRunning ? progressStep : reviewStep ?? displaySequence.length;
   const showReview = Boolean(displaySequence.length);
   const inspect = reviewStep !== null && reviewStep < displaySequence.length;
   const viewing = step < displaySequence.length ? reviewResult(puzzle, displaySequence, step, activeOverrotationEpsilon) : result;
@@ -781,7 +795,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
             </div>}
           </div>
             <div className="missionState" aria-live="polite">
-              <span className={`statusPill ${solved ? "solved" : isRunning ? "running" : resultRevealed && !isSandbox ? "failed" : ""}`}>
+              <span className={`statusPill ${solved ? "solved" : isRunning ? "running" : resultRevealed && !isSandbox ? "failed" : ""}${paused ? " paused" : ""}`}>
                 {solved && <Icon name="check" size={16} />}{statusText}
               </span>
               {solved && !!earned && <strong className="award">+{earned} XP</strong>}
@@ -910,13 +924,12 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
               ghostSequence={comparison}
               ghostVectors={ghostVectors}
               presentation={presenting}
-              onProgress={turns => setProgressStep(Math.round(turns * 100) / 100)}
+              onProgress={setProgressStep}
               solved={solved}
               speed={options.speed}
               reviewStep={reviewStep}
               resetView={resetView}
               onGate={(index) => {
-                setActiveGate(index);
                 const turn = displaySequence[index];
                 playTone(330 + GATE_ORDER.concat(ROBUST_GATE_ORDER).indexOf(turn) * 22, .27, .009);
               }}
@@ -953,7 +966,9 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
               </button>
             </div>
           </div>
-          {showReview && <Review gates={displaySequence} step={step} running={isRunning} setStep={setReviewStep} epsilon={activeOverrotationEpsilon} />}
+          {showReview && <Review gates={displaySequence} step={step} running={isRunning}
+            paused={paused} togglePause={resultRevealed ? undefined : togglePause}
+            setStep={seek} epsilon={activeOverrotationEpsilon} />}
           {presenting && (showReview || sequence.length > 0) && (
             <button className="quiet focusRun" disabled={isRunning} onClick={showReview ? replay : runCircuit}>
               <Icon name={showReview ? "replay" : "play"} />{showReview ? "Replay" : "Run circuit"}
@@ -971,7 +986,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
                 <>
                   <div><small>{inspect ? "Step fidelity" : isDesign ? "Gate fidelity" : "Fidelity"}</small><b>{readoutValue((viewing.fidelity * 100).toFixed(2) + "%")}</b></div>
                   <div><small>{isDesign ? "Gates" : "Error"}</small><b>{readoutValue(isDesign ? Math.ceil(step) + "/" + puzzle.gateLimit : viewing.angularErrorDegrees.toFixed(1) + "°")}</b></div>
-                  <div><small>{inspect ? "Final score" : "Score"}</small><b>{resultRevealed || reviewStep !== null ? String(result.score) : "—"}</b></div>
+                  <div><small>{inspect && !isRunning ? "Final score" : "Score"}</small><b>{resultRevealed || (!isRunning && reviewStep !== null) ? String(result.score) : "—"}</b></div>
                 </>
               )}
             </div>

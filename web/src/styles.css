@@ -93,6 +93,7 @@
 .missionState .failed { color: var(--target); }
 .missionState .running { color: var(--cyan); }
 .missionState .running::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: playing .65s alternate infinite; }
+.missionState .paused::before { animation: none; }
 @keyframes playing { to { opacity: .4; } }
 .missionState .award { color: var(--ink); font-size: 14px; font-weight: 500; }
 .missionState .next { flex-basis: 100%; min-height: 43px; }
@@ -174,12 +175,30 @@
   font-size: 12px;
   background: #d6ebff08;
   border-radius: 4px;
-  padding: 3px 6px 3px 12px;
+  padding: 3px 6px 3px 3px;
 }
-.game .reviewLabel { display: grid; gap: 3px; min-width: min(150px, 40%); max-width: 48%; }
+.game .reviewLabel {
+  display: grid;
+  justify-content: start;
+  gap: 3px;
+  flex: 0 0 min(206px, 48%);
+  min-width: 0;
+  padding-inline: 7px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.game .review button.reviewLabel {
+  height: auto;
+  min-height: 40px;
+  padding-block: 4px;
+  border-radius: 4px;
+  background: #83e4ff0e;
+}
+.game button.reviewLabel small { gap: 4px; color: var(--cyan); }
+.game button.reviewLabel svg { stroke-width: 3; }
 .game .reviewLabel b { color: var(--cyan); margin-right: 6px; }
-.game .review small { font-size: 10px; }
-.review button, .editBar button, .pageWire {
+.game .review small { font-size: 10px; white-space: nowrap; }
+.review button:not(.reviewLabel), .editBar button, .pageWire {
   width: 32px; height: 32px; flex: none;
   border-radius: 4px;
   color: #d4e3ee;
@@ -414,6 +433,12 @@
 .presenting .focusRun { position: absolute; top: 18px; right: 0; }
 
 /* Narrow and touch layouts keep the wire and run controls next to the sphere. */
+@media (min-width: 961px) and (max-width: 1250px) {
+  /* Keep the timeline still as angles gain digits and amplitudes change sign. */
+  .details dl > .anglePair { display: grid; }
+  .details .stateKet dd { letter-spacing: -.03em; }
+  .game .runActions .primaryButton:disabled { gap: 4px; padding-inline: 4px; letter-spacing: 0; font-size: 14px; }
+}
 @media (max-width: 1200px) {
   .game { --pad: 23px; }
   .playArea { column-gap: 16px; }
@@ -464,8 +489,8 @@
   .game .legend { font-size: 12px; gap: 11px; }
   .game .legend span { gap: 6px; }
   .game .viewTools { gap: 1px; }
-  .game .review { gap: 1px; margin-top: 4px; padding: 3px 2px 3px 9px; }
-  .game .reviewLabel { font-size: 11px; min-width: 33%; }
+  .game .review { gap: 1px; margin-top: 4px; padding: 3px; }
+  .game .reviewLabel { font-size: 11px; }
   .game .circuitPanel {
     order: 2;
     grid-template-columns: minmax(0, 1fr);
@@ -488,7 +513,7 @@
   .dense .wireGate { font-size: 14px; }
   .dense .ket { font-size: 11px; }
   .dense .pageWire { width: 31px; height: 40px; }
-  .game .review button, .game .editBar button { width: 37px; height: 38px; }
+  .game .review button:not(.reviewLabel), .game .editBar button { width: 37px; height: 38px; }
   .game .editBar { min-height: 38px; }
   .game .sandboxTools :is(input, button), .game .library .quiet { min-height: 40px; }
   .game .sandboxTools { order: 3; }
@@ -520,6 +545,18 @@
   .game.presenting .stageFooter { padding-bottom: 8px; }
   .game .sandboxTools { padding-bottom: 0; }
   .game .library article .row.spread:last-child { flex-wrap: wrap; }
+}
+@media (max-width: 500px) {
+  .game .review { flex-wrap: wrap; }
+  .game .reviewLabel {
+    flex-basis: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 32px;
+  }
+  .game .reviewLabel > span { text-align: right; }
 }
 @media (max-width: 380px) {
   .game .gateGrid:not(.many) .gateDiagram { width: 25px; height: 25px; }

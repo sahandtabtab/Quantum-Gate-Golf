@@ -33,23 +33,38 @@ export class Playback {
   running = false;
   gate = -1;
   turns = 0;
-  private last = 0;
+  private last: number | null = null;
   private position = 0;
   private revealed = false;
 
-  load(p: GameProps) {
-    this.nonce = p.replayNonce;
-    this.running = !p.cinematic && p.gateSequence.length > 0;
-    this.gate = -1;
-    this.turns = this.last = this.position = 0;
-    this.revealed = false;
+  // Apply seeks when React commits, even if the player resumes before the
+  // next animation frame. A paused shot still owns the original run.
+  sync(p: GameProps) {
+    if (this.nonce !== p.replayNonce) {
+      this.nonce = p.replayNonce;
+      this.running = !p.cinematic && p.gateSequence.length > 0;
+      this.gate = -1;
+      this.last = null;
+      this.turns = this.position = 0;
+      this.revealed = false;
+    }
+    if (this.running && p.reviewStep !== null) {
+      this.last = null;
+      this.turns = p.reviewStep;
+      this.gate = Math.ceil(this.turns) - 1;
+      // The slider measures physical rotation. Invert smoothstep within
+      // this gate so the first resumed frame has exactly the same angle.
+      const fraction = this.turns % 1;
+      this.position = fraction === 0 ? this.turns :
+        Math.floor(this.turns) + .5 - Math.sin(Math.asin(1 - 2 * fraction) / 3);
+    }
   }
 
   tick(p: GameProps, now: number) {
-    if (!this.running) return p.reviewStep ?? this.turns;
+    if (!this.running || p.reviewStep !== null) return p.reviewStep ?? this.turns;
     const count = p.gateSequence.length;
     const duration = Math.max(1450, count * 1000);
-    if (this.last) this.position = Math.min(count, this.position + (now - this.last) * p.speed * count / duration);
+    if (this.last !== null) this.position = Math.min(count, this.position + (now - this.last) * p.speed * count / duration);
     this.last = now;
     const gate = Math.min(count - 1, Math.floor(this.position));
     if (gate !== this.gate) {

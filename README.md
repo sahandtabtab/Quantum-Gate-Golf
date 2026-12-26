@@ -55,7 +55,9 @@ Each correlation E is the probability of agreeing minus the probability of disag
 
 ## Study and share a shot
 
-Select a gate to move or remove it, or drag to reorder. On a full wire, select the gate you want to replace and choose a new one. After a miss the last gate is ready to replace. Undo and Redo restore previous edits, including a cleared draft. The arrows at the ends of a long wire move between groups of eight gates. **Replay** uses the last run, including after you edit the draft. **Reset** clears the wire and its trail. Scrub through fractional rotations and use **Pin path** to compare a second circuit against the first.
+Select a gate to move or remove it, or drag to reorder. On a full wire, select the gate you want to replace and choose a new one. After a miss the last gate is ready to replace. Undo and Redo restore previous edits, including a cleared draft. The arrows at the ends of a long wire move between groups of eight gates. **Replay** uses the last run, including after you edit the draft. **Reset** clears the wire and its trail.
+
+Choose **Pause** below the sphere to inspect a single-qubit run. Drag the slider through a rotation or use the arrows to stop at a gate boundary. Try pausing halfway through H on the first level. The arrow has turned 90° around the diagonal axis and fidelity is 75%. **Resume** continues from the selected angle. If you scrub to the end, choose **Finish** to score the shot. **Pin path** lets you compare a second circuit against the first.
 
 ![Three simultaneous probe trajectories and a scrubbed circuit](docs/three-probes.jpg)
 
@@ -69,9 +71,10 @@ In a robust challenge, the draft’s fidelity expansion estimates sensitivity ne
 | --- | --- |
 | 1–8 | Add a gate in palette order |
 | R | Run the draft |
+| P | Pause or resume a single-qubit run, or finish at the endpoint |
 | Backspace or Ctrl/Cmd + Z | Undo a circuit edit |
 | Ctrl/Cmd + Shift + Z | Redo a circuit edit |
-| ← / → | Step through a run |
+| ← / → | Pause and step between gates, or fine-tune a focused slider |
 | F / Esc | Toggle or exit presentation |
 | 1–4 in Gate Rush | Choose and run a gate |
 

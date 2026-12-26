@@ -1,5 +1,6 @@
 const paths = {
   play: "M6 4.5v15l13-7.5z",
+  pause: "M8 5v14m8-14v14",
   arrow: "M4 12h15m-6-6 6 6-6 6",
   left: "m15 6-6 6 6 6",
   right: "m9 6 6 6-6 6",
