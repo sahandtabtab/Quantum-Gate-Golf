@@ -7,8 +7,8 @@ import "./interference.css";
 const views = {
   paths: {
     title: "Interferometer",
-    caption: "Your pulses rotate the spin on path B, shown on the sphere. When the paths rejoin, the spin interferes with the reference |0⟩ on A.",
-    detail: "The first splitter sends equal amplitudes along both paths. The second adds them at Bright and subtracts them at Dark. Try changing the reference phase to swap the outputs.",
+    caption: "The sphere tracks the spin on path B as your pulses rotate it. On path A the spin stays at |0⟩.",
+    detail: "The first splitter sends equal amplitudes down A and B. The second adds them at Bright and subtracts them at Dark. Even if both spins point the same way, their amplitudes can have opposite signs. That difference is invisible on the sphere but shows up at the outputs.",
   },
   slits: {
     title: "Double slit",
@@ -51,6 +51,15 @@ export function viewMission(experiment: Experiment, view: Perspective) {
   if (view === "paths") return experiment.mission;
   const key = experiment.metric === "Phase match" ? "quarter" : experiment.metric === "Dark port" ? "dark" : "bright";
   return views[view][key];
+}
+
+export function InterferenceGoal() {
+  return (
+    <p className="interferenceGoal">
+      Use pulses to control how often you see Bright or Dark. The two paths interfere like waves,
+      adding in phase and cancelling when half a cycle apart.
+    </p>
+  );
 }
 
 export function ViewGuide({ view, detail = false }: { view: Perspective; detail?: boolean }) {
@@ -211,6 +220,10 @@ export function Interferometer({ frame, scan = 180, onScan, view, changeView }: 
   const { overlap } = frame;
   const bright = brightPort(overlap, degrees);
   return <figure className="labInterferometer" aria-label={view === "paths" ? "Two-path interferometer" : views[view].title}>
+    <figcaption>
+      <InterferenceGoal />
+      <p>Choose a physical setup or a circuit view of the same interference. Your pulses carry over.</p>
+    </figcaption>
     <ViewSwitch view={view} changeView={changeView} />
     <div className="labSchematic">
       {view === "paths" && <Paths degrees={degrees} />}

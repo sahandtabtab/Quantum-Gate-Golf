@@ -12,7 +12,7 @@ import { LabScene } from "./Scene";
 import { Tools, type Preferences } from "./Tools";
 import { useSignal } from "./signal";
 import "./lab.css";
-import { Interferometer, ViewGuide, viewMission, type Perspective } from "./Interference";
+import { InterferenceGoal, Interferometer, ViewGuide, viewMission, type Perspective } from "./Interference";
 
 const LAB_KEY = "qubit-golf-lab";
 const MODES: Record<ExperimentMode, string> = {
@@ -311,6 +311,7 @@ function ExperimentView({ experiment, view, changeView, navigation, extended, so
       </div>
       <div className={response ? "labConsole labRobust" : "labConsole"}>
         <div className="labBrief">
+          {interference && <InterferenceGoal />}
           {navigation}
           <h1>{experiment.title}</h1>
           <p>{prose(interference ? viewMission(experiment, view) : experiment.mission)}</p>
@@ -388,6 +389,9 @@ function ExperimentView({ experiment, view, changeView, navigation, extended, so
           {result && run.constraint && <p>{run.constraint}</p>}
           {showLesson && interference && <ViewGuide view={view} detail />}
           {showLesson && <p>{prose(experiment.lesson)}</p>}
+          {showLesson && interference && (
+            <p>Drag the reference phase to preview how the outputs change. Your score uses the phase marked below the graph.</p>
+          )}
         </div>
         {transport}
       </div>

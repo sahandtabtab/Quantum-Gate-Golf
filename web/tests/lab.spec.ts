@@ -94,8 +94,19 @@ test("the interferometer tracks the played spin, while changing the reference on
   const diagram = page.getByRole("figure", { name: "Two-path interferometer" });
   const ports = diagram.locator(".labPort");
   const phase = page.getByRole("slider", { name: "Reference phase" });
+  await expect(diagram.getByText(/Use pulses to control how often/)).toBeVisible();
+  await expect(diagram.getByText(/Choose a physical setup/)).toBeVisible();
   await expect(diagram).toContainText("A Reference");
   await expect(diagram).toContainText("B Your pulses");
+  const centers = await diagram.locator(".pathLines").evaluate(paths => {
+    const box = paths.getBoundingClientRect();
+    return Array.from(paths.querySelectorAll(".pathA > .tex, .pathB > .tex"), label => {
+      const { x, width } = label.getBoundingClientRect();
+      return (x + width / 2 - box.x) / box.width;
+    });
+  });
+  expect(centers).toHaveLength(2);
+  for (const x of centers) expect(x).toBeCloseTo(.176, 2);
   await button(page, "Add πₓ").click();
   await expect(ports).toHaveText(["Bright 100.00%", "Dark 0.00%"]);
   await button(page, "Run").click();
@@ -233,6 +244,7 @@ test("compact interference views fit a narrow screen even with the reference shi
   await page.setViewportSize({ width: 320, height: 640 });
   await openLab(page, "Interference");
   await page.getByRole("slider", { name: "Reference phase" }).press("Home");
+  await expect(page.locator(".labBrief .interferenceGoal")).toBeVisible();
   const menu = page.getByRole("combobox", { name: "Interference view" });
   for (const key of ["slits", "magnet", "ramsey", "circuit", "paths"]) {
     await button(page, "Next view").click();

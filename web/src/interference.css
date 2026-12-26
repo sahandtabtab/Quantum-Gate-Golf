@@ -7,6 +7,19 @@
   padding-top: clamp(8px, 1.7vh, 20px);
   container-type: inline-size;
 }
+.labBrief .interferenceGoal { display: none; }
+.labInterferometer figcaption {
+  text-align: center;
+  text-wrap: balance;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.labInterferometer .interferenceGoal {
+  color: var(--ink);
+  font-size: 15px;
+  margin-bottom: 6px;
+}
 .viewSwitch, .compactSwitch {
   display: flex;
   align-items: center;
@@ -82,11 +95,12 @@
   translate: -50% -50%;
   font-size: 1.13em;
 }
-.pathA { top: 15%; left: 29%; }
+.pathA, .pathB .tex { left: 17.6%; }
+.pathA { top: 15%; }
 .pathReference { position: absolute; clip-path: inset(50%); }
 .pathLines .pathB { inset: 0; translate: none; }
 .pathB > * { position: absolute; translate: -50% -50%; }
-.pathB .tex { top: 86%; left: 29%; }
+.pathB .tex { top: 86%; }
 .pathB > span { top: 71%; left: 42%; padding-inline: .45em; background: var(--bg); font-size: .89em; }
 
 .slitExperiment { gap: .8em; }
@@ -172,7 +186,9 @@
   .labInterferometer { width: min(565px, 100% - 2 * var(--labInset)); }
 }
 @media (max-width: 860px) {
-  .labInterference .labViewport { height: clamp(180px, 100svh - 470px, 41svh); }
+  .labInterference .labViewport { height: clamp(180px, 100svh - 570px, 41svh); }
+  .labBrief .interferenceGoal { display: block; margin-bottom: 12px; color: var(--ink); }
+  .labInterferometer .interferenceGoal { display: none; }
   .labInterferometer { padding-top: 0; }
 }
 @container (max-width: 515px) {

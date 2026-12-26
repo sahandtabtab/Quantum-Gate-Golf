@@ -180,7 +180,7 @@ export const EXPERIMENTS: Experiment[] = [
   },
   {
     ...INTERFEROMETER, id: "phase-dark", title: "The hidden sign", metric: "Dark port",
-    mission: "Send all output to the dark port.",
+    mission: "Make the waves add at Dark and cancel at Bright.",
     lesson: "A full 360° turn brings the arrow back to the start but gives the spin state a minus sign. When the paths recombine, the two amplitudes cancel at the bright port and add at the dark port.",
     gateLimit: 2, allowedGates: HALF_PULSES, preset: ["X180"], solution: ["X180", "X180"],
   },
