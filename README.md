@@ -1,55 +1,64 @@
 # Qubit Golf
 
-Qubit Golf is a browser game for learning single-qubit gates. Build short quantum circuits, run them, and watch the state move on a Bloch sphere toward the target.
+[Play Qubit Golf](https://sahandtabtab.github.io/Quantum-Gate-Golf/) in a desktop or mobile browser with WebGL 2.
 
-Play it here:
+Build a circuit from left to right, press **RUN**, and watch the qubit follow each gate’s rotation on a Bloch sphere. In the first course, the cyan arrow starts at |0⟩ and the coral rings mark the target. Drag the sphere to orbit it. Use the crosshair button to return to the starting view.
 
-https://sahandtabtab.github.io/Quantum-Gate-Golf/
+![Qubit Golf title screen with all three courses](docs/qubit-golf.jpg)
 
-## Game Loop
+## Pick a challenge
 
-Qubit Golf has three modes: Sandbox, State-to-state transfer, and Unitary design. State-transfer levels give you a target state and a maximum number of gates. Unitary-design levels ask you to build one circuit that passes several probe states, so the circuit behaves like a real gate rather than just solving one starting state.
+| Course | Levels | Goal |
+| --- | ---: | --- |
+| State-to-state transfer | 18 | Land on a target state with at least 99.9% squared overlap. |
+| Unitary design | 10 | Match a target rotation with at least 99.9% gate fidelity, measured by half the absolute trace of V†U. Follow the \|0⟩, \|+x⟩ and \|+y⟩ probes together. |
+| Robust gate design | 3 | Use the exact number of pulses and reach 99.8% fidelity when every pulse runs 10% too long. |
 
-1. Pick a mode from the main menu.
-2. Choose a level, or enter Sandbox for free play.
-3. Build a circuit from the available gates.
-4. Reorder gates by dragging them, or use the small left/right controls.
-5. Remove individual gates with the `x` control.
-6. Press `RUN` to animate the full circuit.
-7. Clear state-transfer levels by landing on the target state, or unitary-design levels by passing every probe.
-8. Earn XP, unlock the next level in that mode, and spend XP on rare gate hints.
+Clear the 31 levels to earn the **Certified Quantum Engineer!** celebration. A first clear earns XP. A gate hint costs 220 XP and appends a gate to the draft. Campaign progress, daily streaks, the Gate Rush record and your preferences stay in local browser storage. Use **Settings** on the main menu to reset progress.
 
-Hints add one gate from a good solution directly into your circuit. Progress and XP are stored locally in the browser, and can be reset from the level menu.
+- **Daily shot** generates a reachable state puzzle for each local calendar day. A win extends your streak once per day.
+- **Gate Rush** gives you 60 seconds of decision time. Choose one of four gates to run it immediately. Every hit earns 100 points plus a streak bonus up to 100. A miss costs five seconds. Select **See why** to play the correct turn with the timer paused.
+- **Sandbox** supports initial states, three unitary probes, arbitrary Cartesian axes and signed rotations. It has no score or XP.
 
-Sandbox mode has no XP, scoring, or target state; it is just a free space for trying gate sequences and studying the Bloch-sphere motion.
+## Study a shot
+
+Select a gate on the wire to move or remove it, or drag gates to rearrange them. The arrows at the ends of a long wire move between groups of eight gates. **Replay** always uses the last circuit you ran, even if you have edited the draft. **Reset** clears the circuit and its trail.
+
+After a run, step backward and forward to inspect the path, state or probe outputs. The dashed line shows the rotation axis. Settings offers half, normal and double speed, plus a sound toggle.
+
+![Three colored probes and their trajectories in Sandbox](docs/three-probes.jpg)
+
+In Sandbox, try H from |0⟩ and press **Sample 100** in the Z basis. Then switch to X and sample again. The Z outcomes vary from shot to shot, while X always gives |+x⟩. Each dot uses a fresh copy of the prepared state.
+
+In a robust challenge, the draft’s fidelity expansion estimates the leading dependence on the fractional error ε near zero using centered differences with h = 0.001. After a run, **Explore pulse error** plots fidelity from ε = −0.2 to +0.2. Scoring uses ε = 0.1. The curve and expansion are learning tools.
+
+| Keyboard | Action |
+| --- | --- |
+| 1–8 | Add a gate in palette order |
+| R | Run the draft |
+| Backspace | Undo the last gate |
+| ← / → | Review the last run |
+| 1–4 in Gate Rush | Choose and run a gate |
 
 ## Development
 
-The web app lives in `web/` and is built with React, TypeScript, Vite, and Three.js.
+The live game is a React, TypeScript, Vite and Three.js app in `web/`. The Python files at the repository root are the original prototype. [Artwork and font credits](web/ART.md) include the image prompts.
 
-Install dependencies:
+Use Node.js 22 as in CI. Start the local server in one terminal.
 
-```bash
+```sh
 cd web
-npm install
-```
-
-Run the local dev server:
-
-```bash
+npm ci
 npm run dev
 ```
 
-Then open the local URL printed by Vite, usually `http://127.0.0.1:5173/`.
+Open the address printed by Vite, usually [the local game](http://127.0.0.1:5173/Quantum-Gate-Golf/). Run the checks from a second terminal with the server running on port 5173.
 
-Build for production:
-
-```bash
+```sh
+cd web
+npx playwright install chromium
+npm run test:visual
 npm run build
 ```
 
-Run the Playwright visual checks:
-
-```bash
-npm run test:visual
-```
+The build writes to `web/dist/`. GitHub Actions publishes it to Pages on pushes to `main`.
