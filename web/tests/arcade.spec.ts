@@ -67,5 +67,5 @@ test("daily wins persist without unlocking campaign puzzles", async ({ page }) =
   await expect(page.getByText("1 day streak")).toBeVisible({ timeout: 10000 });
   await page.reload();
   await expect(page.getByRole("button", { name: "Daily shot" })).toContainText("1d");
-  await expect(page.locator(".courseHeader")).toContainText("0 / 31 cleared");
+  await expect(page.locator(".courseHeader")).toContainText("0 / 58 cleared");
 });

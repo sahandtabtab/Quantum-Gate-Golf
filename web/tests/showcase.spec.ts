@@ -49,3 +49,17 @@ test("watching a demo on mobile can seed a sandbox draft without running it", as
   await expect(page.getByLabel("Sandbox unitary probes")).toBeVisible();
   await expect(page.getByRole("button", { name: "Replay", exact: true })).toBeDisabled();
 });
+
+test("the home preview respects reduced motion and opens the selected demonstration", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await expect(button("Play preview")).toHaveText("Three probes");
+  await button("Next preview").click();
+  await expect(button("Play preview")).toHaveText("Entanglement");
+  await expect(page.getByTestId("pair-scene").locator("canvas")).toBeVisible();
+  await button("Next preview").click();
+  await expect(button("Play preview")).toHaveText("Spin echo");
+  await button("Watch showcase").click();
+  await expect(page.getByRole("heading", { name: "Spin echo" })).toBeVisible();
+});

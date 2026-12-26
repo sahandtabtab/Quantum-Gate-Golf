@@ -174,7 +174,7 @@ export default function PairView(props:PairProps) {
   },[]);
   return <div className="sceneMount pairMount" data-testid="pair-scene"
     aria-label="Reduced states of qubits A and B. Drag to orbit both." ref={mount}>
-    {["A","B"].map((tag,i)=><span key={tag} style={{position:"absolute",pointerEvents:"none",top:"2%",zIndex:1,
+    {["A","B"].map((tag,i)=><span key={tag} style={{position:"absolute",pointerEvents:"none",top:"var(--pair-tag-top, 2%)",zIndex:1,
       fontSize:13,letterSpacing:".08em",fontWeight:650,transform:"translateX(-50%)",
       color:palette.probes[i],left:"calc(50% "+(i?"+":"-")+" var(--pair-offset))"}}>{tag}</span>)}
   </div>;

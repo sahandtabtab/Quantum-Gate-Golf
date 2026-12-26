@@ -22,7 +22,7 @@ try {
   });
   await page.goto(file);
   await expect(page.locator(".resonator canvas, .resonator svg.sceneMount, .resonator .sceneMount svg").first()).toBeVisible();
-  await expect(page.locator(".homeCaption [role=math]")).toBeVisible();
+  await expect(page.locator(".homeCaption [role=math]").first()).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   expect(await page.evaluate(() => Array.from(document.fonts)
     .some(font=>font.family==="KaTeX_Math" && font.status==="loaded"))).toBe(true);
@@ -51,7 +51,7 @@ try {
   await button("Show maximum").click();
   await expect(page.locator(".bellMeter strong")).toHaveText("2.828");
   expect(errors).toEqual([]);
-  console.log("Offline fonts, graphics, campaign, challenges and Bell test passed.");
+  console.log("Offline fonts, graphics, music, gate hum, campaign, challenges and Bell test passed.");
 } finally {
   await browser.close();
 }

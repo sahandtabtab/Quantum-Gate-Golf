@@ -398,6 +398,10 @@ button, .row, .tools { display: inline-flex; align-items: center; justify-conten
 .homeStage { position: absolute; inset: -8% -3% 11%; }
 .homeShow.withAxes .homeStage { inset: -2% -3% 16%; }
 .homeStage .sceneMount { height: 100%; top: 0; }
+.homeStage .pairMount {
+  /* Anchor A and B just above the projected poles on wide and tall screens. */
+  --pair-tag-top: max(5%, calc(50% - .82 * var(--pair-offset) - 28px));
+}
 .homeCaption {
   position: absolute;
   bottom: 1.8%;
