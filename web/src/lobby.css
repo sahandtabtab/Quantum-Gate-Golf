@@ -96,15 +96,15 @@ button, .row, .tools { display: inline-flex; align-items: center; justify-conten
 .lobbyFooter button { font-size: 15px; color: #d6e1e8; gap: 11px; min-height: 44px; }
 .lobbyFooter button b { color: var(--cyan); font-weight: 500; }
 .lobbyFooter .icon { color: var(--cyan); }
-.previewTitle, .modelLabel {
+.modelLabel {
   display: flex;
   align-items: center;
   gap: 10px;
   color: #9fb3c7;
   font-size: 12px;
 }
-.previewTitle { text-transform: uppercase; font-size: 10px; letter-spacing: .2em; }
-.previewTitle i { width: 5px; height: 5px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 11px #46baff; }
+.lobbyFooter .watchShowcase { color: var(--cyan); }
+.lobbyFooter .watchShowcase .icon { filter: drop-shadow(0 0 7px #41d1ff66); }
 .menuBody {
   display: flex;
   align-items: center;
@@ -277,7 +277,7 @@ button, .row, .tools { display: inline-flex; align-items: center; justify-conten
     background: radial-gradient(ellipse 95% 37% at 50% 24%,#0c2336,transparent),var(--bg);
   }
   .tool.withLabel { margin: 0; }
-  .tool.withLabel span,.modelLabel,.resonator .modelLabel,.previewTitle { display: none; }
+  .tool.withLabel span,.modelLabel,.resonator .modelLabel { display: none; }
   .rank { gap: 10px; }
   .rank img { width: 32px; height: 32px; }
   .rank > div { width: 112px; }
@@ -297,7 +297,10 @@ button, .row, .tools { display: inline-flex; align-items: center; justify-conten
   .modeEntry small { font-size: 11px; }
   .modeEntry .icon { width: 16px; }
   .modeNumber,.courseCount { font-size: 10px; }
-  .lobbyFooter,.lobbyFooter > div { justify-content: center; }
+  .lobbyFooter > div { gap: 4vw; }
+  .lobbyFooter button { gap: 5px; font-size: clamp(11px,3vw,14px); }
+  .lobbyFooter button .icon { width: 13px; }
+  .lobbyFooter button:has(b) .icon { display: none; }
   .levelsView .resonator { height: clamp(140px,24svh,270px); }
   .courseBanner h1 { font-size: 35px; }
   .courseBanner button { min-height: 43px; }

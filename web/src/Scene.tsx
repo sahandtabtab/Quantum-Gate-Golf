@@ -3,7 +3,7 @@ import type { GameProps, LabProps, MenuProps } from "./BlochScene";
 
 const Renderer = lazy(() => import("./BlochScene"));
 
-function View(props: GameProps | LabProps | MenuProps) {
+export function View(props: GameProps | LabProps | MenuProps) {
   return (
     <Suspense fallback={<div className="loadingGlobe" role="status">Loading sphere…</div>}>
       <Renderer {...props} />

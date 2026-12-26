@@ -30,7 +30,7 @@ export type Preferences = {
 
 type Sheet = "guide" | "settings" | "gates" | "scoring";
 
-export function Tools({ options, change, reset, compact = false, onDialog }: Preferences & { reset?: () => void; compact?: boolean; onDialog?: (open: boolean) => void }) {
+export function Tools({ options, change, reset, compact = false, lab = false, onDialog }: Preferences & { reset?: () => void; compact?: boolean; lab?: boolean; onDialog?: (open: boolean) => void }) {
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const mute = options.sound ? "Mute sound" : "Enable sound";
@@ -73,7 +73,7 @@ export function Tools({ options, change, reset, compact = false, onDialog }: Pre
                   <button key={speed} aria-pressed={options.speed === speed} onClick={() => change({ ...options, speed })}>{speed}×</button>
                 ))}</div>
               </div>
-              {reset && <div className="optionRow"><div>Saved progress<p>Includes XP, scores, Gate Rush and daily streak.</p></div>
+              {reset && <div className="optionRow"><div>Saved progress<p>Clears campaign, lab, daily and Rush records. Saved circuits stay in your library.</p></div>
                 <button className="quiet danger" onClick={() => { dialog.current?.close(); reset(); }}>Reset progress</button>
               </div>}
             </>
@@ -84,7 +84,14 @@ export function Tools({ options, change, reset, compact = false, onDialog }: Pre
                 <button aria-pressed={sheet === "gates"} onClick={() => setSheet("gates")}>Gates</button>
                 <button aria-pressed={sheet === "scoring"} onClick={() => setSheet("scoring")}>Scoring</button>
               </div>
-              {sheet === "guide" && (
+              {sheet === "guide" && lab && (
+                <>
+                  <Lesson icon="flask" title="Start with the preset">Run the example, then change one pulse. A full sequence replaces the selected pulse. In Pulse control, paint the field strength by dragging across the samples.</Lesson>
+                  <Lesson icon="orbit" title="Read the sphere">Cyan tracks the state or ensemble mean. The spokes sample the spread of 401 spins. Amber marks negative offsets and violet marks positive offsets. In Interference the left arc is the dark port and the right arc is the bright port.</Lesson>
+                  <Lesson icon="pulse" title="Inspect a moment">Pause or scrub the timeline. Drag the smaller graph to highlight a spin or preview a measurement axis or reference phase. This preview leaves the score unchanged.</Lesson>
+                </>
+              )}
+              {sheet === "guide" && !lab && (
                 <>
                   <Lesson icon="aim" title="Find your target">
                     The cyan arrow shows your qubit. It starts at |0⟩, the north pole. In state transfer, aim for the coral marker. Drag the sphere to change your view.
@@ -93,13 +100,14 @@ export function Tools({ options, change, reset, compact = false, onDialog }: Pre
                     Each gate rotates the arrow. Add gates within the limit, then press RUN. Order matters! Try swapping two gates and compare the paths.
                   </Lesson>
                   <Lesson icon="replay" title="Learn from each shot">
-                    Step through a finished shot to see what each gate did. In Sandbox, try H followed by H. Where do you land?
+                    Scrub a run to inspect a partial turn. Pin the path and try a second circuit against the dashed trace. Save drafts with the bookmark button.
                   </Lesson>
-                  <p className="keys">Use 1–8 to add gates, R to run, Backspace to undo, and ← or → to review.</p>
+                  <p className="keys">Use 1–8 to add gates, R to run, Backspace to undo, ← or → to review and F for presentation mode.</p>
                   <p>θ measures tilt from north. ϕ measures the angle around the equator from +x toward +y. At the poles, any ϕ gives the same point.</p>
                 </>
               )}
-              {sheet === "gates" && (
+              {sheet === "gates" && lab && <p>The lab uses signed rotation pulses. A free interval τ advances the clock with the drive off. Open Systems uses T₁ for relaxation and T₂ for pure dephasing. In Pulse control each slice is 0.25 time units long, with strengths in radians per unit time divided by π.</p>}
+              {sheet === "gates" && !lab && (
                 <>
                   <p>Look down the rotation axis toward the center. A positive turn goes counterclockwise.</p>
                   <div className="gateGuide">
@@ -111,7 +119,14 @@ export function Tools({ options, change, reset, compact = false, onDialog }: Pre
                   <p>H turns around the diagonal halfway between +x and +z. In pulse notation the subscript is the axis, so (π/2)<sub>y</sub> means a 90° turn around +y.</p>
                 </>
               )}
-              {sheet === "scoring" && (
+              {sheet === "scoring" && lab && (
+                <>
+                  <Lesson icon="target" title="Match the experiment">Meet the threshold and the pulse or wait constraints. Worst fidelity reports the least accurate spin. State fidelity compares the mean state to the target.</Lesson>
+                  <Lesson icon="pulse" title="Interference">Bright and dark scores use the reference phase at zero. Phase match also checks the sign of the imaginary component of the arm overlap.</Lesson>
+                  <p>Lab records are separate from campaign XP. Open How it works below the editor for the physics behind each experiment.</p>
+                </>
+              )}
+              {sheet === "scoring" && !lab && (
                 <>
                   <Lesson icon="target" title="State-to-state transfer">Reach 99.9% fidelity. The squared overlap |⟨target|ψ⟩|² is 1 for the same point and 0 for the opposite pole.</Lesson>
                   <Lesson icon="cube" title="Unitary design">Match the rotation on the whole sphere. Gate fidelity |Tr(V†U)| / 2 compares your circuit U with the target V, ignoring global phase. Aim for 99.9%.</Lesson>

@@ -5,6 +5,7 @@ import { dayLabel, type DailyRecord } from "./daily";
 import { Icon } from "./Icon";
 import { Tools, type Preferences } from "./Tools";
 
+import Showcase from "./Showcase";
 import { MenuScene } from "./Scene";
 import Lab, { labProgress } from "./Lab";
 import { EXPERIMENTS, type ExperimentMode } from "./dynamics";
@@ -35,7 +36,7 @@ type MenuProps = Preferences & {
   today: number;
   daily: DailyRecord | null;
   startPuzzle: (id: string) => void;
-  startSandbox: () => void;
+  startSandbox: (gates?:string[]) => void;
   startDaily: () => void;
   startRush: () => void;
   showCompletion: () => void;
@@ -48,11 +49,21 @@ type MenuProps = Preferences & {
 export default function Menu(props: MenuProps) {
   const { progress, rank, availableXp, xpIntoRank, today, daily, startPuzzle, startSandbox, startDaily, showCompletion, resetProgress, options, change } = props;
   const [selected, select] = useState<PuzzleMode | null>(null);
+  const [watch, show] = useState(false);
+  const [featured, feature] = useState<string>();
   const [preview, setPreview] = useState(0);
   const [experiments, setExperiments] = useState(false);
   const [mode, launch] = useState<ExperimentMode | null>(null);
 
-  if (mode) return <Lab initialMode={mode} click={props.click} win={props.win} miss={props.miss}
+  if (watch) return <Showcase exit={()=>show(false)} sandbox={startSandbox}
+    experiment={item=>{
+      show(false);
+      select(null);
+      setExperiments(true);
+      setPreview(COURSES.length+LAB.findIndex(x=>x.mode===item.mode));
+      openLab(item.mode, item.id);
+    }} />;
+  if (mode) return <Lab initialId={featured} initialMode={mode} click={props.click} win={props.win} miss={props.miss}
     options={options} change={change} exit={() => { launch(null); window.scrollTo(0,0); }} />;
 
   const next = PUZZLES.find((level) => !progress[level.id]?.solved);
@@ -62,7 +73,6 @@ export default function Menu(props: MenuProps) {
   const nextLab = EXPERIMENTS.find(item => !records[item.id]?.solved) ?? EXPERIMENTS[0];
   const wonToday = daily?.day === today;
   const streak = daily && daily.day >= today - 1 ? daily.streak : 0;
-  const active = [...COURSES,...LAB][preview];
 
   function choose(item: PuzzleMode | null) {
     props.click();
@@ -70,7 +80,8 @@ export default function Menu(props: MenuProps) {
     if (item) setPreview(COURSES.findIndex(c => c.mode === item));
     window.scrollTo(0,0);
   }
-  function openLab(mode: ExperimentMode) {
+  function openLab(mode: ExperimentMode, id?: string) {
+    feature(id);
     props.click();
     launch(mode);
     window.scrollTo(0,0);
@@ -111,7 +122,7 @@ export default function Menu(props: MenuProps) {
               <button className="primaryButton" onClick={() => experiments ? openLab(nextLab.mode) : next ? startPuzzle(next.id) : showCompletion()}>
                 <Icon name={experiments || next ? "play" : "trophy"} size={17} />{experiments ? labCount ? "Resume lab" : "Enter lab" : next ? complete ? "Continue" : "Play now" : "Certificate"}
               </button>
-              <button className="quiet" aria-label="Start sandbox" onClick={startSandbox}><Icon name="flask" size={18} /> Sandbox</button>
+              <button className="quiet" aria-label="Start sandbox" onClick={()=>startSandbox()}><Icon name="flask" size={18} /> Sandbox</button>
             </div>
             <div className="courseHeader">
               <button aria-pressed={!experiments} onClick={() => tab(false)}>Campaign</button>
@@ -147,7 +158,7 @@ export default function Menu(props: MenuProps) {
           </button>
           <button onClick={props.startRush} aria-label="Gate Rush"><Icon name="bolt" size={16}/>Gate Rush</button>
         </div>
-        <span className="previewTitle"><i />{active.name}</span>
+        <button className="watchShowcase" onClick={()=>{props.click();show(true);window.scrollTo(0,0);}}><Icon name="play" size={16}/>Watch showcase</button>
       </footer>
     </main>
   );

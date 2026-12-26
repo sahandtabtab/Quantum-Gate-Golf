@@ -353,11 +353,15 @@ export default function App() {
     clearRun();
   };
 
-  const startSandbox = () => {
+  const startSandbox = (draft?:string[]) => {
     playClick();
     setPuzzleId(SANDBOX_PUZZLE.id);
     setView("sandbox");
     clearRun();
+    if (draft) {
+      setSandboxProbeMode("trio");
+      setSequence([...draft]);
+    }
   };
 
   const startDaily = () => {
@@ -369,7 +373,7 @@ export default function App() {
 
   const resetProgress = () => {
     playClick();
-    const confirmed = window.confirm("Reset all scores, XP and your daily streak?");
+    const confirmed = window.confirm("Reset campaign, lab, XP, Gate Rush and your daily streak? Your circuit library will stay saved.");
     if (!confirmed) {
       return;
     }

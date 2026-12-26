@@ -19,6 +19,7 @@ const MODES: Record<ExperimentMode, string> = {
 type RecordBook = Record<string, { solved: boolean; score: number }>;
 type LabProps = Preferences & {
   initialMode: ExperimentMode;
+  initialId?: string;
   exit: () => void;
   click: () => void;
   win: () => void;
@@ -57,14 +58,14 @@ function experiments(mode: ExperimentMode) {
   return EXPERIMENTS.filter((item) => item.mode === mode);
 }
 
-export default function Lab({ initialMode, exit, options, change, ...sounds }: LabProps) {
+export default function Lab({ initialMode, initialId, exit, options, change, ...sounds }: LabProps) {
   const [records, setRecords] = useState(labProgress);
   const [inDialog, setDialog] = useState(false);
   function resume(mode: ExperimentMode) {
     const levels = experiments(mode);
     return levels.find((item) => !records[item.id]?.solved) ?? levels[0];
   }
-  const [experiment, setExperiment] = useState(() => resume(initialMode));
+  const [experiment, setExperiment] = useState(() => EXPERIMENTS.find(item => item.id === initialId) ?? resume(initialMode));
   const list = experiments(experiment.mode);
   const next = EXPERIMENTS[EXPERIMENTS.indexOf(experiment) + 1];
 
@@ -97,7 +98,7 @@ export default function Lab({ initialMode, exit, options, change, ...sounds }: L
             }}>{MODES[mode]}</button>
           ))}
         </nav>
-        <Tools compact options={options} change={change} onDialog={setDialog} />
+        <Tools compact lab options={options} change={change} onDialog={setDialog} />
       </header>
       <ExperimentView key={experiment.id} experiment={experiment} speed={options.speed}
         click={sounds.click} inDialog={inDialog} onFinish={record} onNext={next ? () => choose(next) : exit}
@@ -140,6 +141,7 @@ function ExperimentView({ experiment, navigation, speed, inDialog, click, onFini
   const { gates, selected } = draft;
   const [history, setHistory] = useState<Draft[]>([]);
   const [resetView, setResetView] = useState(0);
+  const [scan, setScan] = useState<number>();
   const [played, setPlayed] = useState<string[]>([]);
   const [progress, setProgress] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -275,7 +277,7 @@ function ExperimentView({ experiment, navigation, speed, inDialog, click, onFini
     <section className="labBench">
       <div className="labStage" ref={stage}>
         <div className="labViewport">
-          <LabScene run={run} progress={progress} mode={mode} target={experiment.target} resetView={resetView} />
+          <LabScene scan={scan} run={run} progress={progress} mode={mode} target={experiment.target} resetView={resetView} />
           <Instrument experiment={experiment} frame={frame} />
           <button className="labOrbit" aria-label="Reset view" title="Reset view" onClick={() => setResetView((v) => v + 1)}>
             <Icon name="orbit" size={23} />
@@ -341,7 +343,7 @@ function ExperimentView({ experiment, navigation, speed, inDialog, click, onFini
             </div>
           )}
         </section>
-        {!control && <Probe experiment={experiment} frame={frame} />}
+        {!control && <Probe experiment={experiment} frame={frame} scan={scan} onScan={setScan} />}
         <div className="labResponse">
           <div className="labPanelRow">
             <span aria-live="polite" className={result && run.solved ? "labWin" : ""}>
@@ -397,13 +399,18 @@ function Instrument({ experiment, frame }: { experiment: Experiment; frame: Expe
 }
 
 // Scan one parameter at the current time without changing the challenge or its score.
-function Probe({ experiment, frame }: { experiment: Experiment; frame: ExperimentFrame }) {
+function Probe({ experiment, frame, scan, onScan }: {
+  experiment: Experiment;
+  frame: ExperimentFrame;
+  scan?: number;
+  onScan: (index: number | undefined) => void;
+}) {
   const { vectors, overlap, mean } = frame;
   const { mode, noise, target } = experiment;
   const cloud = vectors.length > 1;
   const phase = mode === "interference";
   const limit = cloud ? vectors.length - 1 : 360;
-  const [index, setIndex] = useState(limit / 2);
+  const index = scan ?? limit / 2;
   const offset = index * 2 / limit - 1;
   const unit = mode === "echo" ? offset.toFixed(2) + "π" : (20 * offset).toFixed(1) + "%";
   const parameter = cloud ? noise === "amplitude" ? "Amplitude error" : "Initial detuning" : phase ? "Reference phase" : "Axis from +z to +x";
@@ -428,7 +435,7 @@ function Probe({ experiment, frame }: { experiment: Experiment; frame: Experimen
   return (
     <section className="labProbe" aria-label={parameter + " scan"}>
       <div className="labPanelRow">
-        <span>{parameter} <b>{value}</b></span>
+        <span>{parameter} <b>{value}</b> {scan !== undefined && <button aria-label="Reset scan" onClick={() => onScan(undefined)}><Icon name="close" size={13} /></button>}</span>
         <span>{quantity} <b>{percent(samples[index])}</b></span>
       </div>
       <div className="labScan">
@@ -439,7 +446,7 @@ function Probe({ experiment, frame }: { experiment: Experiment; frame: Experimen
         </svg>
         <i style={{ left: 100 * index / limit + "%" }}><i style={{ top: 100 * (1 - samples[index]) + "%" }} /></i>
         <input type="range" aria-label={parameter} aria-valuetext={`${value}, ${quantity} ${percent(samples[index])}`}
-          min={0} max={limit} value={index} onChange={(event) => setIndex(event.currentTarget.valueAsNumber)} />
+          min={0} max={limit} value={index} onChange={(event) => onScan(event.currentTarget.valueAsNumber)} onDoubleClick={() => onScan(undefined)} />
       </div>
       <div className="labPanelRow labEndpoints" aria-hidden="true">
         <span>{cloud ? mode === "echo" ? "−π" : "−20%" : "−180°"}</span>

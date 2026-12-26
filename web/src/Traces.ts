@@ -24,12 +24,37 @@ function ribbon(parent: T.Group, at: (t: number) => T.Vector3, color: number, n:
     parent.add(tube);
     return tube;
   });
+  const mist = filament(at, color, n);
+  parent.add(mist);
   return (t: number) => {
+    mist.visible = t>0;
+    mist.geometry.setDrawRange(0,Math.round(n*6*t));
     for (const tube of layers) {
       tube.visible = t>0;
       tube.geometry.setDrawRange(0, Math.round(n*t)*36);
     }
   };
+}
+
+// Sample a deterministic diffuse halo around the exact centreline. Keeping
+// vertex order chronological also makes the effect reversible when scrubbing.
+function filament(at: (t:number)=>T.Vector3, color:number, n:number) {
+  const count=n*6;
+  const vertices=new Float32Array(count*3);
+  let seed=13817;
+  const random=()=> (seed=Math.imul(seed,48271)>>>0)/4294967296;
+  for(let i=0;i<count;i++) {
+    const p=at(i/count);
+    const jitter=random()**2*.19;
+    vertices.set([p.x+(random()-.5)*jitter,p.y+(random()-.5)*jitter,p.z+(random()-.5)*jitter],i*3);
+  }
+  const geo=new T.BufferGeometry();
+  geo.setAttribute("position",new T.BufferAttribute(vertices,3));
+  const dust=new T.Points(geo,new T.PointsMaterial({
+    color, transparent:true, depthWrite:false, opacity:.43, size:1.38, sizeAttenuation:false, blending:T.AdditiveBlending,
+  }));
+  dust.renderOrder=4;
+  return dust;
 }
 
 export function track(parent: T.Group, states: Vec3[], rotations: GateRotation[], probe: number, ghost = false) {
@@ -66,6 +91,8 @@ export function experimentTrace(parent: T.Group, run: ExperimentRun, texture: T.
   const frames = Array.from({length:n+1},(_,i) => run.at(i/n));
   const means = frames.map(f => world(f.mean));
   const average = line(means,CYAN,1);
+  const dots = filament(t => means[Math.floor(n*t)],CYAN,n);
+  parent.add(dots);
   average.renderOrder=3;
   parent.add(average);
   // Building a tube across a stationary interval would give undefined normals.
@@ -80,39 +107,90 @@ export function experimentTrace(parent: T.Group, run: ExperimentRun, texture: T.
   const pos=new T.BufferAttribute(new Float32Array(samples*3),3);
   geo.setAttribute("position",pos);
   geo.setAttribute("color",new T.Float32BufferAttribute(tint.flatMap(c=>c.toArray()),3));
-  const stars=new T.Points(geo,new T.PointsMaterial({size:17,sizeAttenuation:false,map:texture,vertexColors:true,transparent:true,depthWrite:false,
-    blending:T.AdditiveBlending}));
+  // Normal blending keeps the offset colours visible when spins coincide.
+  const stars=new T.Points(geo,new T.PointsMaterial({size:16,sizeAttenuation:false,map:texture,
+    vertexColors:true,transparent:true,depthWrite:false,depthTest:false}));
   stars.frustumCulled=false;
   stars.renderOrder=5;
   stars.visible=cloud;
   parent.add(stars);
   const streaks:T.Line[]=[];
+  const fanCount=40;
+  const rays=new T.BufferGeometry();
+  const endpoints=new T.BufferAttribute(new Float32Array(6*(fanCount+1)),3);
+  const colors=new T.BufferAttribute(new Float32Array(6*(fanCount+1)),3);
+  rays.setAttribute("position",endpoints);
+  rays.setAttribute("color",colors);
+  const spokes=new T.LineSegments(rays,new T.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.54,depthWrite:false}));
+  spokes.frustumCulled=false;
+  spokes.renderOrder=2;
+  spokes.visible=cloud;
+  parent.add(spokes);
   if(cloud) {
+    for(let i=0;i<=fanCount;i++) {
+      const c=tint[Math.round(i*(samples-1)/fanCount)];
+      colors.setXYZ(i*2+1,c.r,c.g,c.b);
+      colors.setXYZ(i*2,c.r*.04,c.g*.04,c.b*.04);
+    }
     for(let k=0;k<samples;k+=Math.max(1,Math.floor(samples/24))) {
-      const stroke=line(frames.map(f=>world(f.vectors[k])),tint[k].getHex(),.51);
+      const stroke=line(frames.map(f=>world(f.vectors[k])),tint[k].getHex(),.22);
       parent.add(stroke);
       streaks.push(stroke);
     }
   }
   const halo=glow(texture,CYAN,.6);
   parent.add(halo);
+  // Both port meters stay in the camera plane. The angular length of the
+  // illuminated segment is proportional to the output probability.
   const phaseGroup = new T.Group();
-  if (interference) {
-    for (const sign of [1,-1]) {
-      const channel = glow(texture,sign===1?CYAN:0xffae6e,.8);
-      channel.position.x=1.09*sign;
-      phaseGroup.add(channel);
+  const ports = interference ? [-1,1].map(sign => {
+    const color = sign===1 ? CYAN : 0xffae6e;
+    const at=(t:number) => {
+      const a=(t-.5)*1.17;
+      return new T.Vector3(1.23*sign*Math.cos(a),1.23*Math.sin(a),0);
+    };
+    const channel=glow(texture,color,.8);
+    const back=line(Array.from({length:100},(_,i)=>at(i/99)),color,.4);
+    const illuminate=ribbon(phaseGroup,at,color,96);
+    phaseGroup.add(back,channel);
+    return (probability:number) => {
+      const weight=sign>0?probability:1-probability;
+      illuminate(weight);
+      channel.position.copy(at(weight));
+      channel.material.opacity=Math.sqrt(weight);
+      channel.scale.setScalar(.35+.61*weight);
+    };
+  }) : [];
+  parent.add(phaseGroup);
+  const cursor = new T.Group();
+  const focus = new T.Mesh(new T.OctahedronGeometry(.034),new T.MeshBasicMaterial({color:0xffda7a}));
+  focus.position.y=1;
+  const flare = glow(texture,0xffb760,.37);
+  flare.position.y=1;
+  cursor.add(focus,flare,line([new T.Vector3(),new T.Vector3(0,1,0)],0xffce76,1,true));
+  parent.add(cursor);
+  return (frame:ExperimentFrame,t:number,camera:T.Camera,scan?:number) => {
+    cursor.visible=scan!==undefined&&!interference;
+    const phi=((scan??180)-180)*Math.PI/180;
+    if (cursor.visible) {
+      const vector=cloud ? world(frame.vectors[scan!]) : world([Math.sin(phi),0,Math.cos(phi)]);
+      cursor.scale.setScalar(vector.length());
+      cursor.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),vector.normalize());
     }
-    parent.add(phaseGroup);
-  }
-  return (frame:ExperimentFrame,t:number,camera:T.Camera) => {
     const step=Math.floor(t*n);
     average.geometry.setDrawRange(0,step+1);
+    dots.visible=run.duration>0&&!cloud&&t>0;
+    dots.geometry.setDrawRange(0,step*6);
     halo.position.copy(world(frame.mean));
     halo.material.opacity=.48;
     if (cloud) {
       frame.vectors.forEach(([x,y,z],i)=>pos.setXYZ(i,x,z,-y));
       pos.needsUpdate=true;
+      for(let i=0;i<=fanCount;i++) {
+        const [x,y,z]=frame.vectors[Math.round(i*(samples-1)/fanCount)];
+        endpoints.setXYZ(i*2+1,x,z,-y);
+      }
+      endpoints.needsUpdate=true;
       for(const path of streaks) {
         const length = Math.min(14,step);
         path.geometry.setDrawRange(step-length,length+1);
@@ -120,11 +198,8 @@ export function experimentTrace(parent: T.Group, run: ExperimentRun, texture: T.
     }
     if(interference) {
       phaseGroup.quaternion.copy(camera.quaternion);
-      phaseGroup.children.forEach((child,i)=>{
-        const weight=i===0?frame.probability:1-frame.probability;
-        (child as T.Sprite).material.opacity=weight;
-        child.scale.setScalar(.5+.72*weight);
-      });
+      const bright=(1+frame.overlap.re*Math.cos(phi)+frame.overlap.im*Math.sin(phi))/2;
+      for(const port of ports) port(T.MathUtils.clamp(bright,0,1));
     }
   };
 }

@@ -11,8 +11,11 @@ export type LabProps = {
   run: ExperimentRun;
   progress: number;
   mode: ExperimentMode;
+  scan?: number;
   target: Vec3;
   resetView: number;
+  cinematic?: boolean;
+  orbit?: boolean;
 };
 export type MenuProps = { preview: number };
 export type GameProps = {
@@ -26,6 +29,8 @@ export type GameProps = {
   speed: number;
   reviewStep: number | null;
   resetView: number;
+  cinematic?: boolean;
+  orbit?: boolean;
   onGate: (index: number) => void;
   onAnimationNearEnd: () => void;
   onAnimationComplete: () => void;
@@ -46,13 +51,17 @@ function rotations(sequence:string[], error:number) {
 function player(scene:T.Scene, texture:T.Texture) {
   const trails=new T.Group(), ghost=new T.Group();
   const axis=dial(false,true);
+  const pointer=glow(texture,0xffb852,.45);
+  axis.add(pointer);
   const probes=COLORS.map(c=>beam(c,texture));
   const mark=target(texture);
   const guide=line([new T.Vector3(),UP],0xff6879,.84,true);
   const grid=labels();
   const base=dial(false);
   const flash=glow(texture,CYAN,2.5);
-  const spark=glow(texture,0xafffff,.27);
+  const spark=glow(texture,0xafffff,.33);
+  const core=glow(texture,CYAN,1.35,.23);
+  scene.add(core);
   scene.add(trails,ghost,base,grid,mark,axis,guide,spark,flash,...probes.map(p=>p.root));
   let previous: GameProps | undefined;
   let pulses: GateRotation[]=[];
@@ -62,6 +71,7 @@ function player(scene:T.Scene, texture:T.Texture) {
   let lab: ReturnType<typeof experimentTrace> | undefined;
   let current: ExperimentRun | undefined;
   let progress=-1;
+  let scan:number|undefined;
 
   function resize(extent:number) {
     const size=T.MathUtils.clamp(65/extent,.098,.176);
@@ -74,7 +84,9 @@ function player(scene:T.Scene, texture:T.Texture) {
     guide.quaternion.setFromUnitVectors(UP,world(v).normalize());
     guide.scale.setScalar(mark.position.length());
   }
-  function align(v:Vec3|null) {
+  function align(v:Vec3|null, sweep?:number) {
+    pointer.visible=sweep!==undefined;
+    if(sweep!==undefined) pointer.position.set(1.066*Math.cos(sweep),0,-1.066*Math.sin(sweep));
     axis.visible=!!v;
     if(v) axis.quaternion.setFromUnitVectors(UP,world(v).normalize());
   }
@@ -85,7 +97,7 @@ function player(scene:T.Scene, texture:T.Texture) {
     aim(p.targetVector);
     gate=-1;
     playhead=lastTime=solvedAt=0;
-    running=pulses.length>0;
+    running=!p.cinematic && pulses.length>0;
     revealed=false;
   }
   function play(p:GameProps, time:number) {
@@ -115,21 +127,25 @@ function player(scene:T.Scene, texture:T.Texture) {
     if("run" in p) {
       if(p.run!==current) {
         release(trails);
+        previous=undefined;
         current=p.run;
         lab=experimentTrace(trails,p.run,texture,p.mode==="interference");
-        aim(p.mode==="interference"?null:p.target);
+        grid.visible=!p.cinematic;
+        aim(p.mode==="interference"||p.cinematic?null:p.target);
         probes[1].root.visible=probes[2].root.visible=flash.visible=false;
         dirty=true;
       }
-      if(progress!==p.progress || dirty) {
+      if(progress!==p.progress || scan!==p.scan || dirty) {
+        scan=p.scan;
         progress=p.progress;
         const frame=p.run.at(progress);
-        lab?.(frame,progress,camera);
+        lab?.(frame,progress,camera,scan);
         probes[0].point(frame.mean);
         align(progress>0?frame.axis:null);
         dirty=true;
       }
     } else {
+      current=undefined;
       if(!previous || p.replayNonce!==previous.replayNonce) {
         load(p);
         dirty=true;
@@ -151,7 +167,8 @@ function player(scene:T.Scene, texture:T.Texture) {
           if(tracks[i]) probe.point(tracks[i](turns));
         });
         const i=p.reviewStep!==null?Math.ceil(turns)-1:gate;
-        align((running||p.reviewStep!==null)&&i>=0?pulses[i]?.axis??null:null);
+        const turn=pulses[i];
+        align((running||p.reviewStep!==null)&&turn?turn.axis:null,turn?.angle*(turns-i));
         grid.visible=!p.presentation;
         dirty=true;
       }
@@ -194,8 +211,15 @@ export default function BlochScene(props: Props) {
     controls.maxZoom=1.65;
     controls.rotateSpeed=.75;
     const texture=glowTexture();
-    const dust=atmosphere(title);
-    scene.add(crystal(title),dust);
+    const cinematic="cinematic" in live.current && live.current.cinematic;
+    const dust=atmosphere(title||!!cinematic);
+    scene.add(crystal(title||!!cinematic),dust);
+    if(cinematic) {
+      const frame=dial(true);
+      frame.scale.setScalar(1.075);
+      frame.rotation.set(.14,0,-.65);
+      scene.add(frame);
+    }
     const model=title?sculpture(texture):undefined;
     const game=title?undefined:player(scene,texture);
     if(model) scene.add(model.root);
@@ -206,7 +230,7 @@ export default function BlochScene(props: Props) {
       const {width,height}=host.getBoundingClientRect();
       const dim=Math.min(width,height);
       if(dim<1) return;
-      const unit=(title?1.59:1.45)/dim;
+      const unit=(title?1.59:cinematic?1.39:1.45)/dim;
       camera.left=-width*unit;
       camera.right=-camera.left;
       camera.bottom=-height*unit;
@@ -222,6 +246,9 @@ export default function BlochScene(props: Props) {
     observer.observe(host);
     resize();
 
+    let lastDraw=0;
+    let grabbed=false;
+    controls.addEventListener("start",()=>{ grabbed=true; });
     function draw(time:number) {
       const p=live.current;
       if("resetView" in p && p.resetView!==reset) {
@@ -229,7 +256,15 @@ export default function BlochScene(props: Props) {
         reset=p.resetView;
         dirty=true;
       }
-      const moved=controls.update();
+      const elapsed=Math.min(.1,(time-lastDraw)/1000);
+      lastDraw=time;
+      controls.autoRotate=!!(cinematic && "orbit" in p && p.orbit && !grabbed && !reduced.matches);
+      controls.autoRotateSpeed=1.75;
+      const moved=controls.update(elapsed);
+      if(cinematic&&controls.autoRotate) {
+        dust.material.uniforms.time.value+=elapsed;
+        dust.rotation.y+=elapsed*.08;
+      }
       dirty=moved||dirty;
       if("preview" in p) {
         if(p.preview!==lastMode) {

@@ -1,0 +1,117 @@
+import { expect, test, type Page } from "@playwright/test";
+
+function button(page: Page, name: string) {
+  return page.getByRole("button", { name, exact: true });
+}
+
+async function openLab(page: Page, mode: string) {
+  await page.addInitScript(() => {
+    localStorage.setItem("qubit-golf-options", JSON.stringify({ sound: false, speed: 2 }));
+  });
+  await page.goto("/");
+  await button(page, "Quantum lab").click();
+  await button(page, "Open " + mode).click();
+  await expect(page.getByTestId("bloch-scene").locator("canvas")).toBeVisible();
+}
+
+test("a spin echo refocuses the edges of the ensemble and survives draft edits and replay", async ({ page }) => {
+  await openLab(page, "Spin echo");
+  const time = page.getByRole("slider", { name: "Scrub the last run" });
+  const spin = page.getByRole("slider", { name: "Initial detuning" });
+  await expect(time).toBeDisabled();
+  await button(page, "Add πₓ").click();
+  await button(page, "Move left").click();
+  await expect(button(page, "Next")).toHaveCount(0);
+  await button(page, "Run").click();
+  await expect(page.getByText("Solved · 100.00%")).toBeVisible({ timeout: 10000 });
+  await spin.press("End");
+  await expect(spin).toHaveAttribute("aria-valuetext", /Fidelity 100.00%/);
+  await button(page, "Previous step").click();
+  await expect(time).toHaveAttribute("aria-valuetext", "Time 2.00 of 3.00");
+  await expect(spin).toHaveAttribute("aria-valuetext", /Fidelity 0.00%/);
+  await page.getByRole("combobox", { name: "Comparison trace" }).selectOption("purity");
+  await expect(page.locator(".labComparison b")).toHaveText("50.00%");
+
+  await button(page, "Remove pulse").click();
+  await expect(time).toHaveAttribute("aria-valuetext", "Time 2.00 of 3.00");
+  await button(page, "Replay").click();
+  await expect(time).toHaveAttribute("aria-valuetext", "Time 3.00 of 3.00", { timeout: 10000 });
+  await expect(page.getByText("Draft changed")).toBeVisible();
+  await button(page, "Undo").click();
+  await button(page, "Next").click();
+  await expect(page.getByRole("heading", { name: "Drifting field" })).toBeVisible();
+  await expect(time).toBeDisabled();
+  await button(page, "Back to menu").click();
+  await page.reload();
+  await button(page, "Quantum lab").click();
+  await button(page, "Open Spin echo").click();
+  await expect(page.getByRole("heading", { name: "Drifting field" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Experiment 1, Spin echo, solved/ })).toBeVisible();
+});
+
+test("a perfect overlap cannot skip the waits and the lab record resets with the main save", async ({ page }) => {
+  await openLab(page, "Spin echo");
+  await button(page, "Clear sequence").click();
+  await button(page, "Add πₓ").click();
+  await button(page, "Run").click();
+  await expect(page.getByText("Use exactly 2 free intervals τ.")).toBeVisible({ timeout: 8000 });
+  await expect(button(page, "Next")).toHaveCount(0);
+  await expect(page.getByText(/^Best /)).toHaveCount(0);
+  await button(page, "Preset").click();
+  await button(page, "Run").click();
+  await expect(page.getByText(/^Best /)).toBeVisible({ timeout: 8000 });
+  await button(page, "Back to menu").click();
+  await button(page, "Settings").click();
+  page.once("dialog", (dialog) => dialog.accept());
+  await button(page, "Reset progress").click();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("qubit-golf-lab"))).toBeNull();
+});
+
+test("the probe scans amplitude, measurement axes and phase without running a sequence", async ({ page }) => {
+  await openLab(page, "Ensemble");
+  const amplitude = page.getByRole("slider", { name: "Amplitude error" });
+  await amplitude.press("End");
+  await expect(amplitude).toHaveAttribute("aria-valuetext", "20.0%, Fidelity 0.00%");
+  await button(page, "Open systems").click();
+  const axis = page.getByRole("slider", { name: "Axis from +z to +x" });
+  await expect(axis).toHaveAttribute("aria-valuetext", "0°, P(+) 50.00%");
+  await button(page, "Interference").click();
+  const phase = page.getByRole("slider", { name: "Reference phase" });
+  await expect(phase).toHaveAttribute("aria-valuetext", "0°, Bright 100.00%");
+  await phase.press("End");
+  await expect(phase).toHaveAttribute("aria-valuetext", "180°, Bright 0.00%");
+  await expect(button(page, "Next")).toHaveCount(0);
+  await page.getByRole("button", { name: /^Experiment 3,/ }).click();
+  await expect(page.getByRole("heading", { name: "Double cover" })).toBeVisible();
+  await button(page, "How it works").click();
+  await expect(page.getByText(/restore the original spinor/)).toBeVisible();
+});
+
+test("a mobile waveform can be painted, undone as one stroke and solved with keyboard adjustments", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openLab(page, "Pulse control");
+  const samples = page.getByRole("slider", { name: /^y drive,/ });
+  await expect(samples).toHaveCount(8);
+  await page.locator(".labWave").evaluate((element) => element.scrollIntoView({ block: "center" }));
+  const first = (await samples.first().boundingBox())!;
+  const last = (await samples.last().boundingBox())!;
+  const y = first.y + first.height * .375;
+  await page.mouse.move(first.x + 5, y);
+  await page.mouse.down();
+  await page.mouse.move(last.x + last.width - 5, y, { steps: 3 });
+  await page.mouse.up();
+  async function amplitudes() {
+    return samples.evaluateAll((items) => items.map((item) => Number(item.getAttribute("aria-valuenow"))));
+  }
+  expect(await amplitudes()).toEqual(Array(8).fill(.25));
+  await button(page, "Undo").click();
+  expect(await amplitudes()).toEqual(Array(8).fill(.375));
+  await samples.first().press("ArrowDown");
+  await button(page, "Fill all").click();
+  expect(await amplitudes()).toEqual(Array(8).fill(.25));
+  await button(page, "Run").click();
+  await expect(page.getByText("Solved · 100.00%")).toBeVisible({ timeout: 10000 });
+  await expect(button(page, "Next")).toBeInViewport();
+  await expect(page.getByTestId("bloch-scene").locator("canvas")).toBeInViewport({ ratio: .95 });
+  expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(390);
+});
