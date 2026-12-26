@@ -154,6 +154,8 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
   const [hintNotice, setHintNotice] = useState("");
   const [picking, pick] = useState<PickMode | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const feedbackRef = useRef<HTMLDivElement>(null);
+  const [feedbackHeight, setFeedbackHeight] = useState(0);
   const axisRef = useRef<HTMLElement>(null);
   const [sandboxThetaDegrees, setSandboxThetaDegrees] = useState(DEFAULT_SANDBOX_THETA);
   const [sandboxProbeMode, setSandboxProbeMode] = useState<SandboxProbeMode>("single");
@@ -563,6 +565,9 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
     setHintNotice("");
     if (window.matchMedia("(max-width: 900px)").matches) window.scrollTo(0, 0);
     pick(null);
+    // Keep the space occupied by the previous lesson while its replacement
+    // is playing. The next result can still take as many lines as it needs.
+    setFeedbackHeight(feedbackRef.current?.getBoundingClientRect().height ?? 0);
     const runSequence = [...gates];
     const result = evaluatePuzzle(puzzle, runSequence, activeOverrotationEpsilon);
     activeRunRef.current = {
@@ -818,6 +823,8 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
               <span><Tex>{`≥ ${(puzzleSuccessThreshold * 100).toFixed(1)}%`}</Tex> fidelity</span>
             </div>}
           </div>
+          <div ref={feedbackRef} className="shotFeedback"
+            style={{ minHeight: isRunning && !resultRevealed ? feedbackHeight : undefined }}>
             <div className="missionState" aria-live="polite">
               <span className={`statusPill ${solved ? "solved" : isRunning ? "running" : resultRevealed && !isSandbox ? "failed" : ""}${paused ? " paused" : ""}`}>
                 {solved && <Icon name="check" size={16} />}{statusText}
@@ -830,9 +837,10 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
                 </button>
               )}
             </div>
-          {resultRevealed && !isSandbox && <p role="status" className="coach">
-            {prose(lessonFor(puzzle, result, displaySequence, solved, earlierPeak, activeOverrotationEpsilon))}
-          </p>}
+            {resultRevealed && !isSandbox && <p role="status" className="coach">
+              {prose(lessonFor(puzzle, result, displaySequence, solved, earlierPeak, activeOverrotationEpsilon))}
+            </p>}
+          </div>
         </section>
           {isSandbox ? <div className="sandboxTools">
             <section className="panelSection sandboxStatePanel" aria-label="Sandbox initial state">

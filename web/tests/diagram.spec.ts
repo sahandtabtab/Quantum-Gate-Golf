@@ -132,9 +132,10 @@ test("a pinned H H run keeps the controls still in the editor and presentation",
   await expect(peak).toBeVisible();
   await page.evaluate(()=>document.fonts.ready);
 
-  for(const presenting of [false,true]) {
+  for(const width of [1846,390,1876]) {
+    const presenting=width===1876;
+    await page.setViewportSize({width,height:width===390 ? 844 : 894});
     if(presenting) {
-      await page.setViewportSize({width:1876,height:894});
       await button("Presentation mode").click();
       await expect(button("Exit presentation")).toBeVisible();
     }
@@ -161,12 +162,15 @@ test("a pinned H H run keeps the controls still in the editor and presentation",
         return {playing,moved:Object.fromEntries(moved)};
       };
     });
-    await (presenting ? replay : run).click();
+    // The phone's run button can be below the fold. Use the keyboard
+    // shortcut to isolate page layout from intentional scrolling.
+    if(width===390) await page.keyboard.press("r");
+    else await (presenting ? replay : run).click();
     await expect(replay).toBeEnabled({timeout:10000});
     await expect(peak).toBeVisible();
     // Include the final frame after the peak action replaces its empty slot.
     await page.evaluate(()=>new Promise(requestAnimationFrame));
-    expect(await positions.evaluate(stop=>stop())).toEqual({playing:true,moved:{}});
+    expect(await positions.evaluate(stop=>stop()),`at ${width}px`).toEqual({playing:true,moved:{}});
     await positions.dispose();
   }
 });
