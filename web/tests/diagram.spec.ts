@@ -48,3 +48,39 @@ test("switching boards keeps the diagram, gate draft and math readable", async (
   await expect(labels).toHaveCount(4);
   await expect(button("RUN")).toBeEnabled();
 });
+
+test("a three-pulse run and replay keep the Bloch diagram at the draft size", async ({page})=>{
+  await page.setViewportSize({width:1852,height:880});
+  await page.goto("/");
+  await page.getByRole("button",{name:/Open Robust gate/}).click();
+  await page.getByRole("button",{name:/Start Robust gate design Level 1/}).click();
+  // Same sequence as the reported recording, including the negative last axis.
+  for (const key of ["1","2","3"]) await page.keyboard.press(key);
+  await expect(page.locator(".wireGate")).toHaveCount(3);
+  const canvas=page.locator(".stage canvas");
+  await expect(canvas).toBeVisible();
+  await page.evaluate(()=>document.fonts.ready);
+  const sizes=await canvas.evaluateHandle(node=>{
+    const frames=new Set<string>();
+    const record=()=>{
+      const rect=node.getBoundingClientRect();
+      frames.add([rect.width,rect.height,rect.y].join(" / "));
+    };
+    const observer=new ResizeObserver(record);
+    observer.observe(node);
+    record();
+    return {frames,observer};
+  });
+  const replay=page.getByRole("button",{name:"Replay",exact:true});
+  await page.getByRole("button",{name:"RUN",exact:true}).click();
+  await expect(replay).toBeEnabled({timeout:12000});
+  await replay.click();
+  await expect(replay).toBeEnabled({timeout:12000});
+  await page.getByRole("slider",{name:"Scrub last run"}).fill("1.25");
+  await expect(page.locator(".details")).toContainText("During gate 2");
+  const seen=await sizes.evaluate(({frames,observer})=>{
+    observer.disconnect();
+    return [...frames];
+  });
+  expect(seen).toHaveLength(1);
+});

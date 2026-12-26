@@ -31,6 +31,8 @@
   font-size: 14px;
 }
 .playArea {
+  --deck-top: clamp(14px, 2.15svh, 36px);
+  --deck-bottom: clamp(16px, 2.45svh, 40px);
   --side: clamp(235px, 21vw, 345px);
   position: relative;
   display: grid;
@@ -132,7 +134,7 @@
   min-height: 440px;
   padding: 0 0 13px;
 }
-.stage { flex: 1; min-height: 0; overflow: clip; }
+.stage { min-height: 0; overflow: clip; }
 .loadingGlobe { display: grid; place-content: center; height: 100%; color: var(--cyan); }
 .sceneMount, .sceneMount canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sceneMount canvas { cursor: grab; touch-action: none; }
@@ -152,7 +154,28 @@
 .game .legend span:nth-child(2), .probePicker button:nth-child(2), .probe:nth-last-child(2 of .probe) { --dot: var(--probe-2); }
 .game .legend span:nth-child(3), .probePicker button:nth-child(3), .probe:nth-last-child(1 of .probe) { --dot: var(--probe-3); }
 .game .goalDot { --dot: var(--target); }
-.sceneStage:has(.probePicker, .scoredReview) { container: playback / inline-size; }
+.sceneStage { container: playback / inline-size; }
+
+/* Keep projection independent of the changing length of the gate description,
+   the appearance of the scrubber and the height of the live readouts. Extra
+   lines can grow the page below the figure, never resize the figure. */
+.playArea .stage {
+  --playback-space: 126px;
+  --figure-height: calc(100svh - var(--bar) - var(--deck-top) - var(--deck-bottom) - 130px);
+  flex: none;
+  height: max(290px, var(--figure-height) - var(--playback-space));
+}
+@container playback (max-width: 585px) {
+  .playArea .stage { --playback-space: 160px; }
+}
+@media (min-width: 961px) {
+  .stageFooter { margin-top: auto; }
+  .game:not(.presenting) .stage { max-height: 106cqi; }
+}
+.presenting .stage {
+  --figure-height: 100dvh;
+  height: max(100px, var(--figure-height) - var(--playback-space) - 36px);
+}
 .probePicker { display: flex; gap: 4px; font-size: 13px; }
 .probePicker button {
   min-height: 37px;
@@ -549,7 +572,7 @@
   align-items: start;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.34fr) clamp(120px, 11vw, 187px);
   gap: clamp(20px, 2.7vw, 56px);
-  padding: clamp(14px, 2.15svh, 36px) var(--pad) clamp(16px, 2.45svh, 40px);
+  padding: var(--deck-top) var(--pad) var(--deck-bottom);
   margin-inline: calc(-1 * var(--pad));
   background: color-mix(in srgb, var(--bg), black 15%);
   border-top: 1px solid #cfeeff38;
@@ -729,7 +752,7 @@
   .statusPanel h1 { font-size: 34px; margin: 8px 0; }
   .statusPanel .coach { margin-top: 10px; font-size: 13px; }
   .missionState:has(.solved, .running, .failed) { margin-top: 10px; }
-  .game .circuitPanel { padding-block: 10px; }
+  .playArea { --deck-top: 10px; --deck-bottom: 10px; }
   .game .sandboxTools .panelSection { padding-top: 10px; margin-top: 10px; }
   .angleInputGrid { margin-top: 6px; }
   .sandboxTools { padding-bottom: 10px; }
@@ -842,7 +865,7 @@
   .game .scoredReview .reviewValue { margin-right: 6px; gap: 0; }
 }
 @media (max-width: 620px) and (max-height: 420px) and (orientation: landscape) {
-  .game:not(.presenting) .sceneStage:has(.scoredReview) .stage { height: 50svh; }
+  .game:not(.presenting) .stage { height: 50svh; }
 }
 @media (max-width: 380px) {
   .game .gateGrid:not(.many) .gateDiagram { width: 25px; height: 25px; }
