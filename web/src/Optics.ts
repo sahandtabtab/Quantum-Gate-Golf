@@ -238,7 +238,17 @@ export function beam(color: number, texture: T.Texture) {
   const spark = new T.Mesh(new T.SphereGeometry(.022,16,10),new T.MeshBasicMaterial({color:white}));
   const aura = glow(texture, color, .44);
   root.add(stem,tip,spark,aura);
-  return { root, point(v: Vec3) {
+  function dim(muted: boolean) {
+    if (mat.transparent === muted) return;
+    for (const material of [mat, spark.material]) {
+      material.transparent = muted;
+      material.depthWrite = !muted;
+      material.opacity = muted ? .25 : 1;
+      material.needsUpdate = true;
+    }
+    aura.visible = !muted;
+  }
+  return { root, dim, point(v: Vec3) {
     const p = world(v);
     const len = p.length();
     const size = Math.min(1,len/.32);

@@ -150,9 +150,45 @@
   background: var(--dot, var(--cyan));
   box-shadow: 0 0 9px color-mix(in srgb, var(--dot, var(--cyan)) 65%, transparent);
 }
-.game .legend span:nth-child(2), .probe:nth-last-child(2 of .probe) { --dot: var(--probe-2); }
-.game .legend span:nth-child(3), .probe:nth-last-child(1 of .probe) { --dot: var(--probe-3); }
+.game .legend span:nth-child(2), .probePicker button:nth-child(2), .probe:nth-last-child(2 of .probe) { --dot: var(--probe-2); }
+.game .legend span:nth-child(3), .probePicker button:nth-child(3), .probe:nth-last-child(1 of .probe) { --dot: var(--probe-3); }
 .game .goalDot { --dot: var(--target); }
+.sceneStage:has(.probePicker) { container: probes / inline-size; }
+.probePicker { display: flex; gap: 4px; font-size: 13px; }
+.probePicker button {
+  min-height: 37px;
+  min-width: 52px;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+.probePicker button[aria-pressed=true] {
+  color: var(--dot, var(--cyan));
+  border-color: currentColor;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+@media (hover: hover) {
+  .probePicker button:hover { border-color: var(--dot, var(--cyan)); }
+}
+.probeGuide { display: flex; gap: 12px; align-items: center; color: var(--muted); font-size: 12px; }
+.probeGuide b { color: var(--ink); font-weight: 500; }
+.probeGuide span:first-child::before {
+  content: "";
+  display: inline-block;
+  margin-right: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 2px solid var(--target);
+}
+@container probes (max-width: 585px) {
+  .stageFooter { flex-wrap: wrap; }
+  .probeGuide { order: -1; flex-basis: 100%; justify-content: center; min-height: 20px; }
+}
+@container probes (max-width: 340px) {
+  .probePicker { gap: 2px; font-size: 12px; }
+  .probePicker button { min-width: 44px; gap: 4px; }
+}
 .game .viewTools { gap: 4px; }
 .game .viewTools .tool, .rush .centerView { border-color: transparent; background: transparent; min-height: 37px; min-width: 37px; }
 .game .viewTools .tool:hover, .rush .centerView:hover { border-color: var(--line); color: var(--cyan); }
@@ -256,7 +292,17 @@
 .amplitudes svg { color: var(--cyan); width: 46px; height: 46px; }
 .amplitudes > div + div svg { color: var(--probe-3); }
 .details dd { margin: 0; font-size: clamp(13px, .98vw, 16px); overflow-wrap: anywhere; }
-.details .probe dd b { display: inline-block; min-width: 56px; text-align: right; }
+.probeTable { width: calc(100% + 12px); margin: 10px -6px 0; border-collapse: collapse; text-align: left; }
+.probeTable th { color: var(--muted); font-weight: 400; }
+.probeTable thead { border-bottom: 1px solid var(--line); font-size: 12px; }
+.probeTable th, .probeTable td { padding: 8px 6px; }
+.probeTable tbody th { color: var(--ink); }
+.probeTable .dot { margin-right: 7px; }
+.probeTable tr > :nth-child(2) { text-align: center; }
+.probeTable tr > :first-child { width: 58px; }
+.probeTable tr > :last-child { width: 64px; text-align: right; }
+.probeTable [aria-current=true] { background: color-mix(in srgb, var(--dot, var(--cyan)) 10%, transparent); }
+.probeTable [aria-current=true] th { color: var(--dot, var(--cyan)); }
 .probability { border-top: 1px solid var(--line); margin-top: 12px; padding: 17px 0; }
 .game .meter { display: block; height: 3px; margin-top: 10px; background: var(--probe-3); }
 .game .meter i { display: block; height: 100%; background: var(--cyan); }

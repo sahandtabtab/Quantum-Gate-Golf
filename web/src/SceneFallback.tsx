@@ -183,7 +183,7 @@ const Surface = memo(function Surface({ lens, labelsVisible, color, small }: Sur
 function Marker({ lens, vector, color = RED }: { lens: Camera; vector: Vec3; color?: string }) {
   const { x, y } = lens.project(vector);
   return (
-    <g stroke={color} fill="none">
+    <g className="fallbackMarker" stroke={color} fill="none">
       <line x2={x} y2={y} strokeDasharray="3 2" strokeWidth=".8" />
       <circle cx={x} cy={y} r="9" strokeWidth=".7" />
       <circle cx={x} cy={y} r="5.5" strokeWidth="1.5" />
@@ -240,16 +240,18 @@ function Game({ p, lens, clock }: { p: GameProps; lens: Camera; clock: Playback 
   }, [clock, p.replayNonce, p.reviewStep]);
 
   const t = p.reviewStep ?? turns;
+  const visible = (i: number) => p.focusedProbe === undefined || p.focusedProbe === i;
   return <>
     <Surface lens={lens} color={CYAN} labelsVisible={!p.presentation} />
     {p.ghostVectors?.map((states, i) => {
+      if (!visible(i)) return null;
       const gates = p.ghostSequence ?? [];
       return <Trail key={i} lens={lens} color={COLORS[i]} vectors={gatePath(states, gates, p.gateErrorEpsilon, gates.length)} ghost />;
     })}
     {(p.probeKeyVectors ?? [p.keyVectors]).map((states, i) => {
       const path = gatePath(states, p.gateSequence, p.gateErrorEpsilon, t);
-      return <g key={i}>
-        <Trail lens={lens} vectors={path} color={COLORS[i]} />
+      return <g key={i} opacity={visible(i) ? 1 : .25}>
+        {visible(i) && <Trail lens={lens} vectors={path} color={COLORS[i]} />}
         <Arrow lens={lens} v={path[path.length - 1]} color={COLORS[i]} />
       </g>;
     })}

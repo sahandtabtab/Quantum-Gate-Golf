@@ -1,5 +1,5 @@
 import {
-  SANDBOX_PUZZLE, blochVector, customRotationGateName, puzzleCases, sequenceMatrix, sequenceStates,
+  SANDBOX_PUZZLE, blochVector, customRotationGateName, directionLabel, puzzleCases, sequenceMatrix, sequenceStates,
   stateFromBloch, unitaryAxisAngle, type Puzzle, type QubitState, type Vec3,
 } from "./quantum";
 
@@ -37,13 +37,6 @@ function ket([x,y,z]:Vec3) {
   return stateFromBloch(Math.atan2(Math.hypot(x,y),z),Math.atan2(y,x));
 }
 
-function direction(state:QubitState) {
-  const [x,y,z]=blochVector(state);
-  const points=["+x","−x","+y","−y","0","1"];
-  const i=[x,-x,y,-y,z,-z].findIndex(v=>v>.999999);
-  return i>=0 ? "|"+points[i]+"⟩" : "("+[x,y,z].map(v=>Number(v.toFixed(2))).join(", ")+")";
-}
-
 export function readChallenge(hash:string):Puzzle|null {
   if(!hash.startsWith(CHALLENGE_PREFIX)||hash.length>190) return null;
   const [raw,mode,...numbers]=hash.slice(CHALLENGE_PREFIX.length).split(",");
@@ -62,7 +55,7 @@ export function readChallenge(hash:string):Puzzle|null {
     const startState=ket(first), targetState=ket(target);
     return {
       ...base, title:"Match the state", targetState,
-      cases:[{label:"State", startLabel:"|ψ₀⟩", startState, targetLabel:direction(targetState), targetState}],
+      cases:[{label:"State", startLabel:"|ψ₀⟩", startState, targetLabel:directionLabel(targetState), targetState}],
     };
   }
   if(mode!=="u" || fields.length!==4 || fields[3]<0 || fields[3]>180) return null;
@@ -70,8 +63,8 @@ export function readChallenge(hash:string):Puzzle|null {
   const cases=[[0,0],[Math.PI/2,0],[Math.PI/2,Math.PI/2]].map(([theta,phi])=>{
     const startState=stateFromBloch(theta,phi);
     const targetState=output(targetOperation,startState);
-    const startLabel=direction(startState);
-    return {label:startLabel+" probe", startLabel, startState, targetLabel:direction(targetState), targetState};
+    const startLabel=directionLabel(startState);
+    return {label:startLabel+" probe", startLabel, startState, targetLabel:directionLabel(targetState), targetState};
   });
   return {...base, title:"Match the rotation", kind:"gate-design", targetOperation, cases, targetState:cases[0].targetState};
 }

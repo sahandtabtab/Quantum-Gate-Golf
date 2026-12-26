@@ -39,7 +39,7 @@ import { Circuit, CircuitLibrary } from "./Circuit";
 import { resetPairs } from "./PairLab";
 import { resetDetective } from "./Detective";
 import { resetLab } from "./Lab";
-import { Analysis, Review, lessonFor, reviewResult } from "./Analysis";
+import { Analysis, ProbePicker, Review, lessonFor, reviewResult } from "./Analysis";
 import { describeTurn, gateFamily, gateSymbolText, plainMathText, renderGateSymbol, renderMathLabel } from "./notation";
 
 const GATE_ORDER = ["X", "Y", "Z", "H", "S", "T", "SDG", "TDG"];
@@ -125,6 +125,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
   const [reviewStep, setReviewStep] = useState<number | null>(null);
   const [progressStep, setProgressStep] = useState(0);
   const [comparison, compare] = useState<string[]>();
+  const [focusedProbe, setFocusedProbe] = useState<number>();
   const [presenting, present] = useState(false);
   const [resetView, setResetView] = useState(0);
   const [isRunning, setIsRunning] = useState(false);
@@ -346,6 +347,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
     if (keepHistory) wire.edit(() => []);
     else wire.clear();
     compare(undefined);
+    setFocusedProbe(undefined);
     present(false);
     setDisplaySequence([]);
     setReviewStep(null);
@@ -631,7 +633,8 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
     }
   };
 
-  const readoutValue = (value: string) => (resultRevealed || isRunning || reviewStep !== null ? value : "—");
+  const showReadout = resultRevealed || isRunning || reviewStep !== null;
+  const readoutValue = (value: string) => showReadout ? value : "—";
 
   const setSandboxPreset = (thetaDegrees: string, phiDegrees: string) => {
     if (isRunning) {
@@ -736,6 +739,8 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
   const inspect = reviewStep !== null && reviewStep < displaySequence.length;
   const viewing = step < displaySequence.length ? reviewResult(puzzle, displaySequence, step, activeOverrotationEpsilon) : result;
   const isDesign = puzzleKind === "gate-design";
+  const target = isDesign ? (focusedProbe === undefined ? null : result.cases[focusedProbe].targetBloch)
+    : isSandbox ? null : result.targetBloch;
   const wonDaily = isDaily && daily?.day === today;
   const levelName = shared ? "Player challenge" : isDaily ? dayLabel(today) : isSandbox ? "Free play" : `Level ${twoDigits(puzzleIndex + 1)} / ${twoDigits(activeModePuzzles.length)}`;
   const theme = isSandbox ? "sandbox" : isDaily ? "daily" : activePuzzleMode;
@@ -919,8 +924,9 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
               keyVectors={keyVectors}
               gateSequence={displaySequence}
               gateErrorEpsilon={activeOverrotationEpsilon}
-              targetVector={isSandbox || puzzleKind === "gate-design" ? null : result.targetBloch}
+              targetVector={target}
               probeKeyVectors={probeKeyVectors}
+              focusedProbe={focusedProbe}
               ghostSequence={comparison}
               ghostVectors={ghostVectors}
               presentation={presenting}
@@ -945,13 +951,17 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
             {solved && celebrationNonce > 0 && <div className="celebrationBurst" key={celebrationNonce} aria-hidden="true" />}
           </div>
           <div className="stageFooter">
-            <div className="legend">
-              {showProbeVectors ? activePuzzleCases.map((probe) => (
-                <span key={probe.label}><i className="dot" />{probe.startLabel}</span>
-              )) : (
-                <><span><i className="dot" />Qubit</span>{!isSandbox && <span><i className="dot goalDot" />Target</span>}</>
-              )}
-            </div>
+            {isDesign ? (
+              <ProbePicker cases={viewing.cases} focused={focusedProbe} select={setFocusedProbe} show={showReadout} />
+            ) : (
+              <div className="legend">
+                {showProbeVectors ? activePuzzleCases.map((probe) => (
+                  <span key={probe.label}><i className="dot" />{probe.startLabel}</span>
+                )) : (
+                  <><span><i className="dot" />Qubit</span>{!isSandbox && <span><i className="dot goalDot" />Target</span>}</>
+                )}
+              </div>
+            )}
             <div className="row viewTools">
               {!presenting && !showReview && !comparison && <span className="orbitHint">Drag to orbit</span>}
               {(showReview || comparison) && <button className="textButton pin" aria-pressed={!!comparison}
@@ -994,10 +1004,11 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
             puzzle={puzzle}
             result={viewing}
             probes={showProbeVectors}
+            focusedProbe={focusedProbe}
             moving={isRunning && !paused}
             unitary={unitarySpec}
             step={step}
-            show={isRunning || resultRevealed || reviewStep !== null}
+            show={showReadout}
             expansion={isRobust && (robustFidelityExpansion ? formatFidelityExpansion(robustFidelityExpansion) : "Add gates to estimate.")}
           />
           {isRobust && resultRevealed && <Sensitivity puzzle={puzzle} gates={displaySequence} epsilon={activeOverrotationEpsilon} />}

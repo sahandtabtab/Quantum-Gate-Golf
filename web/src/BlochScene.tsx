@@ -24,6 +24,7 @@ export type MenuProps = { preview: number };
 export type GameProps = PickOptions & {
   keyVectors: Vec3[];
   probeKeyVectors?: Vec3[][];
+  focusedProbe?: number;
   gateSequence: string[];
   gateErrorEpsilon: number;
   targetVector: Vec3 | null;
@@ -52,11 +53,11 @@ function rotations(sequence:string[], error:number) {
 }
 
 function player(scene:T.Scene, texture:T.Texture, clock:Playback) {
-  const trails=new T.Group(), ghost=new T.Group();
+  const labTrails=new T.Group();
   const axis=dial(false,true);
   const pointer=glow(texture,0xffb852,.45);
   axis.add(pointer);
-  const probes=COLORS.map(c=>beam(c,texture));
+  const probes=COLORS.map(c=>({ ...beam(c,texture), trail:new T.Group(), ghost:new T.Group() }));
   const mark=target(texture);
   const guide=line([new T.Vector3(),UP],0xff6879,.84,true);
   const grid=labels();
@@ -65,7 +66,7 @@ function player(scene:T.Scene, texture:T.Texture, clock:Playback) {
   const spark=glow(texture,0xafffff,.33);
   const core=glow(texture,CYAN,1.35,.23);
   scene.add(core);
-  scene.add(trails,ghost,base,grid,mark,axis,guide,spark,flash,...probes.map(p=>p.root));
+  scene.add(labTrails,base,grid,mark,axis,guide,spark,flash,...probes.flatMap(p=>[p.root,p.trail,p.ghost]));
   let previous: GameProps | undefined;
   let pulses: GateRotation[]=[];
   let tracks: ReturnType<typeof track>[]=[];
@@ -92,21 +93,25 @@ function player(scene:T.Scene, texture:T.Texture, clock:Playback) {
     axis.visible=!!v;
     if(v) axis.quaternion.setFromUnitVectors(UP,world(v).normalize());
   }
+  // The showcase switches between experiments and circuits in one scene.
+  function clearTrails() {
+    release(labTrails);
+    probes.forEach(probe=>release(probe.trail));
+  }
   function load(p:GameProps) {
-    release(trails);
+    clearTrails();
     pulses=rotations(p.gateSequence,p.gateErrorEpsilon);
-    tracks=(p.probeKeyVectors??[p.keyVectors]).map((states,i)=>track(trails,states,pulses,i));
-    aim(p.targetVector);
+    tracks=(p.probeKeyVectors??[p.keyVectors]).map((states,i)=>track(probes[i].trail,states,pulses,i));
     solvedAt=0;
   }
 
   function update(p:GameProps|LabProps,time:number,camera:T.Camera,dirty:boolean) {
     if("run" in p) {
       if(p.run!==current) {
-        release(trails);
+        clearTrails();
         previous=undefined;
         current=p.run;
-        lab=experimentTrace(trails,p.run,texture,p.mode==="interference");
+        lab=experimentTrace(labTrails,p.run,texture,p.mode==="interference");
         grid.visible=!p.cinematic;
         aim(p.mode==="interference"||p.cinematic?null:p.target);
         probes[1].root.visible=probes[2].root.visible=flash.visible=false;
@@ -127,10 +132,24 @@ function player(scene:T.Scene, texture:T.Texture, clock:Playback) {
         load(p);
         dirty=true;
       }
+      if(p.targetVector!==previous?.targetVector) {
+        aim(p.targetVector);
+        dirty=true;
+      }
+      // Switch attention without rebuilding paths or touching the run clock.
+      // Hidden trails keep advancing so they reappear at the same angle.
+      if(p.focusedProbe!==previous?.focusedProbe) {
+        probes.forEach((probe,i)=>{
+          const dim=p.focusedProbe!==undefined && p.focusedProbe!==i;
+          probe.dim(dim);
+          probe.trail.visible=probe.ghost.visible=!dim;
+        });
+        dirty=true;
+      }
       if(p.ghostVectors!==previous?.ghostVectors) {
-        release(ghost);
+        probes.forEach(probe=>release(probe.ghost));
         const reference=rotations(p.ghostSequence??[],p.gateErrorEpsilon);
-        p.ghostVectors?.forEach((states,i)=>track(ghost,states,reference,i,true));
+        p.ghostVectors?.forEach((states,i)=>track(probes[i].ghost,states,reference,i,true));
         dirty=true;
       }
       if(p.solved!==previous?.solved) {

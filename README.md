@@ -22,6 +22,10 @@ A quantum puzzle game about reaching a target in as few gates as possible. It ru
 
 Clear all 31 levels to earn the **Certified Quantum Engineer!** certificate. First clears earn XP. **Gate hint** spends 220 XP to append one gate from a shortest solution that keeps your draft intact. If the draft already meets the goal or you need to edit a gate to finish within the limit, you keep your XP.
 
+In **Unitary design**, select a probe below the sphere to follow its path. The coral rings mark its target. **Match** shows that probe’s squared overlap with its target as you run or scrub. Select the same probe again to restore all three paths. This also works in Robust X and shared rotation challenges.
+
+Try Z in **Design X gate**. Both gates take |+y⟩ to |−y⟩, so that probe matches perfectly. Now select |0⟩. Z leaves it at the north pole and X takes it to the south pole. Gate fidelity compares the whole rotation and gives this shot 0%.
+
 **Settings** lets you switch between Minimal and Full visuals, set playback speed, mute sound, or reset progress. Records, settings and saved drafts stay in local browser storage. The main play buttons remember your course and lab separately. Progress reset preserves saved circuits.
 
 ## Quantum lab

@@ -619,18 +619,24 @@ export function formatUnitarySpecForSequence(sequence: string[]): string {
   return `axis n = (${formatSigned(axis[0])}, ${formatSigned(axis[1])}, ${formatSigned(axis[2])}), angle \u03b8 = ${angleDegrees.toFixed(1)} deg`;
 }
 
+// Label the physical direction, independent of global phase and of the
+// particular circuit used to define the target.
+export function directionLabel(state: QubitState): string {
+  const [x, y, z] = blochVector(state);
+  const poles = ["|+x⟩", "|−x⟩", "|+y⟩", "|−y⟩", "|0⟩", "|1⟩"];
+  const pole = [x, -x, y, -y, z, -z].findIndex(v => v > 1 - EPSILON);
+  if (pole >= 0) return poles[pole];
+  return "(" + [x, y, z].map(v => Number(v.toFixed(2))).join(", ") + ")";
+}
+
 function operationCases(
   operation: string[],
   probes: Array<[label: string, startLabel: string, startState: QubitState]>,
 ): PuzzleCase[] {
-  const operationLabel = operation.map((gateName) => gateSymbolForName(gateName)).join(" ");
-  return probes.map(([label, startLabel, startState]) => ({
-    label,
-    startLabel,
-    targetLabel: `${operationLabel} ${startLabel}`,
-    startState,
-    targetState: targetFromStateSequence(startState, operation),
-  }));
+  return probes.map(([label, startLabel, startState]) => {
+    const targetState = targetFromStateSequence(startState, operation);
+    return { label, startLabel, startState, targetState, targetLabel: directionLabel(targetState) };
+  });
 }
 
 export function fidelity(state: QubitState, target: QubitState): number {
