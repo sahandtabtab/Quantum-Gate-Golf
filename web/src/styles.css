@@ -630,8 +630,6 @@
   font-size: 19px;
   font-weight: 600;
 }
-.wireGate[draggable=true] { cursor: grab; }
-.wireGate[draggable=true]:active { cursor: grabbing; }
 .wireGate.pulse, .wireGate.custom { flex-basis: 76px; font-size: 14px; }
 .wireGate.pulse { container-type: inline-size; }
 .wireGate.pulse > span { width: 100%; }

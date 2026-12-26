@@ -1,0 +1,36 @@
+/* The tile stays on its wire. Only its visual position tracks the pointer. */
+button[data-movable] {
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+button[data-movable]:active:not(:disabled) { transform: none; cursor: grabbing; }
+.labWire { position: relative; }
+[data-reordering] { z-index: 3; cursor: grabbing; }
+[data-reordering]::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  left: var(--slot-left);
+  top: var(--slot-top);
+  width: var(--slot-width);
+  height: var(--slot-height);
+  box-sizing: border-box;
+  border: 1px dashed color-mix(in srgb, var(--cyan) 68%, transparent);
+  background: color-mix(in srgb, var(--cyan) 6%, transparent);
+  border-radius: 6px;
+}
+[data-reordering] > button { cursor: grabbing; }
+[data-reordering] > button[data-carried]:enabled {
+  translate: var(--carry, 0px 0px);
+  z-index: 2;
+  color: var(--key, var(--cyan));
+  background: color-mix(in srgb, var(--key, var(--cyan)) 11%, var(--panel));
+  border-color: var(--key, var(--cyan));
+  box-shadow: 0 9px 20px light-dark(#12273a24, #0007);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-reordering] > button[data-carried]:enabled { transform: scale(1.065); }
+}

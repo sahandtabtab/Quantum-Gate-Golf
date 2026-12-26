@@ -1043,7 +1043,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
           )}
         </aside>
         <Circuit
-          draft={sequence} played={displaySequence} limit={puzzle.gateLimit} start={circuitStartLabel}
+          extended={options.extended} draft={sequence} played={displaySequence} limit={puzzle.gateLimit} start={circuitStartLabel}
           end={circuitEndLabel} running={isRunning} click={playClick}
           active={isRunning ? activeGate : null}
           selection={wire.selection} select={wire.select} canUndo={wire.canUndo}

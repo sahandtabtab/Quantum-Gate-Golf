@@ -38,7 +38,7 @@ test("reorder, remove and reset have reversible wire history on a narrow phone",
   await button(page, "Start sandbox").click();
   await button(page, /^H /).click();
   await button(page, /^X /).click();
-  await button(page, "Move X left").click();
+  await button(page, "Gate 2: X").dragTo(button(page, "Gate 1: H"));
   await button(page, "Remove X").click();
   await button(page, "Remove H").click();
   await page.keyboard.press("Control+z");

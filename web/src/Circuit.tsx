@@ -1,3 +1,4 @@
+import { reordered, useGateDrag } from "./useGateDrag";
 import { Tex, prose } from "./Tex";
 import { useRef, useState } from "react";
 import { ExportPython } from "./ExportPython";
@@ -13,6 +14,7 @@ type CircuitProps = {
   start: string;
   end: string;
   running: boolean;
+  extended: boolean;
   active: number | null;
   edit: (updater: (current: string[]) => string[]) => void;
   selection: number | null;
@@ -29,26 +31,21 @@ type CircuitProps = {
 
 const windowSize = 8;
 
-export function Circuit({ draft, played, limit, start, end, running, active, selection, select, edit, canUndo, undo, redo, reset, run, replay, click, palette }: CircuitProps) {
-  const [dragged, drag] = useState<number | null>(null);
+export function Circuit({ draft, played, limit, start, end, running, extended, active, selection, select, edit, canUndo, undo, redo, reset, run, replay, click, palette }: CircuitProps) {
   const gates = running ? played : draft;
   const last = gates.length - 1;
   const focus = Math.min(last, active ?? selection ?? last);
-  const selected = gates[focus];
-  const offset = Math.floor(Math.max(0, focus) / windowSize) * windowSize;
-  const slice = gates.slice(offset, offset + windowSize);
+  const { offset, indices, preview, row, gate: bindGate } = useGateDrag(gates, running, move, {
+    offset: Math.floor(Math.max(0, focus) / windowSize) * windowSize, size: windowSize,
+  });
+  const selected = gates[preview?.from ?? focus];
   const name = selected ? plainMathText(gateSymbolText(selected)) : "";
   const more = offset + windowSize < gates.length;
 
   function move(from: number, to: number) {
     if (from < 0 || to < 0 || from > last || to > last || from === to) return;
     click();
-    edit((current) => {
-      const next = [...current];
-      const [gate] = next.splice(from, 1);
-      next.splice(to, 0, gate);
-      return next;
-    });
+    edit(current => reordered(current, from, to));
     select(to);
   }
 
@@ -63,38 +60,26 @@ export function Circuit({ draft, played, limit, start, end, running, active, sel
           <button className="textButton" onClick={reset} disabled={(!draft.length && !played.length) || running}><Icon name="reset" size={16} /> Reset</button>
         </div>
       </div>
-      <div className={`circuitBoard ${slice.length >= 6 ? "dense" : ""}`}>
+      <div className={`circuitBoard ${indices.length >= 6 ? "dense" : ""}`}>
         {offset ? (
           <button className="pageWire" disabled={running} aria-label="Previous gates" onClick={() => select(offset - 1)}><Icon name="left" size={16} /></button>
         ) : <span className="ket">{prose(start)}</span>}
-        <div className="circuitWire" aria-label="Current gate sequence">
+        <div {...row} className="circuitWire" aria-label="Current gate sequence">
           {!gates.length && <span className="wireEmpty">Choose a gate</span>}
-          {slice.map((gate, i) => {
-            const index = i + offset;
+          {indices.map(index => {
+            const gate = gates[index];
             return (
               <button
                 key={index + gate}
-                title={gateDescriptionForName(gate)}
+                title={preview ? undefined : gateDescriptionForName(gate) + (!running && gates.length > 1 ? " · Drag to reorder (Alt + ← or →)" : "")}
                 className={"wireGate " + gateFamily(gate) + (isPulseGate(gate) ? " pulse" : "")}
                 aria-label={`Gate ${index + 1}: ${plainMathText(gateSymbolText(gate))}`}
-                aria-pressed={index === focus}
+                aria-pressed={index === (preview?.from ?? focus)}
                 disabled={running}
-                draggable={!running && gates.length > 1}
+                {...bindGate(index)}
                 onClick={() => { click(); select(index); }}
-                onDragStart={(event) => {
-                  drag(index);
-                  event.dataTransfer.setData("text/plain", String(index));
-                  event.dataTransfer.effectAllowed = "move";
-                }}
-                onDragOver={(event) => event.preventDefault()}
-                onDragEnd={() => drag(null)}
-                onDrop={(event) => {
-                  event.preventDefault();
-                  if (dragged !== null) move(dragged, index);
-                  drag(null);
-                }}
               >
-                <span>{isCustomRotationGate(gate) && slice.length > 3 ? <Tex>R_n</Tex> : renderGateSymbol(gate, true)}</span>
+                <span>{isCustomRotationGate(gate) && indices.length > 3 ? <Tex>R_n</Tex> : renderGateSymbol(gate, true)}</span>
               </button>
             );
           })}
@@ -105,10 +90,12 @@ export function Circuit({ draft, played, limit, start, end, running, active, sel
       </div>
       {selected && !running ? (
         <div className="row spread editBar">
-          <span>{focus + 1}. {prose(describeTurn(selected))}</span>
+          <span>{(preview?.to ?? focus) + 1}. {prose(describeTurn(selected))}</span>
           <div className="row">
-            <button aria-label={`Move ${name} left`} disabled={!focus} onClick={() => move(focus, focus - 1)}><Icon name="left" size={16} /></button>
-            <button aria-label={`Move ${name} right`} disabled={focus === last} onClick={() => move(focus, focus + 1)}><Icon name="right" size={16} /></button>
+            {extended && <>
+              <button aria-label={`Move ${name} left`} disabled={!focus} onClick={() => move(focus, focus - 1)}><Icon name="left" size={16} /></button>
+              <button aria-label={`Move ${name} right`} disabled={focus === last} onClick={() => move(focus, focus + 1)}><Icon name="right" size={16} /></button>
+            </>}
             <button aria-label={`Remove ${name}`} onClick={() => { click(); edit((current) => current.filter((_, i) => i !== focus)); }}><Icon name="close" size={16} /></button>
           </div>
         </div>

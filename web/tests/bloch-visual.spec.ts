@@ -303,6 +303,7 @@ test("the full sandbox wire can be navigated and edited on a small phone", async
   await expect(page.getByText("Gate limit reached")).toBeVisible();
   await page.getByRole("button", { name: "Previous gates" }).click();
   await wire.getByRole("button", { name: /^Gate 17:/ }).click();
+  await page.getByRole("button", { name: "Extended HUD" }).click();
   await page.getByRole("button", { name: "Move X left" }).click();
   await expect(wire.getByRole("button", { name: "Gate 16: X" })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Remove X" }).click();
