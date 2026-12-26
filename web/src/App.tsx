@@ -1,3 +1,4 @@
+import { getAudioContext, useSignal } from "./signal";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import Scene from "./Scene";
@@ -120,7 +121,7 @@ export default function App() {
   const revealedRunKeyRef = useRef("");
   const activeRunRef = useRef<ActiveRun | null>(null);
   const runTokenRef = useRef(0);
-  const audioContextRef = useRef<AudioContext | null>(null);
+
 
   const isSandbox = view === "sandbox";
   const sandboxInitialState = useMemo(
@@ -260,28 +261,6 @@ export default function App() {
     setReplayNonce((current) => current + 1);
   }, [isSandbox, sandboxInitialState, sandboxProbeMode]);
 
-  const getAudioContext = () => {
-    if (typeof window === "undefined") {
-      return null;
-    }
-
-    const AudioContextClass =
-      window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AudioContextClass) {
-      return null;
-    }
-
-    if (!audioContextRef.current) {
-      audioContextRef.current = new AudioContextClass();
-    }
-
-    if (audioContextRef.current.state === "suspended") {
-      void audioContextRef.current.resume();
-    }
-
-    return audioContextRef.current;
-  };
-
   const playTone = (frequency: number, duration: number, volume: number, delay = 0, type: OscillatorType = "sine") => {
     if (!options.sound) return;
     try {
@@ -308,7 +287,15 @@ export default function App() {
     }
   };
 
-  const playClick = () => playTone(420, 0.045, 0.018);
+  // Swell during a rotation and move the sound toward the pulse axis.
+  const currentTurn = displaySequence[activeGate];
+  const pan = currentTurn ? gateRotation(currentTurn).axis[0] : 0;
+  const sweep = Math.sin(Math.PI * (progressStep % 1));
+  useSignal(options.sound && isRunning, sweep, pan * sweep);
+  const playClick = () => {
+    playTone(195, 0.076, 0.016);
+    playTone(870, 0.047, 0.004);
+  };
   const playWin = () => {
     playTone(523.25, 0.1, 0.025, 0);
     playTone(659.25, 0.12, 0.022, 0.08);
@@ -842,7 +829,7 @@ export default function App() {
               onGate={(index) => {
                 setActiveGate(index);
                 const turn = displaySequence[index];
-                playTone(330 + GATE_ORDER.concat(ROBUST_GATE_ORDER).indexOf(turn) * 22, .18, .012);
+                playTone(330 + GATE_ORDER.concat(ROBUST_GATE_ORDER).indexOf(turn) * 22, .27, .009);
               }}
               replayNonce={replayNonce}
               onAnimationNearEnd={revealRunResult}

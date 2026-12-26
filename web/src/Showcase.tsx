@@ -3,6 +3,8 @@ import { EXPERIMENTS, simulateExperiment, type Experiment } from "./dynamics";
 import { blochVector, sequenceStates, smoothstep, stateFromBloch } from "./quantum";
 import { Icon } from "./Icon";
 import { View } from "./Scene";
+import type { Preferences } from "./Tools";
+import { useSignal } from "./signal";
 import "./showcase.css";
 
 const sequence = ["H", "T", "X", "S", "H", "Z", "T", "Y"];
@@ -19,7 +21,7 @@ const exhibits = [
     story: ["One field drives 401 spins with different detunings.", "Each spoke follows one sample of the frequency spread.", "Even a perfect turn for the central spin can leave its neighbours scattered."] },
 ];
 
-type Props = {
+type Props = Preferences & {
   exit: () => void;
   experiment: (item: Experiment) => void;
   sandbox: (gates:string[]) => void;
@@ -27,7 +29,7 @@ type Props = {
 
 // The gallery has its own transport. Seeking or looping never launches a
 // scored run, reveals a solution in the editor or changes stored progress.
-export default function Showcase({exit,experiment,sandbox}:Props) {
+export default function Showcase({exit,experiment,sandbox,options,change}:Props) {
   const [chapter,select]=useState(0);
   const [time,setTime]=useState(0);
   const [playing,play]=useState(true);
@@ -87,15 +89,25 @@ export default function Showcase({exit,experiment,sandbox}:Props) {
   const caption=item?.mode==="echo" ? frame!.gateIndex
     : item?.mode==="interference" ? (t<.42 ? 0 : t<.74 ? 1 : 2)
     : t<.32 ? 0 : t<.7 ? 1 : 2;
+  const motion = Math.sin(Math.PI * (turns-i));
+  const ports = item?.mode==="interference";
+  useSignal(options.sound && playing, ports ? .75 : frame?.coherence ?? motion,
+    ports ? 2*frame!.probability-1 : Math.sin(t*2*Math.PI));
   const percentage=(p:number)=>(p*100).toFixed(1)+"%";
   return (
     <main className="showcase">
       <header>
         <button className="tool" onClick={exit} aria-label="Close showcase"><Icon name="back" /> Menu</button>
         <span>Qubit Golf &ensp; / &ensp; Showcase</span>
-        <button className="quiet" onClick={()=>item ? experiment(item) : sandbox(sequence)}>
-          {item ? "Try in lab" : "Try in sandbox"} <Icon name="arrow" size={16} />
-        </button>
+        <div className="row">
+          <button className="tool" aria-label={options.sound?"Mute sound":"Enable sound"}
+            onClick={()=>change({...options,sound:!options.sound})}>
+            <Icon name={options.sound?"sound":"muted"}/>
+          </button>
+          <button className="quiet" onClick={()=>item ? experiment(item) : sandbox(sequence)}>
+            {item ? "Try in lab" : "Try in sandbox"} <Icon name="arrow" size={16} />
+          </button>
+        </div>
       </header>
       <div className="exhibit">
         <div className="exhibitStage">

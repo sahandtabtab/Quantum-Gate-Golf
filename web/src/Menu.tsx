@@ -55,7 +55,7 @@ export default function Menu(props: MenuProps) {
   const [experiments, setExperiments] = useState(false);
   const [mode, launch] = useState<ExperimentMode | null>(null);
 
-  if (watch) return <Showcase exit={()=>show(false)} sandbox={startSandbox}
+  if (watch) return <Showcase options={options} change={change} exit={()=>show(false)} sandbox={startSandbox}
     experiment={item=>{
       show(false);
       select(null);

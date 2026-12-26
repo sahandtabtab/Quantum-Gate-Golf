@@ -6,6 +6,7 @@ import {
 import { Icon } from "./Icon";
 import { LabScene } from "./Scene";
 import { Tools, type Preferences } from "./Tools";
+import { useSignal } from "./signal";
 import "./lab.css";
 
 const LAB_KEY = "qubit-golf-lab";
@@ -100,7 +101,7 @@ export default function Lab({ initialMode, initialId, exit, options, change, ...
         </nav>
         <Tools compact lab options={options} change={change} onDialog={setDialog} />
       </header>
-      <ExperimentView key={experiment.id} experiment={experiment} speed={options.speed}
+      <ExperimentView key={experiment.id} experiment={experiment} speed={options.speed} sound={options.sound}
         click={sounds.click} inDialog={inDialog} onFinish={record} onNext={next ? () => choose(next) : exit}
         last={!next} best={records[experiment.id]?.score}
         navigation={
@@ -124,6 +125,7 @@ type ExperimentProps = {
   experiment: Experiment;
   navigation: React.ReactNode;
   speed: number;
+  sound: boolean;
   click: () => void;
   inDialog: boolean;
   onFinish: (run: ExperimentRun) => void;
@@ -134,7 +136,7 @@ type ExperimentProps = {
 type Draft = { gates: string[]; selected: number };
 type Edit = (gates: string[], selected: number, checkpoint?: boolean) => void;
 
-function ExperimentView({ experiment, navigation, speed, inDialog, click, onFinish, onNext, last, best }: ExperimentProps) {
+function ExperimentView({ experiment, navigation, sound, speed, inDialog, click, onFinish, onNext, last, best }: ExperimentProps) {
   const { mode, preset, gateLimit, allowedGates } = experiment;
   const control = mode === "control";
   const [draft, setDraft] = useState<Draft>({ gates: preset, selected: 0 });
@@ -152,6 +154,8 @@ function ExperimentView({ experiment, navigation, speed, inDialog, click, onFini
   const playhead = useRef(0);
   const run = useMemo(() => simulateExperiment(experiment, played), [experiment, played]);
   const frame = useMemo(() => run.at(progress), [run, progress]);
+  useSignal(sound && playing && !inDialog, mode === "interference" ? .75 : frame.coherence,
+    mode === "interference" ? 2*frame.probability-1 : frame.mean[0]);
   const dirty = played.length !== gates.length || gates.some((gate, i) => gate !== played[i]);
   const paused = !playing && played.length > 0 && progress < 1;
   const result = finished && !playing && !dirty;
