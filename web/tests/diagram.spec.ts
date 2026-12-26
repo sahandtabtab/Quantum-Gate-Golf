@@ -63,38 +63,41 @@ test("retired chalkboard preferences migrate to Charcoal without resetting other
     .toEqual({...options,board:"charcoal"});
 });
 
-test("a three-pulse run and replay keep the Bloch diagram at the draft size", async ({page})=>{
-  await page.setViewportSize({width:1852,height:880});
-  await page.goto("/");
-  await page.getByRole("button",{name:/Open Robust gate/}).click();
-  await page.getByRole("button",{name:/Start Robust gate design Level 1/}).click();
-  // Same sequence as the reported recording, including the negative last axis.
-  for (const key of ["1","2","3"]) await page.keyboard.press(key);
-  await expect(page.locator(".wireGate")).toHaveCount(3);
-  const canvas=page.locator(".stage canvas");
-  await expect(canvas).toBeVisible();
-  await page.evaluate(()=>document.fonts.ready);
-  const sizes=await canvas.evaluateHandle(node=>{
-    const frames=new Set<string>();
-    const record=()=>{
-      const rect=node.getBoundingClientRect();
-      frames.add([rect.width,rect.height,rect.y].join(" / "));
-    };
-    const observer=new ResizeObserver(record);
-    observer.observe(node);
-    record();
-    return {frames,observer};
+for (const viewport of [{width:1852,height:880},{width:390,height:844}]) {
+  test(`a three-pulse run and replay keep the Bloch diagram steady at ${viewport.width}px`, async ({page})=>{
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+    await page.getByRole("button",{name:/Open Robust gate/}).click();
+    await page.getByRole("button",{name:/Start Robust gate design Level 1/}).click();
+    // Same sequence as the reported recording, including the negative last axis.
+    for (const key of ["1","2","3"]) await page.keyboard.press(key);
+    await expect(page.locator(".wireGate")).toHaveCount(3);
+    const canvas=page.locator(".stage canvas");
+    await expect(canvas).toBeVisible();
+    await page.evaluate(()=>document.fonts.ready);
+    const sizes=await canvas.evaluateHandle(node=>{
+      const frames=new Set<string>();
+      let next=0;
+      const record=()=>{
+        const rect=node.getBoundingClientRect();
+        // Read page coordinates because tapping RUN may scroll the phone viewport.
+        frames.add([rect.width,rect.height,rect.top+window.scrollY].join(" / "));
+        next=requestAnimationFrame(record);
+      };
+      record();
+      return {frames,stop:()=>cancelAnimationFrame(next)};
+    });
+    const replay=page.getByRole("button",{name:"Replay",exact:true});
+    await page.getByRole("button",{name:"RUN",exact:true}).click();
+    await expect(replay).toBeEnabled({timeout:12000});
+    await replay.click();
+    await expect(replay).toBeEnabled({timeout:12000});
+    await page.getByRole("slider",{name:"Scrub last run"}).fill("1.25");
+    await expect(page.locator(".details")).toContainText("During gate 2");
+    const seen=await sizes.evaluate(({frames,stop})=>{
+      stop();
+      return [...frames];
+    });
+    expect(seen).toHaveLength(1);
   });
-  const replay=page.getByRole("button",{name:"Replay",exact:true});
-  await page.getByRole("button",{name:"RUN",exact:true}).click();
-  await expect(replay).toBeEnabled({timeout:12000});
-  await replay.click();
-  await expect(replay).toBeEnabled({timeout:12000});
-  await page.getByRole("slider",{name:"Scrub last run"}).fill("1.25");
-  await expect(page.locator(".details")).toContainText("During gate 2");
-  const seen=await sizes.evaluate(({frames,observer})=>{
-    observer.disconnect();
-    return [...frames];
-  });
-  expect(seen).toHaveLength(1);
-});
+}
