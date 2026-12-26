@@ -51,6 +51,7 @@ test("switching themes keeps the diagram, gate draft and math readable", async (
   await button("Close dialog").click();
   await expect(page.locator(".game")).toHaveCSS("background-color",charcoal);
   await expect(page.locator(".wireGate [role=math]")).toHaveText("H");
+  await button("Extended HUD").click();
   await expect(labels).toHaveCount(4);
   await expect(button("RUN")).toBeEnabled();
 });
@@ -61,7 +62,7 @@ test("retired chalkboard preferences migrate to Charcoal without resetting other
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-board","charcoal");
   await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem("qubit-golf-options")!)))
-    .toEqual({...options,board:"charcoal",music:30,effects:70});
+    .toEqual({...options,board:"charcoal",extended:false,music:30,effects:70});
 });
 
 for (const viewport of [{width:1852,height:880},{width:390,height:844}]) {

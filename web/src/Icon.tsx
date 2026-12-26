@@ -1,4 +1,5 @@
 const paths = {
+  panel: "M3 4h18v16H3zM14 4v16M17 8h1m-1 4h1m-1 4h1",
   play: "M6 4.5v15l13-7.5z",
   pause: "M8 5v14m8-14v14",
   arrow: "M4 12h15m-6-6 6 6-6 6",

@@ -10,6 +10,7 @@ test("the default minimal graphics can change without losing a shot or the scrub
   const scrub=page.getByRole("slider",{name:"Scrub last run"});
   await expect(scrub).toBeEnabled({timeout:10000});
   await button("Undo").click();
+  await button("Extended HUD").click();
   await expect(page.getByText("3 probe outputs")).toBeVisible();
   await scrub.fill("0");
   await expect(page.getByText("Initial probes")).toBeVisible();

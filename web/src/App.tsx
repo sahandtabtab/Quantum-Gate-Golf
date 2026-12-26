@@ -142,6 +142,8 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
   const [comparison, compare] = useState<string[]>();
   const [focusedProbe, setFocusedProbe] = useState<number>();
   const [presenting, present] = useState(false);
+  const simpleHud = !options.extended && !presenting;
+  const toggleHud = () => setOptions({ ...options, extended: !options.extended });
   const [resetView, setResetView] = useState(0);
   const [isRunning, setIsRunning] = useState(false);
   // Keep the wire locked for the entire shot. A review position during the
@@ -625,6 +627,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
         return;
       }
       if (input) return;
+      if (!presenting && event.key.toLowerCase() === "i") { toggleHud(); return; }
       if (displaySequence.length && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
         event.preventDefault();
         seek(event.key === "ArrowLeft" ? Math.max(0, Math.ceil(step) - 1)
@@ -791,7 +794,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
   );
 
   return (
-    <div className={`game ${theme}${presenting ? " presenting" : ""}`}>
+    <div className={`game ${theme}${presenting ? " presenting" : simpleHud ? " simpleHud" : ""}`}>
       <header className="gameHeader">
         <div className="row">
           <button className="tool" onClick={menu} aria-label="Main menu" title="Main menu"><Icon name="back" /></button>
@@ -800,6 +803,10 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
           <span className="shortLabel">{isSandbox || isDaily || shared ? caption : isRobust ? "Robust" : isDesign ? "Unitary" : "Transfer"}</span>
         </div>
         <div className="row">
+          <button className="tool hudToggle" aria-keyshortcuts="i" aria-pressed={options.extended} aria-label="Extended HUD"
+            title={options.extended ? "Switch to simple HUD (I)" : "Show readouts and analysis (I)"} onClick={toggleHud}>
+            <Icon name="panel" /><span>Extended HUD</span>
+          </button>
           {library}
           <Tools options={options} change={setOptions} compact />
         </div>
@@ -960,6 +967,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
               ghostSequence={comparison}
               ghostVectors={ghostVectors}
               presentation={presenting}
+              equatorOnly={simpleHud && !options.detail}
               onProgress={setProgressStep}
               solved={solved}
               speed={options.speed}

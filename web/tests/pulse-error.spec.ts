@@ -6,7 +6,7 @@ const progress = (page: Page) => page.evaluate(() => localStorage.getItem("quant
 
 async function openLevel(page: Page, level: number) {
   await page.addInitScript(level => {
-    localStorage.setItem("qubit-golf-options", '{"speed":2,"sound":false}');
+    localStorage.setItem("qubit-golf-options", '{"speed":2,"extended":true,"sound":false}');
     const clear = { solved: true, bestGates: 3, bestScore: 1200, xpAwarded: 185, xpSpent: 0 };
     const earlier = ["robust_bit_flip", "robust_tipping_pulse"].slice(0, level - 1);
     localStorage.setItem("quantum-gate-golf-progress-v1", JSON.stringify(Object.fromEntries(earlier.map(id => [id, clear]))));

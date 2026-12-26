@@ -123,7 +123,7 @@ export function figure(parent:T.Group|T.Scene, {ink:stroke}:Ink) {
     return {direction,axis};
   });
   parent.add(disk,grid);
-  return (camera:T.Camera, full:boolean, show:boolean)=>{
+  return (camera:T.Camera, full:boolean, show:boolean, equatorOnly=false)=>{
     disk.quaternion.copy(camera.quaternion);
     grid.visible=show;
     if(!show) return;
@@ -134,7 +134,7 @@ export function figure(parent:T.Group|T.Scene, {ink:stroke}:Ink) {
     });
     for(const {direction,axis} of axes) {
       const sin=Math.sqrt(Math.max(0,1-direction.dot(view)**2));
-      axis.visible=sin>.18;
+      axis.visible=!equatorOnly && sin>.18;
       // Keep type clear of the projected contour as the camera turns.
       for(const tag of axis.children) {
         if(!tag.userData.tag) continue;

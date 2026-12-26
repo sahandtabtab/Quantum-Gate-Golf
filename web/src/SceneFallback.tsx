@@ -78,7 +78,8 @@ export default function SceneFallback({ model, clock }: { model: SceneModel; clo
     });
     if (picking) setCursor(null);
   }
-  const h = (menu ? 133 : 147) / zoom, w = pair ? 304 : h;
+  const equatorOnly = "equatorOnly" in model && model.equatorOnly;
+  const h = (menu ? 133 : equatorOnly ? 118 : 147) / zoom, w = pair ? 304 : h;
   return <div className={"sceneMount fallbackMount" + (picking ? " selecting" : "")} data-testid={pair ? "pair-scene" : "bloch-scene"}>
     <svg ref={svg} viewBox={`${-w} ${-h} ${2 * w} ${2 * h}`} role="img"
       aria-label={pair ? "Two qubits. Drag to orbit both spheres." : "Bloch sphere. Drag to orbit."}
@@ -124,8 +125,8 @@ function Tag({x,y,text,size=10,color="var(--ink)"}:{x:number;y:number;text:strin
   </foreignObject>;
 }
 
-type SurfaceProps = { lens: Camera; labelsVisible: boolean; small?: boolean };
-const Surface = memo(function Surface({ lens, labelsVisible, small }: SurfaceProps) {
+type SurfaceProps = { lens: Camera; labelsVisible: boolean; equatorOnly?: boolean; small?: boolean };
+const Surface = memo(function Surface({ lens, labelsVisible, equatorOnly, small }: SurfaceProps) {
   const full=useContext(FullDetail);
   return (
     <g fill="none" stroke="var(--ink)">
@@ -139,7 +140,7 @@ const Surface = memo(function Surface({ lens, labelsVisible, small }: SurfacePro
             points={arc(90,t=>at(start+Math.PI*(t+back))).map(v=>lens.point(v)).join(" ")}
             strokeWidth=".65" opacity={(back?.51:.8)*(i?.4:1)} strokeDasharray={back?"3 3":undefined} />);
         })}
-        {labels.map(([v, text]) => {
+        {!equatorOnly && labels.map(([v, text]) => {
           const end=lens.project(v,111);
           const r=Math.hypot(end.x,end.y);
           if(r<20) return null;
@@ -219,7 +220,7 @@ function Game({ p, lens, clock }: { p: GameProps; lens: Camera; clock: Playback 
   const gate = p.gateSequence[clock.running ? clock.gate : Math.ceil(t)-1];
   const visible = (i: number) => p.focusedProbe === undefined || p.focusedProbe === i;
   return <>
-    <Surface lens={lens} labelsVisible={!p.presentation} />
+    <Surface lens={lens} labelsVisible={!p.presentation} equatorOnly={p.equatorOnly} />
     {gate && (clock.running || p.reviewStep!==null) && <Axis lens={lens} v={gateRotation(gate).axis}/>}
 
     {p.ghostVectors?.map((states, i) => {

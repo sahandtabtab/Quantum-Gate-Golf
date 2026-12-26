@@ -90,6 +90,7 @@ test("sandbox accepts custom initial Bloch angles", async ({ page }) => {
 
   await expect(page.getByRole("heading", { name: /QUBIT GOLF/ })).toBeVisible();
   await page.getByRole("button", { name: /Start sandbox/ }).click();
+  await page.getByRole("button", { name: "Extended HUD" }).click();
   await expect(page.getByRole("heading", { name: "Sandbox", exact: true })).toBeVisible();
 
   const initialPanel = page.getByLabel("Sandbox initial state");
@@ -110,6 +111,7 @@ test("sandbox can add arbitrary rotation gates", async ({ page }) => {
 
   await expect(page.getByRole("heading", { name: /QUBIT GOLF/ })).toBeVisible();
   await page.getByRole("button", { name: /Start sandbox/ }).click();
+  await page.getByRole("button", { name: "Extended HUD" }).click();
   await expect(page.getByRole("heading", { name: "Sandbox", exact: true })).toBeVisible();
 
   const rotationPanel = page.getByLabel("Sandbox custom rotation");
@@ -129,6 +131,7 @@ test("sandbox can animate unitary probe trio", async ({ page }) => {
 
   await expect(page.getByRole("heading", { name: /QUBIT GOLF/ })).toBeVisible();
   await page.getByRole("button", { name: /Start sandbox/ }).click();
+  await page.getByRole("button", { name: "Extended HUD" }).click();
   await expect(page.getByRole("heading", { name: "Sandbox", exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Unitary probes" }).click();
@@ -149,6 +152,7 @@ test("unitary design readout uses unitary metrics instead of state metrics", asy
   await expect(page.getByRole("heading", { name: /QUBIT GOLF/ })).toBeVisible();
   await page.getByRole("button", { name: /Open Unitary design levels/ }).click();
   await page.getByRole("button", { name: /Start Unitary design Level 1/ }).click();
+  await page.getByRole("button", { name: "Extended HUD" }).click();
 
   const status = page.getByLabel("Puzzle status");
   await expect(status.getByText("Target unitary:")).toBeVisible();
@@ -173,6 +177,7 @@ test("robust gate design exposes controls without noisy helper text", async ({ p
   await expect(page.getByRole("heading", { name: /QUBIT GOLF/ })).toBeVisible();
   await page.getByRole("button", { name: /Open Robust gate design levels/ }).click();
   await page.getByRole("button", { name: /Start Robust gate design Level 1/ }).click();
+  await page.getByRole("button", { name: "Extended HUD" }).click();
 
   await expect(page.getByRole("heading", { name: "Robust bit flip" })).toBeVisible();
   const robustErrorPanel = page.getByLabel("Robust overrotation error");
@@ -308,6 +313,7 @@ test("the full sandbox wire can be navigated and edited on a small phone", async
 test("sandbox measurement samples the chosen basis on fresh copies", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Start sandbox" }).click();
+  await page.getByRole("button", { name: "Extended HUD" }).click();
   const sample = page.getByRole("button", { name: "Sample 100" });
   await sample.click();
   await expect(page.locator(".shotDots .hit")).toHaveCount(100);
@@ -326,6 +332,7 @@ test("robust sensitivity explores the last run without changing its live score",
   await page.goto("/");
   await page.getByRole("button", { name: /Open Robust gate design/ }).click();
   await page.getByRole("button", { name: /Start Robust gate design Level 1/ }).click();
+  await page.getByRole("button", { name: "Extended HUD" }).click();
   for (const name of ["Y90", "X180", "Y90"]) await clickGate(page, name);
   await page.getByRole("button", { name: "RUN" }).click();
   await page.getByText("Explore pulse error").click();

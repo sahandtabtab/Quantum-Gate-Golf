@@ -25,7 +25,7 @@ async function campaign(page: Page, course: string, level: number) {
   const prior = PUZZLES.filter(p => course === "Unitary design" ? p.kind === "gate-design" && !p.robust : p.robust)
     .slice(0, level - 1).map(p => p.id);
   await page.addInitScript(ids => {
-    localStorage.setItem("qubit-golf-options", '{"speed":1,"sound":false}');
+    localStorage.setItem("qubit-golf-options", '{"speed":1,"extended":true,"sound":false}');
     const cleared = { solved: true, bestGates: 3, bestScore: 1200, xpAwarded: 185, xpSpent: 0 };
     localStorage.setItem("quantum-gate-golf-progress-v1", JSON.stringify(Object.fromEntries(ids.map(id => [id, cleared]))));
   }, prior);
@@ -126,7 +126,7 @@ test.describe("phone probe targets", () => {
   test.use({ viewport: { width: 320, height: 740 }, isMobile: true, hasTouch: true });
 
   test("a shared rotation keeps the selected trail, pin and review angle through graphics loss", async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem("qubit-golf-options", '{"speed":2,"sound":false}'));
+    await page.addInitScript(() => localStorage.setItem("qubit-golf-options", '{"speed":2,"extended":true,"sound":false}'));
     await page.goto("/Quantum-Gate-Golf/#shot-v1=4,u,1,0,0,135");
     const scene = page.getByTestId("bloch-scene");
     await probe(page, "|0⟩").tap();

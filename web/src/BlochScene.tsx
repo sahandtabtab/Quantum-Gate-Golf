@@ -44,6 +44,7 @@ export type GameProps = PickOptions & {
   ghostSequence?: string[];
   ghostVectors?: Vec3[][];
   presentation?: boolean;
+  equatorOnly?: boolean;
 };
 type Props = GameProps | LabProps | MenuProps;
 
@@ -211,11 +212,14 @@ export default function BlochScene(props: Props & {clock:Playback}) {
     let figureView=drawFigure(latestInk.current);
     let moving=false;
     let pendingSize:[number,number]|undefined;
+    let equatorOnly=false;
     const resize=()=>{
       const {width,height}=host.getBoundingClientRect();
       const dim=Math.min(width,height);
       if(dim<1) return;
-      const unit=(title?1.33:cinematic?1.39:1.45)/dim;
+      // Leave room for axis labels only when they are part of the diagram.
+      equatorOnly = "equatorOnly" in live.current && !!live.current.equatorOnly;
+      const unit=(title?1.33:cinematic?1.39:equatorOnly?1.18:1.45)/dim;
       camera.left=-width*unit;
       camera.right=-camera.left;
       camera.bottom=-height*unit;
@@ -241,6 +245,7 @@ export default function BlochScene(props: Props & {clock:Playback}) {
       }
       const {picker,diagram,model,game,tags}=figureView;
       if(!("picking" in p && p.picking)) picker?.hide();
+      if(equatorOnly !== ("equatorOnly" in p && !!p.equatorOnly)) resize();
       if(detail.current!==detailed) {
         detailed=detail.current;
         dirty=true;
@@ -264,7 +269,7 @@ export default function BlochScene(props: Props & {clock:Playback}) {
         }
       } else dirty=game!.update(p,time,camera,dirty);
       if(dirty) {
-        diagram(camera,!!detailed,!("presentation" in p&&p.presentation));
+        diagram(camera,!!detailed,!("presentation" in p&&p.presentation),equatorOnly);
         // Resizing clears the drawing buffer. Paint in the same frame.
         if(pendingSize) {
           renderer.setSize(...pendingSize,false);

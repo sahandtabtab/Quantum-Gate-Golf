@@ -113,7 +113,7 @@ export function Circuit({ draft, played, limit, start, end, running, active, sel
           </div>
         </div>
       ) : (
-        <div className="editBar empty">{running && selected ? prose(describeTurn(selected)) : "Gates run from left to right"}</div>
+        <div className="editBar empty">{running && selected ? prose(describeTurn(selected)) : <span className="wireHint">Gates run from left to right</span>}</div>
       )}
       </div>
       {palette}

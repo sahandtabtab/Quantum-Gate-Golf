@@ -4,17 +4,17 @@ import { createContext, useEffect, useRef, useState } from "react";
 import { Icon, type IconName } from "./Icon";
 import GateGuide from "./GateGuide";
 
-export type Options = { sound: boolean; music: number; effects: number; speed: number; detail: boolean; board: Board };
+export type Options = { sound: boolean; music: number; effects: number; speed: number; detail: boolean; extended: boolean; board: Board };
 export const FullDetail = createContext(false);
 const KEY = "qubit-golf-options";
 
 export function loadOptions(): Options {
-  const defaults: Options = { board: 'charcoal', detail: false, sound: true, music: 30, effects: 70, speed: 1 };
+  const defaults: Options = { board: 'charcoal', detail: false, extended: false, sound: true, music: 30, effects: 70, speed: 1 };
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}");
     const volume = (n: unknown, fallback: number) => typeof n === "number" && n >= 0 && n <= 100 ? n : fallback;
     return { music: volume(saved.music, defaults.music), effects: volume(saved.effects, defaults.effects),
-      board: saved.board === 'light' ? 'light' : 'charcoal', detail: saved.detail === true, sound: saved.sound !== false, speed: [0.5, 1, 2].includes(saved.speed) ? saved.speed : 1 };
+      board: saved.board === 'light' ? 'light' : 'charcoal', detail: saved.detail === true, extended: saved.extended === true, sound: saved.sound !== false, speed: [0.5, 1, 2].includes(saved.speed) ? saved.speed : 1 };
   } catch {
     return defaults;
   }
@@ -95,6 +95,12 @@ export function Tools({ options, change, reset, compact = false, lab = false, pa
                   <button aria-pressed={options.board==="light"} onClick={()=>change({...options,board:"light"})}>Light</button>
                 </div>
               </div>
+              {!lab && !pairs && !rush && <div className="optionRow">HUD
+                <div className="switches">
+                  <button aria-pressed={!options.extended} onClick={() => change({ ...options, extended: false })}>Simple</button>
+                  <button aria-pressed={options.extended} onClick={() => change({ ...options, extended: true })}>Extended</button>
+                </div>
+              </div>}
               <div className="optionRow">Visuals
                 <div className="switches">
                   <button aria-pressed={!options.detail} onClick={() => change({ ...options, detail: false })}>Minimal</button>
@@ -145,12 +151,12 @@ export function Tools({ options, change, reset, compact = false, lab = false, pa
                     Each gate rotates the arrow. Add gates within the limit, then press RUN. Order matters! Try swapping two gates and compare the paths.
                   </Lesson>
                   <Lesson icon="replay" title="Learn from each shot">
-                    Pause and drag the slider to inspect a turn. Resume there or choose Finish at the end. After a scored shot, the curve shows fidelity from 0% to 100%. If it peaked earlier, tap Peak to see where. Only the finish counts.
+                    Pause and drag the slider to inspect a turn. Open Extended HUD for the math, pulse error analysis or Sandbox measurements. Resume there or choose Finish at the end. After a scored shot, the curve shows fidelity from 0% to 100%. If it peaked earlier, tap Peak to see where. Only the finish counts.
                   </Lesson>
                   <Lesson icon="orbit" title="Compare and share">
                     Pin a path, run a second circuit and choose Compare paths to try both on different inputs. The bookmark saves drafts and exports Python. In Sandbox it also creates challenges. Use the crosshair by a Sandbox input to pick a point on the sphere.
                   </Lesson>
-                  <p className="keys">Use 1–8 to add gates, R to run, P to pause or resume, Backspace to undo, ← or → to step and F for presentation mode.</p>
+                  <p className="keys">Use 1–8 to add gates, R to run, P to pause or resume, Backspace to undo, ← or → to step, I for the extended HUD and F for presentation mode.</p>
                   <p>θ measures tilt from north. ϕ measures the angle around the equator from +x toward +y. At the poles, any ϕ gives the same point.</p>
                 </>
               )}

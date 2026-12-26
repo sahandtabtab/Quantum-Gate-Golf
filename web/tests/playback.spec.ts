@@ -46,7 +46,7 @@ const button = (page: Page, name: string | RegExp) => page.getByRole("button", {
 const progressKey = "quantum-gate-golf-progress-v1";
 
 async function openGame(page: Page) {
-  await page.addInitScript(() => localStorage.setItem("qubit-golf-options", '{"sound":false,"speed":0.5}'));
+  await page.addInitScript(() => localStorage.setItem("qubit-golf-options", '{"extended":true,"sound":false,"speed":0.5}'));
   await page.goto("/");
 }
 

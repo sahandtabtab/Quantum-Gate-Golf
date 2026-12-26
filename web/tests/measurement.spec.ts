@@ -56,7 +56,7 @@ test("invalid draws cannot produce a zero-probability outcome", () => {
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
 async function sandbox(page: Page) {
-  await page.addInitScript(() => localStorage.setItem("qubit-golf-options", '{"sound":false,"speed":0.5}'));
+  await page.addInitScript(() => localStorage.setItem("qubit-golf-options", '{"extended":true,"sound":false,"speed":0.5}'));
   await page.goto("/");
   await button(page, "Start sandbox").click();
   const dialog = page.getByRole("dialog", { name: "One copy" });
