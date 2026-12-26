@@ -3,7 +3,8 @@ import * as T from "three";
 import { surfacePicker, type PickOptions } from "./Picking";
 import { FullDetail } from "./Tools";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { gateRotation, smoothstep, type GateRotation, type Vec3 } from "./quantum";
+import { gateRotation, type GateRotation, type Vec3 } from "./quantum";
+import { drawingSurface, type Playback } from "./Scene";
 import type { ExperimentMode, ExperimentRun } from "./dynamics";
 import { COLORS, CYAN, UP, beam, crystal, dial, glow, glowTexture, labels, line, release, target, world } from "./Optics";
 import { atmosphere, sculpture } from "./Radiance";
@@ -50,7 +51,7 @@ function rotations(sequence:string[], error:number) {
   });
 }
 
-function player(scene:T.Scene, texture:T.Texture) {
+function player(scene:T.Scene, texture:T.Texture, clock:Playback) {
   const trails=new T.Group(), ghost=new T.Group();
   const axis=dial(false,true);
   const pointer=glow(texture,0xffb852,.45);
@@ -68,8 +69,7 @@ function player(scene:T.Scene, texture:T.Texture) {
   let previous: GameProps | undefined;
   let pulses: GateRotation[]=[];
   let tracks: ReturnType<typeof track>[]=[];
-  let playhead=0, lastTime=0, gate=-1, solvedAt=0;
-  let running=false, revealed=false;
+  let solvedAt=0;
   let lab: ReturnType<typeof experimentTrace> | undefined;
   let current: ExperimentRun | undefined;
   let progress=-1;
@@ -97,32 +97,8 @@ function player(scene:T.Scene, texture:T.Texture) {
     pulses=rotations(p.gateSequence,p.gateErrorEpsilon);
     tracks=(p.probeKeyVectors??[p.keyVectors]).map((states,i)=>track(trails,states,pulses,i));
     aim(p.targetVector);
-    gate=-1;
-    playhead=lastTime=solvedAt=0;
-    running=!p.cinematic && pulses.length>0;
-    revealed=false;
-  }
-  function play(p:GameProps, time:number) {
-    const count=pulses.length;
-    const duration=Math.max(1450,count*1000);
-    if(lastTime) playhead=Math.min(count,playhead+(time-lastTime)*p.speed*count/duration);
-    lastTime=time;
-    const i=Math.min(count-1,Math.floor(playhead));
-    if(gate!==i) {
-      gate=i;
-      p.onGate(i);
-    }
-    const turns=i+smoothstep(playhead-i);
-    p.onProgress?.(turns);
-    if(!revealed && playhead>=count-.14) {
-      revealed=true;
-      p.onAnimationNearEnd();
-    }
-    if(playhead>=count) {
-      running=false;
-      p.onAnimationComplete();
-    }
-    return turns;
+    solvedAt=0;
+    clock.load(p);
   }
 
   function update(p:GameProps|LabProps,time:number,camera:T.Camera,dirty:boolean) {
@@ -162,15 +138,15 @@ function player(scene:T.Scene, texture:T.Texture) {
         solvedAt=p.solved?time:0;
         dirty=true;
       }
-      if(running || dirty || p.reviewStep!==previous?.reviewStep || previous?.presentation!==p.presentation) {
-        const turns=running?play(p,time):p.reviewStep??playhead;
+      if(clock.running || dirty || p.reviewStep!==previous?.reviewStep || previous?.presentation!==p.presentation) {
+        const turns=clock.tick(p,time);
         probes.forEach((probe,i)=>{
           probe.root.visible=!!tracks[i];
           if(tracks[i]) probe.point(tracks[i](turns));
         });
-        const i=p.reviewStep!==null?Math.ceil(turns)-1:gate;
+        const i=p.reviewStep!==null?Math.ceil(turns)-1:clock.gate;
         const turn=pulses[i];
-        align((running||p.reviewStep!==null)&&turn?turn.axis:null,turn?.angle*(turns-i));
+        align((clock.running||p.reviewStep!==null)&&turn?turn.axis:null,turn?.angle*(turns-i));
         grid.visible=!p.presentation;
         dirty=true;
       }
@@ -188,7 +164,7 @@ function player(scene:T.Scene, texture:T.Texture) {
   return {update,resize};
 }
 
-export default function BlochScene(props: Props) {
+export default function BlochScene(props: Props & {clock:Playback}) {
   const full=useContext(FullDetail);
   const detail=useRef(full);
   const mount=useRef<HTMLDivElement>(null);
@@ -203,7 +179,9 @@ export default function BlochScene(props: Props) {
     if(title) camera.position.set(0,.82,5);
     else camera.position.set(3.2,2.25,4.2);
     camera.lookAt(0,0,0);
-    const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
+    const surface=drawingSurface(host);
+    if(!surface) return;
+    const renderer=new T.WebGLRenderer(surface);
     const ratio=Math.min(window.devicePixelRatio,2);
     renderer.setPixelRatio(ratio);
     host.appendChild(renderer.domElement);
@@ -229,7 +207,7 @@ export default function BlochScene(props: Props) {
       scene.add(frame);
     }
     const model=title?sculpture(texture):undefined;
-    const game=title?undefined:player(scene,texture);
+    const game=title?undefined:player(scene,texture,props.clock);
     if(model) vessel.add(model.root);
     const twin=title?vessel.clone():null;
     if(twin) {

@@ -1,0 +1,14 @@
+.fallbackMount svg { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.fallbackMount svg:active { cursor: grabbing; }
+.fallbackMount.selecting svg { cursor: crosshair; }
+.fallbackMount text {
+  fill: #e7f7ff;
+  font-weight: 550;
+  text-anchor: middle;
+  dominant-baseline: central;
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 2px;
+  user-select: none;
+}
+.fallbackArrow { filter: drop-shadow(0 0 3px #8ae5ff78); }

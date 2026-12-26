@@ -1,6 +1,7 @@
 import { useContext, useEffect, useLayoutEffect, useRef } from "react";
 import * as T from "three";
 import { FullDetail } from "./Tools";
+import { drawingSurface } from "./Scene";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { COLORS, UP, beam, crystal, dial, glow, glowTexture, labels, line, release, target, world } from "./Optics";
 import { atmosphere } from "./Radiance";
@@ -157,7 +158,9 @@ export default function PairView(props:PairProps) {
   useEffect(()=>{
     const host=mount.current!;
     const scene=new T.Scene();
-    const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
+    const surface=drawingSurface(host);
+    if(!surface) return;
+    const renderer=new T.WebGLRenderer(surface);
     const ratio=Math.min(window.devicePixelRatio,2);
     renderer.setPixelRatio(ratio);
     host.appendChild(renderer.domElement);
