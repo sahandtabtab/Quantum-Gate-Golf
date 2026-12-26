@@ -1,4 +1,5 @@
 import type { PickMode } from "./Picking";
+import { useCircuitDraft } from "./useCircuitDraft";
 import { readChallenge } from "./challenge";
 import { getAudioContext, useSignal } from "./signal";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
@@ -115,7 +116,8 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
   const dailyLevel = useMemo(() => dailyPuzzle(today), [today]);
   const isDaily = view === "daily";
   const [puzzleId, setPuzzleId] = useState(PUZZLES[0]?.id ?? "plus_x");
-  const [sequence, setSequence] = useState<string[]>([]);
+  const wire = useCircuitDraft();
+  const sequence = wire.gates;
   const [displaySequence, setDisplaySequence] = useState<string[]>([]);
   const [replayNonce, setReplayNonce] = useState(0);
   const [reviewStep, setReviewStep] = useState<number | null>(null);
@@ -219,6 +221,12 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
   const robustFidelityExpansion = useMemo(() => isRobust && sequence.length > 0 ? fidelityExpansionForSequence(puzzle, sequence) : null, [isRobust, puzzle, sequence]);
   const unitarySpec = useMemo(() => unitarySpecForPuzzle(puzzle), [puzzle]);
   const solved = !isSandbox && resultRevealed && isPuzzleSolved(puzzle, result.fidelity, displaySequence.length);
+  // At the cap, an explicit selection (or the just-missed shot) can be
+  // corrected in place. Never replace a draft on the basis of a stale replay.
+  const missedDraft = resultRevealed && !solved && !isSandbox && sequence.length === displaySequence.length
+    && sequence.every((gate, i) => gate === displaySequence[i]);
+  const replaceAt = gateLimitReached && !isRunning ? wire.selection ?? (missedDraft ? sequence.length - 1 : null) : null;
+  const canPlace = !isRunning && (!gateLimitReached || replaceAt !== null);
   const circuitStartLabel = showProbeVectors ? "probes" : primaryCase.startLabel;
   const circuitEndLabel = puzzleKind === "gate-design" ? "targets" : sandboxProbeMode === "trio" && isSandbox ? "outputs" : "|ψ⟩";
   const statusText = isSandbox
@@ -334,9 +342,10 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
     playTone(196, 0.16, 0.016, 0.11, "triangle");
   };
 
-  const clearRun = () => {
+  const clearRun = (keepHistory = false) => {
     pick(null);
-    setSequence([]);
+    if (keepHistory) wire.edit(() => []);
+    else wire.clear();
     compare(undefined);
     present(false);
     setDisplaySequence([]);
@@ -384,7 +393,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
     clearRun();
     if (draft) {
       setSandboxProbeMode("trio");
-      setSequence([...draft]);
+      wire.edit(() => [...draft]);
     }
   };
 
@@ -467,48 +476,42 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
     }
 
     pick(null);
-    setSequence((current) => updater(current));
+    wire.edit(updater);
     markCircuitEdited();
   };
 
   const addGate = (gateName: string) => {
-    if (!allowedGateSet.has(gateName)) {
-      return;
-    }
+    if (!allowedGateSet.has(gateName) || !canPlace) return;
+    placeGate(gateName);
+  };
 
-    if (sequence.length >= puzzle.gateLimit) {
-      return;
-    }
-
+  const placeGate = (gate: string) => {
+    if (replaceAt !== null && sequence[replaceAt] === gate) return;
     playClick();
-    updateDraftSequence((current) => [...current, gateName]);
+    if (replaceAt === null) updateDraftSequence(current => [...current, gate]);
+    else {
+      pick(null);
+      wire.edit(current => current.map((g, i) => i === replaceAt ? gate : g), replaceAt);
+      markCircuitEdited();
+    }
   };
 
   const addSandboxCustomRotation = () => {
-    if (!isSandbox) {
-      return;
-    }
-
-    if (sequence.length >= puzzle.gateLimit) {
-      return;
-    }
-
-    if (!sandboxCustomRotationGate) {
-      return;
-    }
-
-    playClick();
-    updateDraftSequence((current) => [...current, sandboxCustomRotationGate]);
+    if (isSandbox && canPlace && sandboxCustomRotationGate) placeGate(sandboxCustomRotationGate);
   };
 
-  const undo = () => {
+  const historyStep = (redo: boolean) => {
+    if (isRunning || !(redo ? wire.canRedo : wire.canUndo)) return;
     playClick();
-    updateDraftSequence((current) => current.slice(0, -1));
+    pick(null);
+    if (redo) wire.redo();
+    else wire.undo();
+    markCircuitEdited();
   };
 
   const reset = () => {
     playClick();
-    clearRun();
+    clearRun(true);
   };
 
   const revealRunResult = () => {
@@ -583,17 +586,24 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
   useEffect(() => {
     if (view === "levels" || view === "rush" || view === "complete") return;
     const keyDown = (event: KeyboardEvent) => {
-      if (event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
-        document.querySelector("dialog[open]")) return;
+      if (event.repeat || event.altKey || document.querySelector("dialog[open]")) return;
       const input = event.target instanceof HTMLInputElement;
       if (event.target instanceof HTMLInputElement && event.target.type !== "range") return;
+      if (event.ctrlKey || event.metaKey) {
+        const key = event.key.toLowerCase();
+        if (!presenting && !input && (key === "z" || key === "y")) {
+          event.preventDefault();
+          historyStep(key === "y" || event.shiftKey);
+        }
+        return;
+      }
       if (event.key === "Escape") { pick(null); present(false); return; }
       if (event.key.toLowerCase() === "f") { pick(null); present(!presenting); return; }
       if (input || isRunning) return;
       const gate = visibleGateOrder[Number(event.key) - 1];
-      if (!presenting && gate && !gateLimitReached) addGate(gate);
+      if (!presenting && gate && canPlace) addGate(gate);
       else if (event.key.toLowerCase() === "r") runCircuit();
-      else if (!presenting && event.key === "Backspace" && sequence.length) undo();
+      else if (!presenting && event.key === "Backspace" && wire.canUndo) historyStep(false);
       else if (event.key === "ArrowLeft" && displaySequence.length) setReviewStep(Math.max(0, Math.ceil(reviewStep ?? displaySequence.length) - 1));
       else if (event.key === "ArrowRight" && reviewStep !== null) setReviewStep(Math.min(displaySequence.length, Math.floor(reviewStep) + 1));
       else return;
@@ -869,8 +879,8 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
                     <span>angle (deg)</span>
                     <input type="number" step="1" value={sandboxRotationAngleDegrees} onChange={(event) => setSandboxRotationAngleDegrees(event.target.value)} disabled={isRunning} />
                   </label>
-                  <button type="button" className="primaryButton compactButton sandboxRotationButton" onClick={addSandboxCustomRotation} disabled={isRunning || gateLimitReached || !sandboxCustomRotationGate}>
-                    Add rotation
+                  <button type="button" className="primaryButton compactButton sandboxRotationButton" onClick={addSandboxCustomRotation} disabled={!canPlace || !sandboxCustomRotationGate}>
+                    {replaceAt === null ? "Add rotation" : "Replace gate " + (replaceAt + 1)}
                   </button>
                 </div>
                 <p className="sandboxStateReadout">{sandboxCustomRotationGate ? "Axis is normalized automatically." : "Choose a nonzero rotation axis."}</p>
@@ -988,12 +998,15 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
           draft={sequence} played={displaySequence} limit={puzzle.gateLimit} start={circuitStartLabel}
           end={circuitEndLabel} running={isRunning} click={playClick}
           active={isRunning ? activeGate : null}
-          edit={updateDraftSequence} undo={undo} reset={reset} run={runCircuit} replay={replay}
+          selection={wire.selection} select={wire.select} canUndo={wire.canUndo}
+          edit={updateDraftSequence} undo={() => historyStep(false)} redo={wire.canRedo ? () => historyStep(true) : undefined}
+          reset={reset} run={runCircuit} replay={replay}
           palette={
             <section className="palette">
               <div className="row spread">
                 <h2><Icon name="cube" />{isRobust ? "Pulses" : "Gates"}</h2>
-                <small>{gateLimitReached ? "Gate limit reached" : isDaily ? "Daily set" : puzzle.gateSetLabel}</small>
+                <small aria-live="polite">{replaceAt !== null ? "Replace gate " + (replaceAt + 1)
+                  : gateLimitReached ? "Gate limit reached" : isDaily ? "Daily set" : puzzle.gateSetLabel}</small>
               </div>
               <div className={`gateGrid${visibleGateOrder.length > 4 ? " many" : ""}`}
                 style={{ "--count": visibleGateOrder.length, "--wrap": Math.ceil(visibleGateOrder.length / 2) } as CSSProperties}>
@@ -1006,7 +1019,8 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
                       title={description + " · " + describeTurn(gateName) + " (" + (index + 1) + ")"}
                       className={"gateButton " + gateFamily(gateName)}
                       onClick={() => addGate(gateName)}
-                      disabled={isRunning || gateLimitReached}
+                      aria-description={replaceAt !== null ? "Replace gate " + (replaceAt + 1) : undefined}
+                      disabled={!canPlace}
                     >
                       <span>{renderGateSymbol(gateName)}</span>
                       <GateDiagram gate={gateName} />

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { ExportPython } from "./ExportPython";
 import { makeChallenge } from "./challenge";
 import { Icon } from "./Icon";
@@ -14,7 +14,11 @@ type CircuitProps = {
   running: boolean;
   active: number | null;
   edit: (updater: (current: string[]) => string[]) => void;
+  selection: number | null;
+  select: (index: number) => void;
+  canUndo: boolean;
   undo: () => void;
+  redo?: () => void;
   reset: () => void;
   run: () => void;
   replay: () => void;
@@ -24,8 +28,7 @@ type CircuitProps = {
 
 const windowSize = 8;
 
-export function Circuit({ draft, played, limit, start, end, running, active, edit, undo, reset, run, replay, click, palette }: CircuitProps) {
-  const [selection, select] = useState<number | null>(null);
+export function Circuit({ draft, played, limit, start, end, running, active, selection, select, edit, canUndo, undo, redo, reset, run, replay, click, palette }: CircuitProps) {
   const [dragged, drag] = useState<number | null>(null);
   const gates = running ? played : draft;
   const last = gates.length - 1;
@@ -35,8 +38,6 @@ export function Circuit({ draft, played, limit, start, end, running, active, edi
   const slice = gates.slice(offset, offset + windowSize);
   const name = selected ? plainMathText(gateSymbolText(selected)) : "";
   const more = offset + windowSize < gates.length;
-
-  useEffect(() => { select(null); }, [draft.length]);
 
   function move(from: number, to: number) {
     if (from < 0 || to < 0 || from > last || to > last || from === to) return;
@@ -56,7 +57,8 @@ export function Circuit({ draft, played, limit, start, end, running, active, edi
       <div className="row spread">
         <h2><Icon name="circuit" />Circuit <small>{gates.length}/{limit}</small></h2>
         <div className="row">
-          <button className="textButton" onClick={undo} disabled={!draft.length || running} title="Undo (Backspace)"><Icon name="undo" size={16} /> Undo</button>
+          <button className="textButton" onClick={undo} disabled={!canUndo || running} title="Undo (Backspace)"><Icon name="undo" size={16} /> Undo</button>
+          {redo && <button className="textButton" aria-label="Redo" onClick={redo} disabled={running} title="Redo (Ctrl+Shift+Z)"><Icon name="redo" size={16} /></button>}
           <button className="textButton" onClick={reset} disabled={(!draft.length && !played.length) || running}><Icon name="reset" size={16} /> Reset</button>
         </div>
       </div>
