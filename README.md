@@ -6,11 +6,19 @@ A quantum puzzle game about reaching a target in as few gates as possible. It ru
 
 ![Qubit Golf in the default minimal view](docs/qubit-golf.jpg)
 
+The home screen cycles through five live simulations. Use the arrows to choose one, or pause and drag the sphere to examine a path. **Watch showcase** opens that demonstration with a timeline, an explanation and a link to try it yourself.
+
+**Game modes** puts the three courses and six experiments in one list. Its counter includes all 31 course levels and 27 lab missions. Course levels unlock in sequence, and experiments are available immediately. **Continue** remembers where you were playing.
+
 **Play now** starts the campaign. Add gates from left to right, then press **RUN**. The cyan arrow starts at |0⟩ and the gold point marks the target in the first course. Drag to orbit. Use the crosshair to return to the original view.
 
 **How to play → Gates** lets you compare the physical path, complex amplitudes and Z probabilities for four inputs. Try S and its inverse on |+x⟩. Their measurement odds agree in Z even though the arrows turn in opposite directions.
 
-**Watch showcase** opens five interactive demonstrations. Pause, scrub, or orbit during the experiment. Try the three-probe circuit in Sandbox, or open a related lab challenge.
+### Display and sound
+
+In courses and Sandbox the **Simple** HUD keeps the sphere, objective and circuit in view. Use **Extended HUD** in the top bar or press **I** for labeled axes, state and probe readouts, and mode-specific tools. Switch during a shot to inspect the math. **F** enters presentation mode and hides the circuit too. Settings remembers the HUD you prefer.
+
+The ambient score starts on the first interaction. The hum follows each gate and fades on pause. Use **Settings → Ambient music** and **Sound effects** to mix them separately. The speaker button mutes both.
 
 ## Campaign
 
@@ -26,9 +34,9 @@ In **Unitary design**, select a probe below the sphere to follow its path. The g
 
 Try Z in **Design X gate**. Both gates take |+y⟩ to |−y⟩, so that probe matches perfectly. Now select |0⟩. Z leaves it at the north pole and X takes it to the south pole. Gate fidelity compares the whole rotation and gives this shot 0%.
 
-**Charcoal** is the default theme. Use the two-tone button in the menu or **Settings → Theme** during a shot to switch to **Light**. The game remembers your choice. The menu diagram shows the angles of a pure state. The gold arc measures tilt from the north pole and the green arc measures azimuth from the positive x axis. Both match the colors in the equation.
+**Charcoal** is the default theme. Use the two-tone button in the menu or **Settings → Theme** during a shot to switch to **Light**. The game remembers your choice. On a course selection screen the diagram shows the angles of a pure state. The gold arc measures tilt from the north pole and the green arc measures azimuth from the positive x axis. Both match the colors in the equation.
 
-On the sphere, the solid half of the equator faces you. The dashed half is behind the center. The gold dashed diameter marks the active gate axis, and the path follows the full signed rotation. Choose **Full** to add the other two coordinate great circles. **Settings** also lets you set playback speed, mute sound, or reset progress. Records, settings and saved drafts stay in local browser storage. The main play buttons remember your course and lab separately. Progress reset preserves saved circuits.
+On the sphere, the solid half of the equator faces you. The dashed half is behind the center. The gold dashed diameter marks the active gate axis, and the path follows the full signed rotation. Choose **Full** to add the other two coordinate great circles. **Settings** also lets you set playback speed, mute sound, or reset progress. Records, settings and saved drafts stay in local browser storage. Progress reset preserves saved circuits.
 
 ## Quantum lab
 
@@ -89,7 +97,7 @@ In Sandbox, enter initial angles or use the crosshair beside an input to select 
 
 ### Explore pulse error
 
-In **Robust bit flip**, run a single 180° pulse around x. Open **Explore pulse error** and switch between **Ideal** and **Scored**. With ideal pulses the arrow reaches |1⟩. At ε = +0.1 the pulse turns through 198° and fidelity falls to 97.553%.
+Select **Extended HUD**. In **Robust bit flip**, run a single 180° pulse around x. Open **Explore pulse error** and switch between **Ideal** and **Scored**. With ideal pulses the arrow reaches |1⟩. At ε = +0.1 the pulse turns through 198° and fidelity falls to 97.553%.
 
 Close the experiment, choose **Pin path**, then use **Undo** and try a three-pulse circuit. Open the experiment again. Drag or tap the graph to vary the fractional error on every pulse in both circuits. The solid line follows your last run and the dashed line follows the pin. Both show fidelity against the ideal target. In **Robust X gate**, switching the probe changes the sphere while the graph keeps showing whole-gate fidelity.
 
@@ -99,7 +107,7 @@ The draft’s fidelity expansion estimates sensitivity near zero error. The smoo
 
 ### Measure a single qubit
 
-In Sandbox, run H from |0⟩. Start each experiment by selecting X in the readout.
+In Sandbox, select **Extended HUD** and run H from |0⟩. Start each experiment by selecting X in the readout.
 
 - **Sample 100** measures 100 independently prepared copies. Every X result is |+x⟩. Switch to Z and sample again. Each copy has equal chances of giving |0⟩ and |1⟩.
 - **Measure one** measures a single copy and opens its own sphere. The cyan arrow shows the copy and the gold point marks the original preparation. Select Z and press **Measure Z** twice. The first result has a 50% chance and the second always repeats it. Switch back to X. Both X outcomes now have a 50% chance because the Z measurement changed the state.
@@ -116,6 +124,7 @@ The table shows the last three outcomes and their probabilities just before each
 | Backspace or Ctrl/Cmd + Z | Undo a circuit edit |
 | Ctrl/Cmd + Shift + Z | Redo a circuit edit |
 | ← / → | Pause and step between gates, or fine-tune a focused slider |
+| I | Toggle Simple and Extended HUD |
 | F / Esc | Toggle or exit presentation |
 | 1–4 in Gate Rush | Choose and run a gate |
 
