@@ -288,15 +288,16 @@ function Pair({ p, lens }: { p: PairProps; lens: Camera }) {
   const frame = run.at(progress);
   return <>
     {[frame.a, frame.b].map((v, i) => {
-      const axis = p.measurementAxes?.[i] ?? AXES[p.bases[i]];
-      const pos = lens.project(axis);
+      const pos = p.bases && lens.project(p.measurementAxes?.[i] ?? AXES[p.bases[i]]);
       const drive = i?frame.axisB:frame.axisA;
       return <g key={i} transform={`translate(${i ? 156 : -156},0)`}>
-        <text y="-139" fontSize={15} style={{ fill: COLORS[i] }}>{i ? "B" : "A"}</text>
+        <text y="-139" fontSize={15} style={{ fill: COLORS[i] }}>{p.labels?.[i] ?? (i ? "B" : "A")}</text>
         <Surface lens={lens} labelsVisible small />
         {drive && progress>0 && progress<1 && <Axis lens={lens} v={drive}/>}
-        <line className="fallbackDetector" x1={-pos.x} y1={-pos.y} x2={pos.x} y2={pos.y} stroke={COLORS[i]} strokeDasharray="4 2" strokeWidth={p.measurementAxes ? 2 : 1} />
-        <circle cx={pos.x} cy={pos.y} r="5" stroke={COLORS[i]} fill={p.measurementAxes ? COLORS[i] : "none"} />
+        {pos && <>
+          <line className="fallbackDetector" x1={-pos.x} y1={-pos.y} x2={pos.x} y2={pos.y} stroke={COLORS[i]} strokeDasharray="4 2" strokeWidth={p.measurementAxes ? 2 : 1} />
+          <circle cx={pos.x} cy={pos.y} r="5" stroke={COLORS[i]} fill={p.measurementAxes ? COLORS[i] : "none"} />
+        </>}
         <Trail lens={lens} vectors={slice(path[i], progress, v)} color={COLORS[i]} />
         <Arrow lens={lens} v={v} color={COLORS[i]} />
         {goal && <Marker lens={lens} vector={i ? goal.b : goal.a} />}

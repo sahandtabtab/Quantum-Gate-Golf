@@ -11,12 +11,13 @@ import type { Vec3 } from "./quantum";
 import { experimentPath } from "./Traces";
 
 export type PairProps = {
-  run: PairRun;
+  run: Pick<PairRun, "duration" | "at">;
   progress: number;
   resetView: number;
   orbit?: boolean;
   target: PairState | null;
-  bases: [Basis,Basis];
+  bases: [Basis,Basis] | null;
+  labels?: [string, string];
   measurementAxes?: [Vec3, Vec3];
 };
 
@@ -38,7 +39,7 @@ function qubit(index:number,ink:Ink) {
   const ray=line([new T.Vector3(),UP],color,.9);
   measurement.add(pole,detector,ray);
   root.add(local.root,drive,marker,trace,measurement);
-  let last:PairRun|undefined;
+  let last:PairProps["run"]|undefined;
   let reveal:((t:number)=>void)|undefined;
   return {
     root,
@@ -50,7 +51,8 @@ function qubit(index:number,ink:Ink) {
       if(goal) marker.position.copy(world(goal));
       drive.visible=!!axis&&p.progress>0&&p.progress<1;
       if(axis) drive.quaternion.setFromUnitVectors(UP,world(axis).normalize());
-      measurement.quaternion.setFromUnitVectors(UP,world(p.measurementAxes?.[index] ?? directions[p.bases[index]]));
+      measurement.visible = !!p.bases;
+      if (p.bases) measurement.quaternion.setFromUnitVectors(UP,world(p.measurementAxes?.[index] ?? directions[p.bases[index]]));
       ray.visible=!!p.measurementAxes;
       if(p.run!==last) {
         release(trace);
@@ -136,7 +138,7 @@ export default function PairView(props:PairProps) {
       if(p.resetView!==prev?.resetView) controls.reset();
       if(!prev||p.target!==prev.target) reference=p.target ? pairFrame(p.target) : null;
       const changed=p.run!==prev?.run || p.progress!==prev.progress || p.resetView!==prev.resetView ||
-        p.target!==prev.target || p.measurementAxes!==prev.measurementAxes || p.bases[0]!==prev.bases[0] || p.bases[1]!==prev.bases[1];
+        p.target!==prev.target || p.measurementAxes!==prev.measurementAxes || p.bases?.[0]!==prev.bases?.[0] || p.bases?.[1]!==prev.bases?.[1];
       controls.autoRotate=!!p.orbit&&!touched&&!reduced.matches;
       controls.autoRotateSpeed=1.15;
       const moved=controls.update(Math.min(.1,(now-tick)/1000));
@@ -172,9 +174,10 @@ export default function PairView(props:PairProps) {
       renderer.domElement.remove();
     };
   },[]);
+  const labels = props.labels ?? ["A", "B"];
   return <div className="sceneMount pairMount" data-testid="pair-scene"
-    aria-label="Reduced states of qubits A and B. Drag to orbit both." ref={mount}>
-    {["A","B"].map((tag,i)=><span key={tag} style={{position:"absolute",pointerEvents:"none",top:"var(--pair-tag-top, 2%)",zIndex:1,
+    aria-label={`Reduced states of qubits ${labels[0]} and ${labels[1]}. Drag to orbit both.`} ref={mount}>
+    {labels.map((tag,i)=><span key={tag} style={{position:"absolute",pointerEvents:"none",top:"var(--pair-tag-top, 2%)",zIndex:1,
       fontSize:13,letterSpacing:".08em",fontWeight:650,transform:"translateX(-50%)",
       color:palette.probes[i],left:"calc(50% "+(i?"+":"-")+" var(--pair-offset))"}}>{tag}</span>)}
   </div>;
