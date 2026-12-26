@@ -1,48 +1,72 @@
 # Qubit Golf
 
-[Play Qubit Golf](https://sahandtabtab.github.io/Quantum-Gate-Golf/) in a desktop or mobile browser with WebGL 2.
+A quantum puzzle game about reaching a target in as few gates as possible. It runs in a desktop or mobile browser with WebGL 2.
 
-Build a circuit from left to right, press **RUN**, and watch the qubit follow each gate’s rotation on a Bloch sphere. In the first course, the cyan arrow starts at |0⟩ and the coral rings mark the target. Drag the sphere to orbit it. Use the crosshair button to return to the starting view.
+[Play the published game](https://sahandtabtab.github.io/Quantum-Gate-Golf/) · [Run a local copy](#development)
 
-![Qubit Golf title screen with all three courses](docs/qubit-golf.jpg)
+![Qubit Golf in the default minimal view](docs/qubit-golf.jpg)
 
-## Pick a challenge
+**Play now** starts the campaign. Add gates from left to right, then press **RUN**. The cyan arrow starts at |0⟩ and the coral rings mark the target in the first course. Drag to orbit. Use the crosshair to return to the original view.
+
+**Watch showcase** opens five interactive demonstrations. Pause, scrub, or orbit during the experiment. Try the three-probe circuit in Sandbox, or open a related lab challenge.
+
+## Campaign
 
 | Course | Levels | Goal |
 | --- | ---: | --- |
-| State-to-state transfer | 18 | Land on a target state with at least 99.9% squared overlap. |
-| Unitary design | 10 | Match a target rotation with at least 99.9% gate fidelity, measured by half the absolute trace of V†U. Follow the \|0⟩, \|+x⟩ and \|+y⟩ probes together. |
-| Robust gate design | 3 | Use the exact number of pulses and reach 99.8% fidelity when every pulse runs 10% too long. |
+| State transfer | 18 | Reach 99.9% squared overlap with the target state. |
+| Unitary design | 10 | Match a rotation on the whole sphere. Reach 99.9% gate fidelity measured by half the absolute trace of V†U. |
+| Robust gate design | 3 | Use the specified number of pulses and reach 99.8% fidelity with 10% systematic overrotation. |
 
-Clear the 31 levels to earn the **Certified Quantum Engineer!** celebration. A first clear earns XP. A gate hint costs 220 XP and appends a gate to the draft. Campaign progress, daily streaks, the Gate Rush record and your preferences stay in local browser storage. Use **Settings** on the main menu to reset progress.
+Clear all 31 levels to earn the **Certified Quantum Engineer!** certificate. First clears earn XP. A hint costs 220 XP and appends a gate to the draft. **Settings** lets you switch between Minimal and Full visuals, set playback speed, mute sound, or reset progress. Records, settings and drafts stay in local browser storage. Progress reset preserves saved circuits.
 
-- **Daily shot** generates a reachable state puzzle for each local calendar day. A win extends your streak once per day.
-- **Gate Rush** gives you 60 seconds of decision time. Choose one of four gates to run it immediately. Every hit earns 100 points plus a streak bonus up to 100. A miss costs five seconds. Select **See why** to play the correct turn with the timer paused.
-- **Sandbox** supports initial states, three unitary probes, arbitrary Cartesian axes and signed rotations. It has no score or XP.
+## Quantum lab
 
-## Study a shot
+| Experiment | Missions | Try this |
+| --- | ---: | --- |
+| Two-qubit lab | 12 | Create a Bell pair, change detector bases, then measure A on a copy and inspect B. |
+| Ensemble | 3 | Steer 401 spins with a common pulse sequence. Scan individual offsets to see which spins miss. |
+| Spin echo | 3 | Refocus phase spread caused by a static detuning. Contrast it with drift and irreversible decay. |
+| Open systems | 3 | Use dephasing and relaxation to reach points *inside* the Bloch sphere. |
+| Interference | 3 | Compare 360° and 720° spin rotations against a reference arm. Watch the dark and bright output probabilities. |
+| Pulse control | 3 | Paint eight slices of the x, y and z drives. At unit amplitude on a single axis, one slice turns through π/4. |
 
-Select a gate on the wire to move or remove it, or drag gates to rearrange them. The arrows at the ends of a long wire move between groups of eight gates. **Replay** always uses the last circuit you ran, even if you have edited the draft. **Reset** clears the circuit and its trail.
+The lab records best results separately from campaign XP. Single-qubit experiments start with an editable example. **How it works** explains each mission. Pause and scrub through a run, switch the comparison trace, and drag across the smaller graph to inspect the state or preview a measurement.
 
-After a run, step backward and forward to inspect the path, state or probe outputs. The dashed line shows the rotation axis. Settings offers half, normal and double speed, plus a sound toggle.
+![A Bell pair in the two-qubit lab](docs/bell-pair.jpg)
 
-![Three colored probes and their trajectories in Sandbox](docs/three-probes.jpg)
+The two spheres display the reduced states of A and B. The width and brightness of the link indicate concurrence. A maximally entangled pure pair has concurrence 1 and both local arrows shrink to zero. The four joint amplitudes retain the phase information. Selecting detector bases changes the readout. A measurement collapses a copy, leaving the scored circuit untouched. The two-qubit Sandbox also lets you use a measurement outcome as a new input.
 
-In Sandbox, try H from |0⟩ and press **Sample 100** in the Z basis. Then switch to X and sample again. The Z outcomes vary from shot to shot, while X always gives |+x⟩. Each dot uses a fresh copy of the prepared state.
+## Short games
 
-In a robust challenge, the draft’s fidelity expansion estimates the leading dependence on the fractional error ε near zero using centered differences with h = 0.001. After a run, **Explore pulse error** plots fidelity from ε = −0.2 to +0.2. Scoring uses ε = 0.1. The curve and expansion are learning tools.
+- **Daily shot** generates a reachable state puzzle each local calendar day. Win once to extend the streak.
+- **Gate Rush** gives you 60 seconds of decision time. Pick one of four gates to execute it immediately. A miss costs five seconds. **See why** overlays your attempt while the correct turn plays with the timer paused.
+- **State Detective** gives you five unknown states to investigate. Measure fresh copies in X, Y or Z. Choose the best-supported candidate and rewind the evidence to see how the probabilities changed.
 
-| Keyboard | Action |
+## Study and share a shot
+
+Select a gate to move or remove it, or drag to reorder. The arrows at the ends of a long wire move between groups of eight gates. **Replay** uses the last run, including after you edit the draft. **Reset** clears the wire and its trail. Scrub through fractional rotations and use **Pin path** to compare a second circuit against the first.
+
+![Three simultaneous probe trajectories and a scrubbed circuit](docs/three-probes.jpg)
+
+The bookmark opens the **Circuit library**. Save and reload drafts, compare trajectories, or choose **Export Python** for a standalone NumPy script with your input states, gates and simulated outputs. In the single-qubit Sandbox, **Create challenge** converts a standard-gate draft to a link containing only the input, target and gate budget. Copy it or use **Pass & play** on the same device. Shared challenges award no campaign XP.
+
+In Sandbox, enter initial angles or use the crosshair beside an input to select a state or rotation axis directly on the sphere. Try H from |0⟩ and select **Sample 100** in Z. Then switch to X and sample again. The Z outcomes vary while X always gives |+x⟩. Each dot represents a fresh copy.
+
+In a robust challenge, the draft’s fidelity expansion estimates sensitivity near zero error. The smooth case uses centered differences with h = 0.001. At a simple zero of the trace overlap, an absolute-value term describes the cusp. **Explore pulse error** plots fidelity over ε from −0.2 to +0.2. Scoring uses ε = 0.1.
+
+| Key | Action |
 | --- | --- |
 | 1–8 | Add a gate in palette order |
 | R | Run the draft |
-| Backspace | Undo the last gate |
-| ← / → | Review the last run |
+| Backspace | Undo |
+| ← / → | Step through a run |
+| F / Esc | Toggle or exit presentation |
 | 1–4 in Gate Rush | Choose and run a gate |
 
 ## Development
 
-The live game is a React, TypeScript, Vite and Three.js app in `web/`. The Python files at the repository root are the original prototype. [Artwork and font credits](web/ART.md) include the image prompts.
+The live game is a React, TypeScript, Vite and Three.js app in `web/`. The Python files at the repository root are the original prototype. See [rendering and font credits](web/ART.md).
 
 Use Node.js 22 as in CI. Start the local server in one terminal.
 
