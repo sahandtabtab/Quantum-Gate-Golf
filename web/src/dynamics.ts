@@ -138,7 +138,7 @@ export const EXPERIMENTS: Experiment[] = [
   {
     ...STATE, id: "echo-static", mode: "echo", title: "Spin echo",
     mission: "Recover +x after two free intervals τ. Static detuning spreads the spins around the equator.",
-    lesson: "A transverse half-turn mirrors the phase offsets. Equal free intervals on either side let each spin undo its own drift.",
+    lesson: "A half-turn about x mirrors the phase offsets. Detuning acts only during the free intervals, so equal waits undo the drift.",
     initial: EAST, target: EAST, noise: "static", waits: 2, gateLimit: 3, allowedGates: ECHO_PULSES,
     preset: ["WAIT", "WAIT"], solution: ["WAIT", "X180", "WAIT"],
   },
@@ -199,7 +199,7 @@ export const EXPERIMENTS: Experiment[] = [
   },
   {
     ...CONTROL, ...STATE, id: "control-tip", title: "Pulse area",
-    mission: "Shape a drive to take |0⟩ to +x. At full strength a single sample turns through π/4.",
+    mission: "Shape a drive to take |0⟩ to +x. Driving one axis at strength 1 turns the spin through π/4 per sample.",
     lesson: "For a fixed axis, pulse area sets the angle. An integrated y drive of 1/2 gives a π/2 turn toward +x.",
     target: EAST, preset: hold(8, 0, .375), solution: hold(8, 0, .25),
   },
@@ -380,6 +380,10 @@ function sequenceConstraint(exp: Experiment, gates: string[]): string | null {
   return null;
 }
 
+export function reachesThreshold(score: number, threshold: number) {
+  return score + 1e-12 >= threshold;
+}
+
 /** Cache only the segment boundaries. Sampling inside a segment is exact at
  * any frame rate, including during reverse playback and random access. */
 export function simulateExperiment(exp: Experiment, gates: string[]): ExperimentRun {
@@ -420,6 +424,6 @@ export function simulateExperiment(exp: Experiment, gates: string[]): Experiment
   }
   const final = at(1);
   const constraint = sequenceConstraint(exp, gates);
-  const solved = !constraint && final.score + 1e-12 >= exp.threshold;
+  const solved = !constraint && reachesThreshold(final.score, exp.threshold);
   return { duration, boundaries, at, final, solved, constraint };
 }

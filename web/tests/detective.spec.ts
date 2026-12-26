@@ -25,6 +25,18 @@ test("the best-supported state earns full credit on an unlucky draw", () => {
   expect(scoreCase(equator, data, equator.source, 1).supported).toBe(false);
 });
 
+test("an exact 80% posterior unlocks Eight phases despite floating-point roundoff", () => {
+  const level = mystery(4, () => 0);
+  const data = [measure(level, [], 0, 1, () => .1)!];
+  for (const draw of [.1, .9, .1, .9, .1]) data.push(measure(level, data, 1, 1, () => draw)!);
+  expect(evidence(level, data).canLock).toBe(false);
+  data.push(measure(level, data, 1, 1, () => .9)!);
+  const { odds, remaining, canLock } = evidence(level, data);
+  expect(odds[0]).toBeCloseTo(.8, 14);
+  expect(remaining).toBe(11);
+  expect(canLock).toBe(true);
+});
+
 test("batches stop at the remaining budget and blind guesses earn nothing", () => {
   const poles = mystery(0);
   const data: Measurement[] = [measure(poles, [], 0, 3)!];

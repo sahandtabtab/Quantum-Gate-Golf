@@ -25,7 +25,10 @@ test("a spin echo refocuses the edges of the ensemble and survives draft edits a
   await button(page, "Run").click();
   await expect(page.getByText("Solved · 100.00%")).toBeVisible({ timeout: 10000 });
   await spin.press("End");
-  await expect(spin).toHaveAttribute("aria-valuetext", /Fidelity 100.00%/);
+  await expect(spin).toHaveAttribute("aria-valuetext", "1.000π/τ, Fidelity 100.00%");
+  await spin.press("ArrowLeft");
+  await expect(spin).toHaveAttribute("aria-valuetext", "0.995π/τ, Fidelity 100.00%");
+  await spin.press("ArrowRight");
   await button(page, "Previous step").click();
   await expect(time).toHaveAttribute("aria-valuetext", "Time 2.00 of 3.00");
   await expect(spin).toHaveAttribute("aria-valuetext", /Fidelity 0.00%/);
@@ -85,6 +88,20 @@ test("the probe scans amplitude, measurement axes and phase without running a se
   await expect(page.getByRole("heading", { name: "Double cover" })).toBeVisible();
   await button(page, "How it works").click();
   await expect(page.getByText(/restore the original spinor/)).toBeVisible();
+});
+
+test("a near miss that rounds up to the threshold is still shown as below it", async ({ page }) => {
+  await openLab(page, "Pulse control");
+  await page.getByRole("slider", { name: "y drive, slice 1" }).press("ArrowDown");
+  await button(page, "Fill all").click();
+  await page.getByRole("slider", { name: "x drive, slice 1" }).press("ArrowDown");
+  await page.getByRole("slider", { name: "x drive, slice 3" }).press("ArrowUp");
+  await page.getByRole("slider", { name: "x drive, slice 4" }).press("ArrowUp");
+  await button(page, "Run").click();
+  await expect(page.getByText("Last run · <99.90%")).toBeVisible({ timeout: 10000 });
+  await expect(page.getByText("Best <99.90%")).toBeVisible();
+  await expect(page.locator(".labTraceLabel").first()).toContainText("<99.90%");
+  await expect(button(page, "Next")).toHaveCount(0);
 });
 
 test("a mobile waveform can be painted, undone as one stroke and solved with keyboard adjustments", async ({ page }) => {

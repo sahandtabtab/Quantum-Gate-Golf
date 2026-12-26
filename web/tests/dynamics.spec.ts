@@ -156,6 +156,16 @@ test("waveform playback preserves sign, duration, zero fields and integrated are
   expect(() => waveformInfo("field:0,1,0")).toThrow();
 });
 
+test("one full drive component rotates by π/4 per sample and simultaneous components add as vectors", () => {
+  const exp = experiment("control-tip");
+  const single = simulateExperiment(exp, [waveformGate(0, 1, 0)]);
+  vectorNear(single.final.mean, [Math.SQRT1_2, 0, Math.SQRT1_2]);
+  const dual = simulateExperiment(exp, [waveformGate(1, 1, 0)]);
+  const angle = Math.PI * Math.SQRT2 / 4;
+  const component = Math.sin(angle) / Math.SQRT2;
+  vectorNear(dual.final.mean, [component, -component, Math.cos(angle)]);
+});
+
 test("reverse scrubbing is deterministic and independent of later draft edits", () => {
   const exp = experiment("ensemble-tip");
   const draft = [...exp.solution];

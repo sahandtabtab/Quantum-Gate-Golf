@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import {
-  EXPERIMENTS, gateInfo, simulateExperiment, waveformGate, waveformInfo,
+  EXPERIMENTS, gateInfo, reachesThreshold, simulateExperiment, waveformGate, waveformInfo,
   type Experiment, type ExperimentFrame, type ExperimentMode, type ExperimentRun,
 } from "./dynamics";
 import { Icon } from "./Icon";
@@ -49,6 +49,11 @@ export function resetLab() {
 
 function percent(value: number) {
   return (value * 100).toFixed(2) + "%";
+}
+
+function scorePercent(score: number, threshold: number) {
+  const label = percent(score);
+  return !reachesThreshold(score, threshold) && label === percent(threshold) ? "<" + label : label;
 }
 
 function numberLabel(index: number) {
@@ -297,7 +302,7 @@ function ExperimentView({ experiment, navigation, sound, speed, inDialog, click,
           <p>{experiment.mission}</p>
           <div className="labGoal">
             <span>{experiment.metric} ≥ {percent(experiment.threshold)}</span>
-            {best !== undefined && <span>Best {percent(best)}</span>}
+            {best !== undefined && <span>Best {scorePercent(best, experiment.threshold)}</span>}
           </div>
         </div>
         <section className="labEdit" aria-label="Sequence editor">
@@ -351,7 +356,7 @@ function ExperimentView({ experiment, navigation, sound, speed, inDialog, click,
         <div className="labResponse">
           <div className="labPanelRow">
             <span aria-live="polite" className={result && run.solved ? "labWin" : ""}>
-              {result ? (run.solved ? "Solved" : "Last run") + " · " + percent(run.final.score)
+              {result ? (run.solved ? "Solved" : "Last run") + " · " + scorePercent(run.final.score, experiment.threshold)
                 : playing ? "Running" : paused && !dirty ? "Paused" : played.length ? "Draft changed"
                 : gates === preset ? "Run the preset or edit it" : gates.length ? "Ready to run" : "Empty sequence"}
             </span>
@@ -416,7 +421,7 @@ function Probe({ experiment, frame, scan, onScan }: {
   const limit = cloud ? vectors.length - 1 : 360;
   const index = scan ?? limit / 2;
   const offset = index * 2 / limit - 1;
-  const unit = mode === "echo" ? offset.toFixed(2) + "π" : (20 * offset).toFixed(1) + "%";
+  const unit = mode === "echo" ? offset.toFixed(3) + "π/τ" : (20 * offset).toFixed(1) + "%";
   const parameter = cloud ? noise === "amplitude" ? "Amplitude error" : "Initial detuning" : phase ? "Reference phase" : "Axis from +z to +x";
   const value = cloud ? unit : (index - 180) + "°";
   const quantity = cloud ? "Fidelity" : phase ? "Bright" : "P(+)";
@@ -453,9 +458,9 @@ function Probe({ experiment, frame, scan, onScan }: {
           min={0} max={limit} value={index} onChange={(event) => onScan(event.currentTarget.valueAsNumber)} onDoubleClick={() => onScan(undefined)} />
       </div>
       <div className="labPanelRow labEndpoints" aria-hidden="true">
-        <span>{cloud ? mode === "echo" ? "−π" : "−20%" : "−180°"}</span>
+        <span>{cloud ? mode === "echo" ? "−π/τ" : "−20%" : "−180°"}</span>
         <span>{cloud ? `${vectors.length} spins` : phase ? "Port preview" : "Measurement preview"}</span>
-        <span>{cloud ? mode === "echo" ? "+π" : "+20%" : "+180°"}</span>
+        <span>{cloud ? mode === "echo" ? "+π/τ" : "+20%" : "+180°"}</span>
       </div>
     </section>
   );
@@ -498,7 +503,7 @@ function Scope({ experiment, run, progress, frame, played, scrub }: ScopeProps) 
   return (
     <div className="labScope">
       <div className="labScopeHead">
-        <div className="labTraceLabel">{experiment.metric}<b>{percent(frame.score)}</b></div>
+        <div className="labTraceLabel">{experiment.metric}<b>{scorePercent(frame.score, experiment.threshold)}</b></div>
         <div className="labTraceLabel labComparison">
           <label>
             {label}<Icon name="right" size={12} />

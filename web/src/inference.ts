@@ -81,7 +81,9 @@ export function evidence(level: Mystery, data: Measurement[]) {
   const remaining = level.budget - data.reduce((sum, m) => sum + m.outcomes.length, 0);
   const odds = posterior(level.models, data);
   const peak = Math.max(...odds);
-  return { odds, peak, remaining, canLock: peak >= THRESHOLD || remaining === 0 };
+  // Trigonometric probabilities can leave an exact 4/5 posterior a few
+  // floating-point steps below 0.8. Compare before formatting for display.
+  return { odds, peak, remaining, canLock: peak + 1e-12 >= THRESHOLD || remaining === 0 };
 }
 
 export function measure(level: Mystery, data: Measurement[], basis: Basis, batch: 1 | 3, random = Math.random): Measurement | null {
