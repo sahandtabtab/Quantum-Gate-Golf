@@ -93,7 +93,7 @@ function player(scene:T.Scene, clock:Playback, ink:Ink) {
         clearTrails();
         previous=undefined;
         current=p.run;
-        lab=experimentTrace(labTrails,p.run,p.mode==="interference",ink);
+        lab=experimentTrace(labTrails,p.run,p.mode==="interference" && !!p.cinematic,ink);
         aim(p.mode==="interference"||p.cinematic?null:p.target);
         probes[1].root.visible=probes[2].root.visible=false;
         dirty=true;

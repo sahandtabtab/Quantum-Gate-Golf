@@ -180,14 +180,14 @@ export const EXPERIMENTS: Experiment[] = [
   },
   {
     ...INTERFEROMETER, id: "phase-dark", title: "The hidden sign", metric: "Dark port",
-    mission: "Send all output to the dark port. Only arm B rotates. The reference in arm A stays at |0⟩.",
-    lesson: "A physical 2π turn gives the spinor a minus sign. Recombination makes that sign observable relative to arm A.",
+    mission: "Send all output to the dark port.",
+    lesson: "A full 360° turn brings the arrow back to the start but gives the spin state a minus sign. When the paths recombine, the two amplitudes cancel at the bright port and add at the dark port.",
     gateLimit: 2, allowedGates: HALF_PULSES, preset: ["X180"], solution: ["X180", "X180"],
   },
   {
     ...INTERFEROMETER, id: "phase-quadrature", title: "Quarter phase", metric: "Phase match",
-    mission: "Give arm B a relative phase of +π/2 and return its spin to |0⟩. Balanced counts alone are insufficient.",
-    lesson: "The score is the probability at the bright port with a +π/2 reference phase. Reversing the turns changes the sign.",
+    mission: "Return the spin on path B to |0⟩ with a phase of +π/2 relative to path A.",
+    lesson: "At zero reference phase, both +π/2 and −π/2 split the output equally. Set the reference to +90° to see which one gives a bright port probability of 100%.",
     gateLimit: 2, allowedGates: HALF_PULSES, preset: ["Y180", "X180"], solution: ["X180", "Y180"],
   },
   {
@@ -333,6 +333,13 @@ function stateFidelity(v: Vec3, target: Vec3): number {
   return clamp((1 + dot(v, target) + Math.sqrt(a * b)) / 2);
 }
 
+// The reference path adds a phase φ before the two paths recombine.
+// The bright port measures (1 + Re[e^(−iφ) ⟨0|ψ_B⟩]) / 2.
+export function brightPort(overlap: Complex, referenceDegrees = 0) {
+  const phi = referenceDegrees * Math.PI / 180;
+  return clamp((1 + overlap.re * Math.cos(phi) + overlap.im * Math.sin(phi)) / 2);
+}
+
 function measure(exp: Experiment, { vectors, spinor }: Snapshot) {
   const mean: Vec3 = [0, 0, 0];
   let worst = 1;
@@ -346,14 +353,14 @@ function measure(exp: Experiment, { vectors, spinor }: Snapshot) {
 
   const overlap = spinor[0]; // <0|B> with arm A fixed at |0⟩
   const phase = Math.hypot(overlap.re, overlap.im) < 1e-12 ? null : Math.atan2(overlap.im, overlap.re);
-  const probability = clamp((1 + (exp.mode === "interference" ? overlap.re : mean[2])) / 2);
+  const probability = exp.mode === "interference" ? brightPort(overlap) : clamp((1 + mean[2]) / 2);
   const purity = clamp((1 + dot(mean, mean)) / 2);
   const coherence = clamp(Math.hypot(mean[0], mean[1]));
   let score: number;
   switch (exp.metric) {
     case "Bright port": score = probability; break;
     case "Dark port": score = 1 - probability; break;
-    case "Phase match": score = clamp((1 + overlap.im) / 2); break;
+    case "Phase match": score = brightPort(overlap, 90); break;
     case "Worst fidelity": score = worst; break;
     case "State fidelity": score = stateFidelity(mean, exp.target); break;
   }

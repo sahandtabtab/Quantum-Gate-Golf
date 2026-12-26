@@ -65,7 +65,7 @@ export function track(parent: T.Group, states: Vec3[], rotations: GateRotation[]
 
 // One vertex per ensemble member. The short individual streaks make the
 // direction and spread intelligible even if the mean has shrunk to zero.
-export function experimentTrace(parent: T.Group, run: ExperimentRun, interference: boolean, ink: Ink) {
+export function experimentTrace(parent: T.Group, run: ExperimentRun, showPorts: boolean, ink: Ink) {
   const [state,warm,violet] = ink.probes;
   const n = 160;
   const frames = Array.from({length:n+1},(_,i) => run.at(i/n));
@@ -116,9 +116,9 @@ export function experimentTrace(parent: T.Group, run: ExperimentRun, interferenc
       streaks.push(stroke);
     }
   }
-  // Separate vertical probability scales for the two output ports.
+  // Only the showcase uses bars. The lab has a labeled interferometer.
   const phaseGroup = new T.Group();
-  const ports = interference ? [-1,1].map(sign => {
+  const ports = showPorts ? [-1,1].map(sign => {
     const color = sign===1 ? state : warm;
     const at=(t:number)=>new T.Vector3(1.17*sign,t-.5,0);
     const back=line(Array.from({length:100},(_,i)=>at(i/99)),color,.4);
@@ -136,7 +136,7 @@ export function experimentTrace(parent: T.Group, run: ExperimentRun, interferenc
   cursor.add(focus,line([new T.Vector3(),new T.Vector3(0,1,0)],ink.target,1,true));
   parent.add(cursor);
   return (frame:ExperimentFrame,t:number,camera:T.Camera,scan?:number) => {
-    cursor.visible=scan!==undefined&&!interference;
+    cursor.visible=scan!==undefined;
     const phi=((scan??180)-180)*Math.PI/180;
     if (cursor.visible) {
       const vector=cloud ? world(frame.vectors[scan!]) : world([Math.sin(phi),0,Math.cos(phi)]);
@@ -158,10 +158,9 @@ export function experimentTrace(parent: T.Group, run: ExperimentRun, interferenc
         path.geometry.setDrawRange(step-length,length+1);
       }
     }
-    if(interference) {
+    if(showPorts) {
       phaseGroup.quaternion.copy(camera.quaternion);
-      const bright=(1+frame.overlap.re*Math.cos(phi)+frame.overlap.im*Math.sin(phi))/2;
-      for(const port of ports) port(T.MathUtils.clamp(bright,0,1));
+      for(const port of ports) port(frame.probability);
     }
   };
 }

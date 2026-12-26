@@ -137,7 +137,8 @@ export function Tools({ options, change, reset, compact = false, lab = false, pa
               {sheet === "guide" && lab && (
                 <>
                   <Lesson icon="flask" title="Start with the preset">Run the example, then drag a pulse to change the order. A full sequence replaces the selected pulse. In Pulse control, paint the field strength by dragging across the samples.</Lesson>
-                  <Lesson icon="orbit" title="Read the sphere">Cyan tracks the state or ensemble mean. The spokes sample the spread of 401 spins. Amber marks negative offsets and violet marks positive offsets. In Interference the left bar is the dark port and the right bar is the bright port.</Lesson>
+                  <Lesson icon="orbit" title="Read the sphere">Cyan tracks the state or ensemble mean. The spokes sample the spread of 401 spins. Amber marks negative offsets and violet marks positive offsets.</Lesson>
+                  <Lesson icon="pulse" title="Read the interferometer">The input splits equally between paths A and B. The spin on A stays at <Tex>|0⟩</Tex>. The sphere shows how your pulses rotate the spin on B. When the paths recombine, their relative phase affects the probability of detection at each port.</Lesson>
                   <Lesson icon="pulse" title="Inspect a moment">Pause or scrub the timeline. Drag the smaller graph to highlight a spin or preview a measurement axis or reference phase. This preview leaves the score unchanged.</Lesson>
                 </>
               )}
@@ -180,7 +181,7 @@ export function Tools({ options, change, reset, compact = false, lab = false, pa
               {sheet === "scoring" && lab && (
                 <>
                   <Lesson icon="target" title="Match the experiment">Meet the threshold and the pulse or wait constraints. Worst fidelity reports the least accurate spin. State fidelity compares the mean state to the target.</Lesson>
-                  <Lesson icon="pulse" title="Interference">Bright and dark scores use the reference phase at zero. Phase match also checks the sign of the imaginary component of the arm overlap.</Lesson>
+                  <Lesson icon="pulse" title="Interference">Bright and dark port scores use a reference phase of <Tex>0°</Tex>. Phase match uses the bright port probability at <Tex>+90°</Tex>. Changing the reference phase previews the outputs without changing your score.</Lesson>
                   <p>Lab records are separate from campaign XP. Open How it works below the editor for the physics behind each experiment.</p>
                 </>
               )}

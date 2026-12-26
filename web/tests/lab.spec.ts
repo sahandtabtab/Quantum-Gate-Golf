@@ -89,6 +89,37 @@ test("the probe scans amplitude, measurement axes and phase without running a se
   await expect(page.getByText(/restore the original spinor/)).toBeVisible();
 });
 
+test("the interferometer tracks the played spin, while changing the reference only previews the ports", async ({ page }) => {
+  await openLab(page, "Interference");
+  const diagram = page.getByRole("figure", { name: "Two-path interferometer" });
+  const ports = diagram.locator(".labPort");
+  const phase = page.getByRole("slider", { name: "Reference phase" });
+  await expect(diagram).toContainText("A Reference");
+  await expect(diagram).toContainText("B Your pulses");
+  await button(page, "Add πₓ").click();
+  await expect(ports).toHaveText(["Bright 100.00%", "Dark 0.00%"]);
+  await button(page, "Run").click();
+  await expect(page.getByText("Solved · 100.00%")).toBeVisible({ timeout: 10000 });
+  await expect(ports).toHaveText(["Bright 0.00%", "Dark 100.00%"]);
+  await phase.press("End");
+  await expect(diagram).toContainText("Reference 180°");
+  await expect(ports).toHaveText(["Bright 100.00%", "Dark 0.00%"]);
+  await expect(page.locator(".labTraceLabel b").first()).toHaveText("100.00%");
+  await button(page, "Reset scan").click();
+  await button(page, "Previous step").click();
+  await expect(ports).toHaveText(["Bright 50.00%", "Dark 50.00%"]);
+  await button(page, "Next step").click();
+  await expect(ports).toHaveText(["Bright 0.00%", "Dark 100.00%"]);
+  await button(page, "Next").click();
+  await expect(diagram).toContainText("Reference 0°");
+  await expect(page.locator(".labEndpoints")).toContainText("Scored at +90°");
+  await button(page, "Run").click();
+  await expect(page.getByText("Try again · 0.00%")).toBeVisible({ timeout: 10000 });
+  await expect(ports).toHaveText(["Bright 50.00%", "Dark 50.00%"]);
+  await phase.fill("270");
+  await expect(ports).toHaveText(["Bright 0.00%", "Dark 100.00%"]);
+});
+
 test("a near miss that rounds up to the threshold is still shown as below it", async ({ page }) => {
   await openLab(page, "Pulse control");
   await page.getByRole("slider", { name: "y drive, slice 1" }).press("ArrowDown");

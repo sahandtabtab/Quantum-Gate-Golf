@@ -21,7 +21,7 @@ const exhibits = [
   { title: "Spin echo", focus: "Static detuning", duration: 10300, experiment: "echo-static", pulses: ["WAIT","X180","WAIT"],
     story: ["401 spins start together. Small frequency differences pull them apart.", "A half-turn about x reverses the order of their phases.", "The faster spins catch up again. The signal returns."] },
   { title: "The hidden sign", focus: "Interference", duration: 11800, experiment: "phase-bright", pulses: ["X180","X180","X180","X180"],
-    story: ["A reference arm stays at |0⟩ while the other spin rotates.", "After 360° the arrow returns, but the spinor has changed sign. The dark port lights up.", "Keep turning to 720°. The sign is restored and the bright port fills again."] },
+    story: ["The input splits into two paths. One keeps the spin at |0⟩. The sphere shows the spin on the other path.", "After 360° the arrow returns, but the spinor has changed sign. The dark port lights up.", "Keep turning to 720°. The sign is restored and the bright port fills again."] },
   { title: "Off resonance", focus: "Ensemble control", duration: 11200, experiment: "ensemble-detuning", pulses: ["Y90","X180","Y180","YM90"],
     story: ["One field drives 401 spins with different detunings.", "Each spoke follows one sample of the frequency spread.", "Watch the central spin reach the south pole while its neighbours fall short."] },
 ];

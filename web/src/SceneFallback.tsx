@@ -249,7 +249,6 @@ function Lab({ p, lens }: { p: LabProps; lens: Camera }) {
   const path = useMemo(() => run.duration ? arc(160, (t) => run.at(t).mean) : [], [run]);
   const phi = ((scan ?? 180) - 180) * Math.PI / 180;
   const cloud = frame.vectors.length > 1;
-  const bright = (1 + frame.overlap.re * Math.cos(phi) + frame.overlap.im * Math.sin(phi)) / 2;
   return <>
     <Surface lens={lens} labelsVisible />
     {cloud && [GOLD, VIOLET].map((color, half) => {
@@ -263,9 +262,9 @@ function Lab({ p, lens }: { p: LabProps; lens: Camera }) {
     {frame.axis && progress>0 && <Axis lens={lens} v={frame.axis}/>}
     <Trail lens={lens} color={CYAN} vectors={slice(path, progress, frame.mean)} />
     <Arrow lens={lens} v={frame.mean} color={CYAN} />
-    {mode === "interference" ? [-1, 1].map((sign) => {
+    {mode === "interference" ? p.cinematic && [-1, 1].map((sign) => {
       const color = sign < 0 ? GOLD : CYAN;
-      const amount = sign < 0 ? 1 - bright : bright;
+      const amount = sign < 0 ? 1 - frame.probability : frame.probability;
       return <g key={sign} stroke={color} fill="none" transform={`scale(${sign},1)`}>
         <path d="M117 50V-50" opacity=".36" />
         <path d="M117 50V-50" strokeWidth="3" pathLength="1" strokeDasharray={`${Math.max(0, amount)} 1`} />

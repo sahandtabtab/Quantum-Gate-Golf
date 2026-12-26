@@ -101,3 +101,18 @@ test("losing a WebGL context during a turn preserves playback and resolves the s
   await expect(button(page, "Next level")).toBeVisible({ timeout: 9000 });
   await expect(scene.locator(".fallbackTrail")).toHaveCount(1);
 });
+
+test("the interferometer and spin stay visible together on a small phone without WebGL", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await noGraphics(page);
+  await button(page, "Open Interference").click();
+  const diagram = page.getByRole("figure", { name: "Two-path interferometer" });
+  await page.getByRole("slider", { name: "Reference phase" }).press("Home");
+  await expect(diagram.locator(".labPort")).toHaveText(["Bright 0.00%", "Dark 100.00%"]);
+  await button(page, "Run").click();
+  await expect(page.getByText("Try again · 50.00%")).toBeVisible({ timeout: 10000 });
+  await expect(diagram.locator(".labPort")).toHaveText(["Bright 50.00%", "Dark 50.00%"]);
+  await expect(diagram).toBeInViewport({ ratio: .99 });
+  await expect(page.getByTestId("bloch-scene").getByRole("img")).toBeInViewport({ ratio: .99 });
+  expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(320);
+});

@@ -2,7 +2,7 @@ import { reordered, useGateDrag } from "./useGateDrag";
 import { Tex, prose } from "./Tex";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import {
-  EXPERIMENTS, gateInfo, reachesThreshold, simulateExperiment, waveformGate, waveformInfo,
+  EXPERIMENTS, brightPort, gateInfo, reachesThreshold, simulateExperiment, waveformGate, waveformInfo,
   type Experiment, type ExperimentFrame, type ExperimentMode, type ExperimentRun,
 } from "./dynamics";
 import { rememberLevel } from "./resume";
@@ -150,6 +150,7 @@ type Edit = (gates: string[], selected: number, checkpoint?: boolean) => void;
 function ExperimentView({ experiment, navigation, extended, sound, speed, inDialog, click, onFinish, onNext, last, best }: ExperimentProps) {
   const { mode, preset, gateLimit, allowedGates } = experiment;
   const control = mode === "control";
+  const interference = mode === "interference";
   const [draft, setDraft] = useState<Draft>({ gates: preset, selected: 0 });
   const { gates, selected } = draft;
   const [history, setHistory] = useState<Draft[]>([]);
@@ -165,8 +166,8 @@ function ExperimentView({ experiment, navigation, extended, sound, speed, inDial
   const playhead = useRef(0);
   const run = useMemo(() => simulateExperiment(experiment, played), [experiment, played]);
   const frame = useMemo(() => run.at(progress), [run, progress]);
-  useSignal(sound && playing && !inDialog, mode === "interference" ? .75 : frame.coherence,
-    mode === "interference" ? 2*frame.probability-1 : frame.mean[0]);
+  useSignal(sound && playing && !inDialog, interference ? .75 : frame.coherence,
+    interference ? 2*frame.probability-1 : frame.mean[0]);
   const dirty = played.length !== gates.length || gates.some((gate, i) => gate !== played[i]);
   const paused = !playing && played.length > 0 && progress < 1;
   const result = finished && !playing && !dirty;
@@ -287,15 +288,16 @@ function ExperimentView({ experiment, navigation, extended, sound, speed, inDial
 
   return (
     <section className="labBench">
-      <div className="labStage" ref={stage}>
+      <div className={interference ? "labStage labInterference" : "labStage"} ref={stage}>
+        {interference && <Interferometer frame={frame} scan={scan} />}
         <div className="labViewport">
-          <LabScene scan={scan} run={run} progress={progress} mode={mode} target={experiment.target} resetView={resetView} />
+          <LabScene scan={interference ? undefined : scan} run={run} progress={progress} mode={mode} target={experiment.target} resetView={resetView} />
           {finished && <ResultCue outcome={outcome} hidden={!result || progress < 1} />}
-          <Instrument experiment={experiment} frame={frame} />
-          <button className="labOrbit" aria-label="Reset view" title="Reset view" onClick={() => setResetView((v) => v + 1)}>
-            <Icon name="orbit" size={23} />
-          </button>
         </div>
+        <Instrument experiment={experiment} frame={frame} />
+        <button className="labOrbit" aria-label="Reset view" title="Reset view" onClick={() => setResetView((v) => v + 1)}>
+          <Icon name="orbit" size={23} />
+        </button>
         <Scope experiment={experiment} run={run} frame={frame} played={played} progress={progress}
           scrub={(value) => { setPlaying(false); seek(value); }} />
       </div>
@@ -304,6 +306,7 @@ function ExperimentView({ experiment, navigation, extended, sound, speed, inDial
           {navigation}
           <h1>{experiment.title}</h1>
           <p>{prose(experiment.mission)}</p>
+          {interference && <p className="labPaths">The sphere tracks the spin on B. When the paths rejoin, it interferes with the reference <Tex>|0⟩</Tex> on A.</p>}
           <div className="labGoal">
             <span>{experiment.metric} ≥ {percent(experiment.threshold)}</span>
             {best !== undefined && <span>Best {scorePercent(best, experiment.threshold)}</span>}
@@ -393,13 +396,41 @@ function GateLabel({ gate }: { gate: string }) {
   </span>;
 }
 
+function Interferometer({ frame, scan = 180 }: { frame: ExperimentFrame; scan?: number }) {
+  const degrees = scan - 180;
+  const bright = brightPort(frame.overlap, degrees);
+  return (
+    <figure className="labInterferometer" aria-label="Two-path interferometer">
+      <figcaption className="labLabel">{degrees === 0 ? "Interferometer" : "Interferometer · preview"}</figcaption>
+      <div className="labSchematic">
+        <Tex>|0⟩</Tex>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 50H25C50 50 50 25 82 25H100" />
+          <path className="labPulsePath" d="M25 50C50 50 50 75 82 75H100" />
+          <path d="M25 40V60" strokeWidth="3" />
+        </svg>
+        <span><Tex>A</Tex> Reference <Tex>{degrees + "°"}</Tex></span>
+        <span className="labPulsePath"><Tex>B</Tex> Your pulses</span>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 25H10C31 25 31 50 50 50S69 25 90 25H100" />
+          <path className="labPulsePath" d="M0 75H10C31 75 31 50 50 50" />
+          <path className="labDarkPort" d="M50 50C69 50 69 75 90 75H100" />
+          <path d="M50 40V60" strokeWidth="3" />
+        </svg>
+        <span className="labPort">Bright <b>{percent(bright)}</b><i style={{ width: percent(bright) }} /></span>
+        <span className="labPort labDarkPort">Dark <b>{percent(1 - bright)}</b><i style={{ width: percent(1 - bright) }} /></span>
+      </div>
+    </figure>
+  );
+}
+
 function Instrument({ experiment, frame }: { experiment: Experiment; frame: ExperimentFrame }) {
   const { mean, overlap, vectors, phase } = frame;
   if (experiment.mode === "interference") {
     return (
-      <aside className="labInstrument labPhase" title="Complex overlap of the two arms">
+      <aside className="labInstrument labPhase" title="Phase of the spin on B relative to the unshifted reference on A">
         <span className="labLabel">Phase</span>
-        <svg viewBox="-19 -19 38 38" aria-label="Arm overlap" role="img">
+        <svg viewBox="-19 -19 38 38" aria-label="Spin overlap between paths A and B" role="img">
           <circle r={16} fill="none" stroke="var(--line)" />
           <path d="M-18 0H18M0-18V18" stroke="var(--line)" />
           <line x2={16 * overlap.re} y2={-16 * overlap.im} stroke="var(--cyan)" strokeWidth={1.5} />
@@ -440,13 +471,11 @@ function Probe({ experiment, frame, scan, onScan }: {
       const [x, y, z] = target;
       return vectors.map(([u, v, w]) => (1 + x * u + y * v + z * w) / 2);
     }
-    // Interference reads Re[exp(−iφ) ⟨A|B⟩]. Open systems project along a
-    // freely chosen axis n = (sin θ, 0, cos θ) on the Bloch sphere.
-    const c = phase ? overlap.re : mean[2];
-    const s = phase ? overlap.im : mean[0];
     return Array.from({ length: 361 }, (_, i) => {
+      if (phase) return brightPort(overlap, i - 180);
+      // Open systems project along a freely chosen axis on the Bloch sphere.
       const angle = Math.PI * (i - 180) / 180;
-      return (1 + c * Math.cos(angle) + s * Math.sin(angle)) / 2;
+      return (1 + mean[2] * Math.cos(angle) + mean[0] * Math.sin(angle)) / 2;
     });
   }, [vectors, mean, overlap, phase, cloud, target]);
   const points = samples.map((v, i) => `${i},${(100 * (1 - v)).toFixed(2)}`).join(" ");
@@ -469,7 +498,7 @@ function Probe({ experiment, frame, scan, onScan }: {
       </div>
       <div className="labPanelRow labEndpoints" aria-hidden="true">
         <span><Tex>{cloud ? mode === "echo" ? "−π/τ" : "−20%" : "−180°"}</Tex></span>
-        <span>{cloud ? `${vectors.length} spins` : phase ? "Port preview" : "Measurement preview"}</span>
+        <span>{cloud ? `${vectors.length} spins` : phase ? <>Scored at <Tex>{experiment.metric === "Phase match" ? "+90°" : "0°"}</Tex></> : "Measurement preview"}</span>
         <span><Tex>{cloud ? mode === "echo" ? "+π/τ" : "+20%" : "+180°"}</Tex></span>
       </div>
     </section>
