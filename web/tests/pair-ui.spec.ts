@@ -215,8 +215,10 @@ test("the general sandbox keeps both circuits and routes shortcuts to the select
   const press = (name: string) => button(page, name).click();
   await press("Start sandbox");
   await press("H Hadamard");
+  await page.setViewportSize({ width: 861, height: 720 });
   await press("Pair sandbox");
   await expect(page.getByRole("heading", { name: "Pair sandbox" })).toBeVisible();
+  await expect(button(page, "Run")).toBeInViewport({ ratio: .99 });
   await expect(page.getByRole("navigation", { name: "Two-qubit missions" })).toHaveCount(0);
   await press("Add H on A");
   await press("Add A→B");

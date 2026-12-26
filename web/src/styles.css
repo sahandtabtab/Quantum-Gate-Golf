@@ -707,21 +707,24 @@
   color: var(--cyan);
   border-color: currentColor;
 }
-@media (min-width: 961px) {
+@media (min-width: 861px) {
   .sandbox .gameHeader, .pairFreePlay .labHeader { position: relative; }
-  .sandboxModes { position: absolute; left: 50%; transform: translateX(-50%); }
+  /* On narrow tablets leave room for the tools and half of the mode switch. */
+  .sandboxModes { position: absolute; left: min(50%, 100% - 480px); transform: translateX(-50%); }
 }
 @media (max-width: 1200px) {
   .sandbox .gameHeader .hudToggle span { display: none; }
 }
 @media (max-width: 960px) {
+  .sandbox .statusPanel .levelNo { display: none; }
+  .sandbox .playArea .objective { padding-top: 9px; }
+}
+@media (max-width: 860px) {
   .sandbox .gameHeader, .pairFreePlay .labHeader {
     flex-wrap: wrap;
     height: auto;
     padding-top: 6px;
   }
-  .sandbox .statusPanel .levelNo { display: none; }
-  .sandbox .playArea .objective { padding-top: 9px; }
   .sandboxModes { width: 100%; order: 3; gap: clamp(14px, 5vw, 32px); }
   .sandboxModes button { font-size: clamp(12px, 3.6vw, 14px); }
 }
