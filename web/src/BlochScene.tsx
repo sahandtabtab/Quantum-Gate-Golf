@@ -318,6 +318,9 @@ export default function BlochScene(props: Props & {clock:Playback}) {
       texture.dispose();
       renderer.dispose();
       renderer.domElement.remove();
+      // Detached canvases can keep a context until garbage collection. Release
+      // it now so reopening the copy experiment never evicts the main sphere.
+      if (!surface.context.isContextLost()) renderer.forceContextLoss();
     };
   },[]);
 

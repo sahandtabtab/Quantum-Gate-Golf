@@ -994,6 +994,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
             puzzle={puzzle}
             result={viewing}
             probes={showProbeVectors}
+            moving={isRunning && !paused}
             unitary={unitarySpec}
             step={step}
             show={isRunning || resultRevealed || reviewStep !== null}

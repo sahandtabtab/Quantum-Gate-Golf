@@ -550,6 +550,27 @@ export function blochVector(state: QubitState): Vec3 {
   ];
 }
 
+const PAULI_COMPONENT = { X: 0, Y: 1, Z: 2 } as const;
+export type PauliBasis = keyof typeof PAULI_COMPONENT;
+
+// Born probability of the +1 outcome for a Pauli measurement.
+export function plusProbability(vector: Vec3, basis: PauliBasis): number {
+  const p = (1 + vector[PAULI_COMPONENT[basis]]) / 2;
+  // Remove roundoff at the poles so an eigenstate always measures identically.
+  return p <= Number.EPSILON ? 0 : p >= 1 - Number.EPSILON ? 1 : p;
+}
+
+export function measureQubit(vector: Vec3, basis: PauliBasis, random = Math.random) {
+  const p = plusProbability(vector, basis);
+  const draw = random();
+  if (!(draw >= 0 && draw < 1)) throw new RangeError("Measurement draws must lie in [0, 1).");
+  const plus = draw < p;
+  // A projection jumps to a pole of the detector axis. There is no gate arc.
+  const projected: Vec3 = [0, 0, 0];
+  projected[PAULI_COMPONENT[basis]] = plus ? 1 : -1;
+  return { basis, plus, probability: plus ? p : 1 - p, vector: projected };
+}
+
 export function stateFromBloch(theta: number, phi: number): QubitState {
   return normalize([c(Math.cos(theta / 2)), cMul(phase(phi), c(Math.sin(theta / 2)))]);
 }

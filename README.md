@@ -63,9 +63,20 @@ Choose **Pause** below the sphere to inspect a single-qubit run. Drag the slider
 
 The bookmark opens the **Circuit library**. Save and reload drafts, compare trajectories, or choose **Export Python** for a standalone NumPy script with your input states, gates and simulated outputs. In the single-qubit Sandbox, **Create challenge** converts a standard-gate draft to a link containing only the input, target and gate budget. Copy it or use **Pass & play** on the same device. Shared challenges award no campaign XP.
 
-In Sandbox, enter initial angles or use the crosshair beside an input to select a state or rotation axis directly on the sphere. Try H from |0⟩ and select **Sample 100** in Z. Then switch to X and sample again. The Z outcomes vary while X always gives |+x⟩. Each dot represents a fresh copy.
+In Sandbox, enter initial angles or use the crosshair beside an input to select a state or rotation axis directly on the sphere.
 
 In a robust challenge, the draft’s fidelity expansion estimates sensitivity near zero error. The smooth case uses centered differences with h = 0.001. At a simple zero of the trace overlap, an absolute-value term describes the cusp. **Explore pulse error** plots fidelity over ε from −0.2 to +0.2. Scoring uses ε = 0.1.
+
+### Measure a single qubit
+
+In Sandbox, run H from |0⟩. Start each experiment by selecting X in the readout.
+
+- **Sample 100** measures 100 independently prepared copies. Every X result is |+x⟩. Switch to Z and sample again. Each copy has equal chances of giving |0⟩ and |1⟩.
+- **Measure one** measures a single copy and opens its own sphere. The cyan arrow shows the copy and the coral rings mark the original preparation. Select Z and press **Measure Z** twice. The first result has a 50% chance and the second always repeats it. Switch back to X. Both X outcomes now have a 50% chance because the Z measurement changed the state.
+
+The table shows the last three outcomes and their probabilities just before each measurement. **Fresh copy** restores the original preparation. You can also pause during a gate and measure at that angle. Closing the experiment leaves the circuit and playhead untouched.
+
+### Keyboard controls
 
 | Key | Action |
 | --- | --- |

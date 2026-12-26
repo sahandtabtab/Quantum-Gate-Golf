@@ -7,13 +7,14 @@ type AnalysisProps = {
   puzzle: Puzzle;
   result: PuzzleResult;
   probes: boolean;
+  moving: boolean;
   unitary: string | null;
   step: number;
   expansion?: React.ReactNode;
   show: boolean;
 };
 
-export function Analysis({ puzzle, result, probes, unitary, step, expansion, show }: AnalysisProps) {
+export function Analysis({ puzzle, result, probes, moving, unitary, step, expansion, show }: AnalysisProps) {
   const sandbox = puzzle.kind === "sandbox";
   const threshold = puzzle.successThreshold ?? .999;
   return (
@@ -52,7 +53,7 @@ export function Analysis({ puzzle, result, probes, unitary, step, expansion, sho
       </dl>
       {!probes && <>
         {!puzzle.robust && <Amplitudes state={result.finalState} />}
-        <Measurement key={sandbox?"sandbox":"shot"} sandbox={sandbox} vector={result.finalBloch} />
+        <Measurement key={sandbox ? "sandbox" : "shot"} sandbox={sandbox} vector={result.finalBloch} moving={moving} />
       </>}
     </section>
   );
