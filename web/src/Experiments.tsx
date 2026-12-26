@@ -1,3 +1,4 @@
+import { Tex } from "./Tex";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
 import Scene from "./Scene";
@@ -21,8 +22,8 @@ function Odds({ basis, probability }: { basis: PauliBasis; probability: number }
   const [plus, minus] = LABELS[basis];
   return <>
     <div className="row spread">
-      <span>P({plus}) &nbsp;{percent(probability)}</span>
-      <span>P({minus}) &nbsp;{percent(1 - probability)}</span>
+      <span><Tex>{"P("+plus+")"}</Tex> &nbsp;{percent(probability)}</span>
+      <span><Tex>{"P("+minus+")"}</Tex> &nbsp;{percent(1 - probability)}</span>
     </div>
     <div className="meter"><i style={{ width: 100 * probability + "%" }} /></div>
   </>;
@@ -63,7 +64,7 @@ function Samples({ vector, basis, moving }: { vector: Vec3; basis: PauliBasis; m
           <button className="quiet" disabled={moving} onClick={sample}>Sample 100</button>
         </div>
         {shots.length > 0 && <>
-          <div className="row spread sampleCounts" role="status"><span>{plus} {hits}</span><span>{minus} {100 - hits}</span></div>
+          <div className="row spread sampleCounts" role="status"><span><Tex>{plus}</Tex> {hits}</span><span><Tex>{minus}</Tex> {100 - hits}</span></div>
           <div className="shotDots" aria-hidden="true">
             {shots.map((hit, index) => <i key={index} className={hit ? "hit" : ""} style={{ animationDelay: index * 3 + "ms" }} />)}
           </div>
@@ -119,7 +120,7 @@ function MeasuredCopy({ prepared, first, close }: { prepared: Vec3; first: Readi
                   {history.map(item => (
                     <tr key={item.number}>
                       <td>{item.number} · {item.basis}</td>
-                      <td>{LABELS[item.basis][item.plus ? 0 : 1]}</td>
+                      <td><Tex>{LABELS[item.basis][item.plus ? 0 : 1]}</Tex></td>
                       <td>{percent(item.probability)}</td>
                     </tr>
                   ))}

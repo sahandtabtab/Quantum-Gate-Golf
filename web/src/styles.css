@@ -2,9 +2,9 @@
 .game {
   --bar: clamp(60px, 7.8svh, 82px);
   --pad: clamp(20px, 3.2vw, 64px);
-  --probe-2: #ffc26d;
-  --probe-3: #ce9eff;
-  --target: #ff6471;
+  --probe-2: #ffb680;
+  --probe-3: #d3a9fc;
+  --target: #ffda62;
   --ghost: #dfc5ff;
   --subtle: #b9d2f009;
   min-height: 100svh;
@@ -39,7 +39,7 @@
   column-gap: clamp(16px, 2.3vw, 40px);
   min-height: calc(100svh - var(--bar));
   padding-inline: var(--pad);
-  background: radial-gradient(ellipse at 50% 32%, #0e2639a6, transparent 63%);
+  background: var(--bg);
   isolation: isolate;
 }
 .game h1, .game h2, .game h3 { font-weight: 500; }
@@ -148,7 +148,6 @@
   border-radius: 50%;
   flex: none;
   background: var(--dot, var(--cyan));
-  box-shadow: 0 0 9px color-mix(in srgb, var(--dot, var(--cyan)) 65%, transparent);
 }
 .game .legend span:nth-child(2), .probePicker button:nth-child(2), .probe:nth-last-child(2 of .probe) { --dot: var(--probe-2); }
 .game .legend span:nth-child(3), .probePicker button:nth-child(3), .probe:nth-last-child(1 of .probe) { --dot: var(--probe-3); }
@@ -195,14 +194,6 @@
 .viewTools .pin, .orbitHint { margin-right: 6px; }
 .viewTools .pin[aria-pressed=true] { color: var(--ghost); }
 .orbitHint { color: var(--muted); font-size: 12px; }
-.celebrationBurst {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(circle closest-side, #b5fffc1a, #a6fffe16 64%, #e7ffff5c 66%, #c5fdff14 67%, transparent 78%);
-  animation: bloom 1.3s cubic-bezier(.19,.77,.23,1) both;
-}
-@keyframes bloom { from { opacity: 1; transform: scale(.64); } to { opacity: 0; transform: scale(1.45); } }
 .game .review {
   display: flex;
   align-items: center;
@@ -258,10 +249,10 @@
 }
 .timeline input:disabled { cursor: default; }
 .timeline input::-webkit-slider-thumb {
-  appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 14px #91eaff80;
+  appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--ink);
 }
 .timeline input::-moz-range-thumb {
-  width: 14px; height: 14px; border-radius: 50%; border: none; background: var(--ink); box-shadow: 0 0 14px #91eaff80;
+  width: 14px; height: 14px; border-radius: 50%; border: none; background: var(--ink);
 }
 
 .game .scoredReview .reviewLabel { flex-basis: 144px; min-height: 38px; align-content: center; }
@@ -290,7 +281,7 @@
   background: #edf4f699;
 }
 .fidelityCurve i { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; }
-.curveCursor { left: var(--position); background: var(--ink); width: 10px; height: 10px; box-shadow: 0 0 10px #91eaff80; }
+.curveCursor { left: var(--position); background: var(--ink); width: 10px; height: 10px;  }
 .peakMark { border: 2px solid var(--probe-2); background: var(--panel); width: 8px; height: 8px; }
 .game .review button.jumpFidelity {
   width: 68px;
@@ -406,6 +397,9 @@
 .details dt { color: var(--muted); }
 .details dt i { margin-right: 8px; }
 .details dl > .stateKet { display: grid; }
+.details .stateKet dd { display: flex; flex-wrap: wrap; gap: 3px; font-size: clamp(12px, .92vw, 17px); }
+.details .tex { font-size:1.1em; }
+.statusPanel h1 .tex { font-size:1em; }
 .amplitudes { display: flex; justify-content: space-between; padding: 6px 0 2px; }
 .amplitudes > div { display: flex; gap: 9px; align-items: center; font-size: 12px; color: var(--muted); }
 .amplitudes strong { color: var(--ink); font-size: 14px; font-weight: 500; }
@@ -557,7 +551,7 @@
   gap: clamp(20px, 2.7vw, 56px);
   padding: clamp(14px, 2.15svh, 36px) var(--pad) clamp(16px, 2.45svh, 40px);
   margin-inline: calc(-1 * var(--pad));
-  background: linear-gradient(180deg, #0c141e, #080e16);
+  background: color-mix(in srgb, var(--bg), black 15%);
   border-top: 1px solid #cfeeff38;
 }
 .circuitPanel .row.spread { min-height: 34px; }
@@ -573,7 +567,7 @@
   height: 1px;
   background: #b4d1e352;
 }
-.wireEmpty { position: relative; background: #0b121c; padding: 6px 12px; color: var(--muted); font-size: 13px; }
+.wireEmpty { position: relative; background: var(--panel); padding: 6px 12px; color: var(--muted); font-size: 13px; }
 .game .x { --key: #8edfff; }
 .game .y { --key: #9ee3c9; }
 .game .z { --key: #a6bffd; }
@@ -598,12 +592,12 @@
 .wireGate[draggable=true] { cursor: grab; }
 .wireGate[draggable=true]:active { cursor: grabbing; }
 .wireGate.pulse, .wireGate.custom { flex-basis: 76px; font-size: 14px; }
-.wireGate span { white-space: nowrap; overflow: hidden; padding-block: 3px; }
+.wireGate > span { white-space: nowrap; overflow: hidden; padding-block: 3px; }
 .wireGate:hover:enabled, .wireGate[aria-pressed=true] {
   border-color: currentColor;
   background: color-mix(in srgb, var(--key) 12%, var(--panel));
 }
-.wireGate[aria-pressed=true]:disabled { opacity: 1; box-shadow: 0 0 19px color-mix(in srgb, var(--key) 28%, transparent); }
+.wireGate[aria-pressed=true]:disabled { opacity: 1;  }
 .editBar { min-height: 32px; color: #b3c6d5; font-size: 13px; }
 .editBar.empty { display: flex; align-items: center; color: var(--muted); }
 .editBar > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -629,7 +623,7 @@
 .game .gateButton:is(:hover:enabled, :focus-visible, [aria-pressed=true]) {
   border-color: var(--key);
   background: color-mix(in srgb, var(--key) 11%, var(--panel));
-  box-shadow: inset 0 -2px var(--key), 0 6px 20px color-mix(in srgb, var(--key) 7%, transparent);
+  box-shadow: inset 0 -2px var(--key);
 }
 .game .gateButton:hover:enabled { transform: translateY(-2px); }
 .game .gateButton:active:enabled { transform: translateY(1px); }
@@ -746,7 +740,7 @@
     display: flex;
     flex-direction: column;
     min-height: 0;
-    background: radial-gradient(ellipse 80% 30% at 50% 24%, #0d2437, transparent);
+  background: var(--bg);
   }
   .playArea .statusPanel { order: 0; padding-top: 16px; }
   .playArea .objective { display: grid; align-items: center; grid-template-columns: 1fr auto; gap: 6px 8px; }
@@ -878,7 +872,7 @@
   isolation: isolate;
   overflow: hidden;
   padding: 30px;
-  background: radial-gradient(ellipse 65% 60%, #0e3144, transparent), var(--bg);
+  background: var(--bg);
 }
 .completionConfetti { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .completionConfettiPiece {
@@ -914,7 +908,6 @@
 .completionActions .textButton { color: var(--muted); font-size: 14px; }
 @media (prefers-reduced-motion: reduce) {
   .game *, .completionScreen * { animation: none !important; transition-duration: 0s !important; }
-  .game .celebrationBurst { display: none; }
 }
 
 .libraryActions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:16px; }

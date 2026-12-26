@@ -10,3 +10,4 @@ web/*.tsbuildinfo
 /AGENTS.md
 /.preview/
 /offline/Qubit-Golf.html
+web/node_modules/

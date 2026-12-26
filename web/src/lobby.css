@@ -7,13 +7,13 @@
 
 :root {
   color-scheme: dark;
-  --ink: #edf4f6;
-  --muted: #97a9b9;
-  --cyan: #83e4ff;
+  --ink: #f6f4e9;
+  --muted: #abbdb8;
+  --cyan: #80d8f5;
   --coral: #ff7684;
-  --line: #bfdcff26;
-  --bg: #05080d;
-  --panel: #0b1119;
+  --line: #e3f6ee2e;
+  --bg: #122c28;
+  --panel: #193833;
   --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
   --accent: var(--cyan);
   background: var(--bg);
@@ -66,8 +66,7 @@ button, .row, .tools { display: inline-flex; align-items: center; justify-conten
 .lobby {
   --gutter: max(5vw,(100vw - 1580px)/2);
   --bar: clamp(64px,9.7svh,100px);
-  background: radial-gradient(ellipse at 70% 54%, #0d2131 0, #08111c 26%, transparent 57%),
-    linear-gradient(125deg,#0d1219,#05080d 31%,#04060b);
+  background: var(--bg);
   display: flex;
   flex-direction: column;
   min-height: 100svh;
@@ -104,7 +103,6 @@ button, .row, .tools { display: inline-flex; align-items: center; justify-conten
   font-size: 12px;
 }
 .lobbyFooter .watchShowcase { color: var(--cyan); }
-.lobbyFooter .watchShowcase .icon { filter: drop-shadow(0 0 7px #41d1ff66); }
 .menuBody {
   display: flex;
   align-items: center;
@@ -114,11 +112,16 @@ button, .row, .tools { display: inline-flex; align-items: center; justify-conten
 }
 .resonator {
   position: absolute;
-  inset: -2% -8% -2% 40%;
-  background: radial-gradient(ellipse closest-side,#07508743,#08365b1f 66%,transparent);
+  inset: 2% -1% 2% 44%;
 }
-.resonator .sceneMount {
-  mask-image: radial-gradient(ellipse closest-side, black 86%, transparent 116%);
+.resonator .sceneMount { height: 84%; top: 1%; }
+.stateEquation {
+  position: absolute;
+  width: 100%;
+  top: 87%;
+  text-align: center;
+  font-size: clamp(21px, min(2.05vw,3.35svh),35px);
+  pointer-events: none;
 }
 .sceneMount, .sceneMount canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sceneMount canvas { cursor: grab; touch-action: none; display: block; }
@@ -135,7 +138,7 @@ button, .row, .tools { display: inline-flex; align-items: center; justify-conten
   color: var(--cyan);
   padding: 5px 11px;
   border: 1px solid var(--line);
-  background: #0c1b25ed;
+  background: var(--panel);
   border-radius: 5px;
   font-size: 13px;
 }
@@ -148,7 +151,7 @@ button, .row, .tools { display: inline-flex; align-items: center; justify-conten
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  bottom: 5%;
+  bottom: 0;
   color: #91acbe;
   pointer-events: none;
 }
@@ -263,7 +266,7 @@ button, .row, .tools { display: inline-flex; align-items: center; justify-conten
 .lesson .icon, .gateGuide b { color: var(--cyan); }
 .lesson h3 { font-size: 17px; }
 .optionRow { align-items: center; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 18px; margin-bottom: 0; }
-.switches { display: flex; align-items: stretch; background: #03060a; padding: 4px; border: 1px solid var(--line); border-radius: 10px; }
+.switches { display: flex; align-items: stretch; background: #0003; padding: 4px; border: 1px solid var(--line); border-radius: 10px; }
 .sheetContent > .switches { margin: 18px 0; }
 .switches button { padding: 9px 14px; flex: 1; color: var(--muted); border-radius: 6px; font-size: 14px; font-weight: 700; }
 .switches button[aria-pressed="true"] { color: var(--cyan); background: #173547; }
@@ -300,11 +303,15 @@ button, .row, .tools { display: inline-flex; align-items: center; justify-conten
   .lobby {
     --bar: 61px;
     --gutter: 6vw;
-    background: radial-gradient(ellipse 95% 37% at 50% 24%,#0c2336,transparent),var(--bg);
   }
   .tool.withLabel { margin: 0; }
   .tool.withLabel span,.modelLabel,.resonator .modelLabel { display: none; }
   .rank { gap: 10px; }
+  .stateEquation { font-size: 17px; top: 83%; }
+  .resonator .sceneMount { height: 81%; }
+  .levelsView .stateEquation { display:none; }
+  .levelsView .sceneMount { height: 97%; }
+  .tool.boardToggle { font-size:0; gap:0; margin:0; }
   .rank img { width: 32px; height: 32px; }
   .rank > div { width: 112px; }
   .rank b { font-size: 13px; }
@@ -348,7 +355,6 @@ button, .row, .tools { display: inline-flex; align-items: center; justify-conten
 }
 
 /* The minimal view keeps the same destinations with quieter secondary detail. */
-.minimal .lobby { background: radial-gradient(ellipse 52% 74% at 71% 50%,#0a1925,transparent),#05080d; }
 .minimal .modeNumber, .minimal .modeWords small, .minimal .lobbyFooter .icon:not(.watchShowcase .icon) { display: none; }
 .minimal .modeEntry { min-height: clamp(56px,7.4svh,88px); padding-inline: 0; }
 .minimal .modeList:has(:nth-child(6)) .modeEntry { min-height: clamp(47px,5.95svh,78px); }
@@ -356,21 +362,19 @@ button, .row, .tools { display: inline-flex; align-items: center; justify-conten
 .minimal .modeEntry .icon { opacity: 0; transform: translateX(-6px); transition: transform .22s,opacity .22s; }
 .minimal .modeEntry:is(.lit,:focus-visible) .icon { opacity: 1; transform: translateX(0); }
 .minimal .menuIndex,.minimal .course { margin-left: 0; width: min(41%,536px); }
-.minimal .intro h1 { font-weight: 400; letter-spacing: -.064em; }
+
 .minimal .intro p { color: var(--muted); font-size: clamp(15px,1.15vw,19px); }
 .minimal .heroActions button { font-weight: 500; }
-.minimal .modelLabel { bottom: 4%; color: #97aebb; }
+.minimal .modelLabel { bottom: 0; color: var(--muted); }
 .minimal .courseCount { font: 13px var(--display); font-variant-numeric: tabular-nums; }
 .minimal .lobbyFooter button:not(.watchShowcase) { color: #aabaca; font-size: 14px; }
 .minimal .lobbyFooter button:hover { color: var(--cyan); }
-.minimal .lobbyBar { border-color: transparent; }
+
 .minimal .game .amplitudes { margin-block: 8px; }
-.minimal .game .celebrationBurst { opacity: .4; }
 @media(min-width:761px) and (max-width:1100px) {
   .minimal .menuIndex,.minimal .course { width: 44%; }
 }
 @media(max-width:760px) {
-  .minimal .lobby { background: radial-gradient(ellipse 85% 39% at 50% 18%,#0b1a28,transparent),#05080d; }
   .minimal .menuIndex,.minimal .course { width: min(100%,515px); }
   .minimal .resonator { height: clamp(216px,33svh,375px); }
   .minimal .levelsView .resonator { height: clamp(140px,24svh,270px); }
@@ -378,4 +382,35 @@ button, .row, .tools { display: inline-flex; align-items: center; justify-conten
   .minimal .modeEntry { min-height: 51px; }
   .minimal .modeEntry .icon { opacity: .85; transform: none; }
   .minimal .lobbyFooter button:not(.watchShowcase),.minimal .courseCount { font-size: 12px; }
+}
+
+[data-board="charcoal"] {
+  --bg: #101214;
+  --panel: #1a1e21;
+  --muted: #b2b8bf;
+  --line: #eeeff22e;
+}
+.boardToggle { margin-right: 18px; }
+.boardToggle span {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  background: linear-gradient(115deg,#61b79b 50%,#101214 50%);
+}
+.intro h1,.courseBanner h1,.gameHeader .brand {
+  font-family: KaTeX_Main, Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -.044em;
+}
+.intro h1 span { color:var(--cyan); font-family:KaTeX_Math,Georgia,serif; font-style:italic; }
+.tex { display:inline-block; font-size:1.12em; line-height:1.2; white-space:nowrap; text-transform:none; }
+.plotLabels { position:absolute; inset:0; pointer-events:none; user-select:none; overflow:hidden; }
+.plotLabel {
+  position:absolute;
+  transform:translate(-50%,-50%);
+  font-size:var(--label-size);
+  line-height:1;
+  white-space:nowrap;
+  text-shadow:0 0 3px var(--bg),0 0 3px var(--bg);
 }

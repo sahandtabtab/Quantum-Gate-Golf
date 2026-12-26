@@ -6,8 +6,8 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { gateRotation, type GateRotation, type Vec3 } from "./quantum";
 import { drawingSurface, type Playback } from "./Scene";
 import type { ExperimentMode, ExperimentRun } from "./dynamics";
-import { COLORS, CYAN, UP, beam, crystal, dial, glow, glowTexture, labels, line, release, target, world } from "./Optics";
-import { atmosphere, sculpture } from "./Radiance";
+import { COLORS, UP, beam, figure, lettering, release, rotationAxis, target, world } from "./Optics";
+import { illustration } from "./Polar";
 import { experimentTrace, track } from "./Traces";
 
 export type LabProps = {
@@ -52,44 +52,25 @@ function rotations(sequence:string[], error:number) {
   });
 }
 
-function player(scene:T.Scene, texture:T.Texture, clock:Playback) {
+function player(scene:T.Scene, clock:Playback) {
   const labTrails=new T.Group();
-  const axis=dial(false,true);
-  const pointer=glow(texture,0xffb852,.45);
-  axis.add(pointer);
-  const probes=COLORS.map(c=>({ ...beam(c,texture), trail:new T.Group(), ghost:new T.Group() }));
-  const mark=target(texture);
-  const guide=line([new T.Vector3(),UP],0xff6879,.84,true);
-  const grid=labels();
-  const base=dial(false);
-  const flash=glow(texture,CYAN,2.5);
-  const spark=glow(texture,0xafffff,.33);
-  const core=glow(texture,CYAN,1.35,.23);
-  scene.add(core);
-  scene.add(labTrails,base,grid,mark,axis,guide,spark,flash,...probes.flatMap(p=>[p.root,p.trail,p.ghost]));
+  const axis=rotationAxis();
+  const probes=COLORS.map(c=>({ ...beam(c), trail:new T.Group(), ghost:new T.Group() }));
+  const mark=target();
+  scene.add(labTrails,mark,axis,...probes.flatMap(p=>[p.root,p.trail,p.ghost]));
   let previous: GameProps | undefined;
   let pulses: GateRotation[]=[];
   let tracks: ReturnType<typeof track>[]=[];
-  let solvedAt=0;
   let lab: ReturnType<typeof experimentTrace> | undefined;
   let current: ExperimentRun | undefined;
   let progress=-1;
   let scan:number|undefined;
 
-  function resize(extent:number) {
-    const size=T.MathUtils.clamp(65/extent,.098,.176);
-    grid.children.forEach(obj=>{ if(obj instanceof T.Sprite) obj.scale.set(size*2,size,1); });
-  }
   function aim(v:Vec3|null) {
-    mark.visible=guide.visible=!!v;
-    if (!v) return;
-    mark.position.copy(world(v));
-    guide.quaternion.setFromUnitVectors(UP,world(v).normalize());
-    guide.scale.setScalar(mark.position.length());
+    mark.visible=!!v;
+    if(v) mark.position.copy(world(v));
   }
-  function align(v:Vec3|null, sweep?:number) {
-    pointer.visible=sweep!==undefined;
-    if(sweep!==undefined) pointer.position.set(1.066*Math.cos(sweep),0,-1.066*Math.sin(sweep));
+  function align(v:Vec3|null) {
     axis.visible=!!v;
     if(v) axis.quaternion.setFromUnitVectors(UP,world(v).normalize());
   }
@@ -102,7 +83,6 @@ function player(scene:T.Scene, texture:T.Texture, clock:Playback) {
     clearTrails();
     pulses=rotations(p.gateSequence,p.gateErrorEpsilon);
     tracks=(p.probeKeyVectors??[p.keyVectors]).map((states,i)=>track(probes[i].trail,states,pulses,i));
-    solvedAt=0;
   }
 
   function update(p:GameProps|LabProps,time:number,camera:T.Camera,dirty:boolean) {
@@ -111,10 +91,9 @@ function player(scene:T.Scene, texture:T.Texture, clock:Playback) {
         clearTrails();
         previous=undefined;
         current=p.run;
-        lab=experimentTrace(labTrails,p.run,texture,p.mode==="interference");
-        grid.visible=!p.cinematic;
+        lab=experimentTrace(labTrails,p.run,p.mode==="interference");
         aim(p.mode==="interference"||p.cinematic?null:p.target);
-        probes[1].root.visible=probes[2].root.visible=flash.visible=false;
+        probes[1].root.visible=probes[2].root.visible=false;
         dirty=true;
       }
       if(progress!==p.progress || scan!==p.scan || dirty) {
@@ -152,10 +131,6 @@ function player(scene:T.Scene, texture:T.Texture, clock:Playback) {
         p.ghostVectors?.forEach((states,i)=>track(probes[i].ghost,states,reference,i,true));
         dirty=true;
       }
-      if(p.solved!==previous?.solved) {
-        solvedAt=p.solved?time:0;
-        dirty=true;
-      }
       const advancing=clock.running && p.reviewStep===null;
       if(advancing || dirty || p.reviewStep!==previous?.reviewStep || previous?.presentation!==p.presentation) {
         const turns=clock.tick(p,time);
@@ -165,22 +140,15 @@ function player(scene:T.Scene, texture:T.Texture, clock:Playback) {
         });
         const i=p.reviewStep!==null?Math.ceil(turns)-1:clock.gate;
         const turn=pulses[i];
-        align((clock.running||p.reviewStep!==null)&&turn?turn.axis:null,turn?.angle*(turns-i));
-        grid.visible=!p.presentation;
+        align((clock.running||p.reviewStep!==null)&&turn?turn.axis:null);
         dirty=true;
       }
-      const age=(time-solvedAt)/970;
-      const pulse=solvedAt>0 && age<1 ? Math.sin(Math.PI*age) : 0;
-      if(pulse||flash.visible) dirty=true;
-      mark.scale.setScalar(1+.45*pulse);
-      flash.visible=pulse>0;
-      flash.material.opacity=pulse*.6;
       previous=p;
     }
     mark.quaternion.copy(camera.quaternion);
     return dirty;
   }
-  return {update,resize};
+  return {update};
 }
 
 export default function BlochScene(props: Props & {clock:Playback}) {
@@ -199,7 +167,7 @@ export default function BlochScene(props: Props & {clock:Playback}) {
     const title="preview" in live.current;
     const scene=new T.Scene();
     const camera=new T.OrthographicCamera(-1,1,1,-1,.1,30);
-    if(title) camera.position.set(0,.82,5);
+    if(title) camera.position.set(5,2.55,-3.45);
     else camera.position.set(3.2,2.25,4.2);
     camera.lookAt(0,0,0);
     const surface=drawingSurface(host);
@@ -215,52 +183,32 @@ export default function BlochScene(props: Props & {clock:Playback}) {
     controls.minZoom=.7;
     controls.maxZoom=1.65;
     controls.rotateSpeed=.75;
-    const texture=glowTexture();
     const cinematic="cinematic" in live.current && live.current.cinematic;
-    const dust=atmosphere(title||!!cinematic);
-    dust.layers.set(1);
-    scene.add(dust);
-    const vessel=new T.Group();
-    vessel.add(crystal(title||!!cinematic));
-    scene.add(vessel);
-    if(cinematic) {
-      const frame=dial(true);
-      frame.scale.setScalar(1.075);
-      frame.rotation.set(.14,0,-.65);
-      scene.add(frame);
-    }
-    const model=title?sculpture(texture):undefined;
-    const game=title?undefined:player(scene,texture,props.clock);
-    if(model) vessel.add(model.root);
-    const twin=title?vessel.clone():null;
-    if(twin) {
-      twin.visible=false;
-      twin.rotation.y=Math.PI;
-      scene.add(twin);
-    }
-    let split=0;
+    const diagram=figure(scene);
+    const model=title?illustration(scene):undefined;
+    const game=title?undefined:player(scene,props.clock);
+    const tags=lettering(host,scene);
     const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
-    let dirty=true, first=true, size=1, frame=0, reset=0, lastMode=-1;
-    const picker = game ? surfacePicker(renderer.domElement,camera,texture,()=>{
+    let dirty=true, first=true, frame=0, reset=0, lastMode=-1;
+    const picker = game ? surfacePicker(renderer.domElement,camera,()=>{
       const p=live.current;
       return "gateSequence" in p ? p : {};
     },()=>{dirty=true;}) : undefined;
     if(picker) scene.add(picker.guide);
-    let lastTime=0, seconds=0, settle=0;
+    let moving=false;
+    let pendingSize:[number,number]|undefined;
     const resize=()=>{
       const {width,height}=host.getBoundingClientRect();
       const dim=Math.min(width,height);
       if(dim<1) return;
-      const unit=(title?1.59:cinematic?1.39:1.45)/dim;
+      const unit=(title?1.33:cinematic?1.39:1.45)/dim;
       camera.left=-width*unit;
       camera.right=-camera.left;
       camera.bottom=-height*unit;
       camera.top=-camera.bottom;
       camera.updateProjectionMatrix();
-      renderer.setSize(width,height,false);
-      size=ratio*T.MathUtils.clamp(dim/680,.61,1.5);
-      dust.material.uniforms.size.value=size;
-      game?.resize(dim);
+      pendingSize=[width,height];
+      host.style.setProperty("--label-size",T.MathUtils.clamp(dim/(title?24:30),15,29)+"px");
       dirty=true;
     };
     const observer=new ResizeObserver(resize);
@@ -275,9 +223,6 @@ export default function BlochScene(props: Props & {clock:Playback}) {
       if(!("picking" in p && p.picking)) picker?.hide();
       if(detail.current!==detailed) {
         detailed=detail.current;
-        // Layer 1 is decorative. Changing it leaves the run and orbit intact.
-        if(detailed||cinematic) camera.layers.enable(1);
-        else camera.layers.disable(1);
         dirty=true;
       }
       if("resetView" in p && p.resetView!==reset) {
@@ -290,39 +235,23 @@ export default function BlochScene(props: Props & {clock:Playback}) {
       controls.autoRotate=!!(cinematic && "orbit" in p && p.orbit && !grabbed && !reduced.matches);
       controls.autoRotateSpeed=1.75;
       const moved=controls.update(elapsed);
-      if(cinematic&&controls.autoRotate) {
-        dust.material.uniforms.time.value+=elapsed;
-        dust.rotation.y+=elapsed*.08;
-      }
       dirty=moved||dirty;
       if("preview" in p) {
-        if(p.preview!==lastMode) {
+        if(p.preview!==lastMode||first||moving) {
           lastMode=p.preview;
-          settle=reduced.matches?0:60;
+          moving=model!(p.preview,elapsed,first||reduced.matches);
           dirty=true;
-        }
-        if(dirty || settle>0 || (!reduced.matches && time-lastTime>=1000/46)) {
-          if(!reduced.matches) seconds+=Math.min((time-lastTime)/1000,.075);
-          lastTime=time;
-          const ratio=p.preview===8?1:0;
-          split+= (ratio-split)*(first||reduced.matches ? 1 : .14);
-          if(Math.abs(ratio-split)<.001) split=ratio;
-          twin!.visible=split>0;
-          // Keep a single WebGL context while the instrument opens into a pair.
-          const offset=new T.Vector3(.744,.28,0).applyQuaternion(camera.quaternion);
-          vessel.position.copy(offset).multiplyScalar(-split);
-          twin!.position.copy(offset).multiplyScalar(split);
-          vessel.scale.setScalar(1-.465*split);
-          twin!.scale.setScalar(.535*split);
-          model!.update(seconds,size*(detailed?1:.87)*(1-.27*split),p.preview,first||reduced.matches);
-          dust.material.uniforms.time.value=seconds;
-          dust.rotation.y=seconds*.014;
-          dirty=true;
-          settle--;
         }
       } else dirty=game!.update(p,time,camera,dirty);
       if(dirty) {
+        diagram(camera,!!detailed,!("presentation" in p&&p.presentation));
+        // Resizing clears the drawing buffer. Paint in the same frame.
+        if(pendingSize) {
+          renderer.setSize(...pendingSize,false);
+          pendingSize=undefined;
+        }
         renderer.render(scene,camera);
+        tags.draw(camera);
         dirty=first=false;
       }
       frame=requestAnimationFrame(draw);
@@ -334,7 +263,7 @@ export default function BlochScene(props: Props & {clock:Playback}) {
       picker?.dispose();
       controls.dispose();
       release(scene);
-      texture.dispose();
+      tags.dispose();
       renderer.dispose();
       renderer.domElement.remove();
       // Detached canvases can keep a context until garbage collection. Release

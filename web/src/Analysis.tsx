@@ -1,3 +1,4 @@
+import { Tex, prose, Unitary } from "./Tex";
 import { memo } from "react";
 import { Measurement } from "./Experiments";
 import { Icon } from "./Icon";
@@ -34,13 +35,13 @@ export function ProbePicker({ cases, focused, select, show }: {
           aria-describedby={i === focused ? "probeGuide" : undefined}
           title={i === focused ? "Show all paths" : `${startLabel} → ${targetLabel}`}
           onClick={() => select(i === focused ? undefined : i)}>
-          <i className="dot" />{startLabel}
+          <i className="dot" /><Tex>{startLabel}</Tex>
         </button>
       ))}
     </div>
     <p className="probeGuide" id="probeGuide">
       {probe ? <>
-        <span>Target <b>{probe.targetLabel}</b></span>
+        <span>Target <b><Tex>{probe.targetLabel}</Tex></b></span>
         {show && <span>{probeMatch(probe.fidelity)} match</span>}
       </> : "Select a probe to see its target."}
     </p>
@@ -59,7 +60,7 @@ export function Analysis({ puzzle, result, probes, focusedProbe, moving, unitary
       <dl>
         {unitary && (
           <>
-            <div><dt>Target unitary</dt><dd>{unitary}</dd></div>
+            <div><dt>Target unitary</dt><dd><Unitary spec={unitary} /></dd></div>
             <div><dt>Gate fidelity</dt><dd>{show ? (100 * result.fidelity).toFixed(2) + "%" : "—"}</dd></div>
           </>
         )}
@@ -68,17 +69,17 @@ export function Analysis({ puzzle, result, probes, focusedProbe, moving, unitary
             <div><dt>Current</dt><dd>{step > 0 ? "3 probe outputs" : "Initial probes"}</dd></div>
             {result.cases.map((probe) => (
               <div className="probe" key={probe.label}>
-                <dt><i className="dot" />{probe.label}</dt>
-                <dd>{formatAngles(probe.finalBloch)}</dd>
+                <dt><i className="dot" />{prose(probe.label)}</dt>
+                <dd><Tex>{formatAngles(probe.finalBloch)}</Tex></dd>
               </div>
             ))}
           </>
         )}
         {!probes && (
           <>
-            {!sandbox && <div className="anglePair"><dt>Target</dt><dd>{formatAngles(result.targetBloch)}</dd></div>}
-            <div className="anglePair"><dt>Current</dt><dd>{formatAngles(result.finalBloch)}</dd></div>
-            <div className="stateKet"><dt>State</dt><dd>{formatState(result.finalState)}</dd></div>
+            {!sandbox && <div className="anglePair"><dt>Target</dt><dd><Tex>{formatAngles(result.targetBloch)}</Tex></dd></div>}
+            <div className="anglePair"><dt>Current</dt><dd><Tex>{formatAngles(result.finalBloch)}</Tex></dd></div>
+            <div className="stateKet"><dt>State</dt><dd>{formatState(result.finalState).split(" + ").map((term,i)=><Tex key={i}>{(i?"+ ":"")+term}</Tex>)}</dd></div>
           </>
         )}
         {expansion && <div><dt>Fidelity expansion</dt><dd>{expansion}</dd></div>}
@@ -95,8 +96,8 @@ export function Analysis({ puzzle, result, probes, focusedProbe, moving, unitary
           <tbody>
             {result.cases.map((probe, i) => (
               <tr className="probe" key={probe.label} aria-current={focusedProbe === i}>
-                <th scope="row"><i className="dot" />{probe.startLabel}</th>
-                <td>{probe.targetLabel}</td>
+                <th scope="row"><i className="dot" /><Tex>{probe.startLabel}</Tex></th>
+                <td><Tex>{probe.targetLabel}</Tex></td>
                 <td className={show && probe.fidelity >= threshold ? "pass" : ""}>{show ? probeMatch(probe.fidelity) : "—"}</td>
               </tr>
             ))}
@@ -126,7 +127,7 @@ function Amplitudes({ state }: { state: QubitState }) {
               <line x2={20 * re} y2={-20 * im} strokeWidth="2" />
               <circle cx={20 * re} cy={-20 * im} r="2" fill="currentColor" />
             </svg>
-            <div>|{i}⟩ phase<br /><strong>{length < 1e-6 ? "—" : phase + "°"}</strong></div>
+            <div><Tex>{`|${i}⟩`}</Tex> phase<br /><strong>{length < 1e-6 ? "—" : <Tex>{phase + "°"}</Tex>}</strong></div>
           </div>
         );
       })}
@@ -193,7 +194,7 @@ export function Review({ gates, step, running, paused, togglePause, setStep, eps
   const finishing = running && !togglePause;
   const atPeak = step === peak?.step;
   const position = step ? `Gate ${index}, ${Math.round(fraction * 100)} percent complete` : "Starting state";
-  const description = turn ? <span><b>{renderGateSymbol(turn)}</b> {describeTurn(turn, epsilon, fraction)}</span>
+  const description = turn ? <span><b>{renderGateSymbol(turn)}</b> {prose(describeTurn(turn, epsilon, fraction))}</span>
     : <span>Starting state</span>;
   return (
     <div className={metric ? "review scoredReview" : "review"} aria-label="Shot review">

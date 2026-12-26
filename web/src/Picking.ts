@@ -1,6 +1,6 @@
 import * as T from "three";
 import type { Vec3 } from "./quantum";
-import { UP, line, glow } from "./Optics";
+import { UP, line, target } from "./Optics";
 
 export type PickMode = "state" | "axis";
 export type PickOptions = {
@@ -11,7 +11,7 @@ export type PickOptions = {
 // Picking happens on release so a drag still belongs to OrbitControls.
 // The visible hemisphere can be changed by orbiting either before or
 // during a pick. The math frame is the inverse of world() in Optics.
-export function surfacePicker(canvas: HTMLCanvasElement, camera: T.Camera, texture:T.Texture,
+export function surfacePicker(canvas: HTMLCanvasElement, camera: T.Camera,
   options: () => PickOptions, redraw: () => void) {
   const guide = new T.Group();
   const ray = new T.Raycaster();
@@ -20,13 +20,10 @@ export function surfacePicker(canvas: HTMLCanvasElement, camera: T.Camera, textu
   const location = new T.Vector2();
   const color = 0xffcf78;
   const segment = line([new T.Vector3(),UP],color,1,true);
-  const ring = new T.Mesh(new T.TorusGeometry(.054,.006,8,36), new T.MeshBasicMaterial({color}));
-  ring.position.y = 1;
-  ring.rotation.x = Math.PI/2;
-  const spot = glow(texture,color,.33);
+  const spot = target(color);
   spot.position.y = 1;
   guide.visible = false;
-  guide.add(segment,ring,spot);
+  guide.add(segment,spot);
   let dragging = false;
   let pointer: number | null = null;
 

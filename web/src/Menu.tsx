@@ -3,6 +3,7 @@ import { resumeLevel } from "./resume";
 import { PUZZLES } from "./quantum";
 import { puzzleModeFor, RANK_XP, completedCountForMode, modeTitle, nextPuzzleForMode, puzzlesForMode, unlockedIndexForMode, xpForPuzzle, type ProgressState, type PuzzleMode } from "./campaign";
 import { dayLabel, type DailyRecord } from "./daily";
+import { Tex } from "./Tex";
 import { Icon } from "./Icon";
 import { Tools, type Preferences } from "./Tools";
 
@@ -128,9 +129,12 @@ export default function Menu(props: MenuProps) {
         <Tools options={options} change={change} reset={resetProgress} />
       </header>
       <div className="menuBody">
-        <section className="resonator" aria-label="3D instrument">
+        <section className="resonator" aria-label="Bloch sphere and pure state equation">
           <MenuScene preview={preview} />
-          <div className="modelLabel"><Icon name="orbit" size={18} /> Drag to orbit</div>
+          <div className="stateEquation">
+            <Tex source={String.raw`\textcolor{#72d6f5}{|\psi\rangle} = \cos\frac{\textcolor{#ffda62}{\theta}}{2}|0\rangle + e^{i\textcolor{#79e3b0}{\phi}}\sin\frac{\textcolor{#ffda62}{\theta}}{2}|1\rangle`}>|ψ⟩ = cos(θ/2)|0⟩ + exp(iφ) sin(θ/2)|1⟩</Tex>
+          </div>
+          <div className="modelLabel">Drag to orbit</div>
         </section>
         {selected ? <Course mode={selected} progress={progress} start={startPuzzle} /> :
           <section className="menuIndex" aria-label="Game modes">

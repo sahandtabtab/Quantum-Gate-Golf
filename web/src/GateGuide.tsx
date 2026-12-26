@@ -1,3 +1,4 @@
+import { Tex, prose } from "./Tex";
 import { useState } from "react";
 import { describeTurn } from "./notation";
 import {
@@ -47,12 +48,12 @@ export default function GateGuide() {
       <div className="referenceKeys" role="group" aria-label="Select a gate">
         {GATES.map(key => (
           <button key={key} aria-pressed={key === name} title={STANDARD_GATES[key].description}
-            onClick={() => select(key)}>{STANDARD_GATES[key].symbol}</button>
+            onClick={() => select(key)}><Tex>{STANDARD_GATES[key].symbol}</Tex></button>
         ))}
       </div>
       <div className="referenceHeading row spread" aria-live="polite">
         <strong>{gate.description}</strong>
-        <span>{describeTurn(name)}</span>
+        <span>{prose(describeTurn(name))}</span>
       </div>
       <div className="referenceLabel row spread"><span>Input</span><span>Output &amp; Z probabilities</span></div>
       {INPUTS.map(({ label, state }) => {
@@ -63,21 +64,21 @@ export default function GateGuide() {
         return (
           <div className="referenceExample" role="group" key={label} aria-label={"Input " + label}>
             <div className="referenceInput">
-              <span>{label}</span>
+              <Tex>{label}</Tex>
               <Turn gate={gate} start={blochVector(state)} end={end} />
             </div>
             <div>
-              <div className="referenceOutput"><span>{alpha} +</span> <span>{beta}</span></div>
+              <div className="referenceOutput"><Tex>{alpha+" +"}</Tex> <Tex>{beta}</Tex></div>
               <div className="referenceOdds">
-                <span>P(0) {zero.toFixed(1)}%</span>
+                <span><Tex>P(0)</Tex> {zero.toFixed(1)}%</span>
                 <i aria-hidden="true"><i style={{ width: zero + "%" }} /></i>
-                <span>P(1) {(100 - zero).toFixed(1)}%</span>
+                <span><Tex>P(1)</Tex> {(100 - zero).toFixed(1)}%</span>
               </div>
             </div>
           </div>
         );
       })}
-      <p>Look down the axis toward the center. Positive turns go counterclockwise. (π/2)<sub>y</sub> means 90° around +y.</p>
+      <p>Look down the axis toward the center. Positive turns go counterclockwise. <Tex>(π/2)_y</Tex> means <Tex>90°</Tex> around <Tex>+y</Tex>.</p>
     </section>
   );
 }

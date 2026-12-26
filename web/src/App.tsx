@@ -1,3 +1,4 @@
+import { Tex, prose, Unitary } from "./Tex";
 import type { PickMode } from "./Picking";
 import { forgetLevels, rememberLevel } from "./resume";
 import { useCircuitDraft } from "./useCircuitDraft";
@@ -79,7 +80,7 @@ type ActiveRun = {
 
 function formatFidelityExpansion(expansion: { constant: number; linear: number; quadratic: number; absoluteLinear?: number }): ReactNode {
   if (expansion.absoluteLinear !== undefined) {
-    return <>F(ε) = 0.0000 + {expansion.absoluteLinear.toFixed(3)}|ε| + O(ε<sup>2</sup>)</>;
+    return <Tex>{`F(ε) = 0.0000 + ${expansion.absoluteLinear.toFixed(3)}|ε| + O(ε²)`}</Tex>;
   }
   const threshold = 0.0005;
   const terms = [`${expansion.constant.toFixed(4)}`];
@@ -96,7 +97,7 @@ function formatFidelityExpansion(expansion: { constant: number; linear: number; 
     addTerm(expansion.quadratic, "\u03b5\u00b2");
   }
 
-  return <>{`F(${"\u03b5"}) = ${terms.join(" ")} + O(${"\u03b5"}`}<sup>{remainderOrder}</sup>{")"}</>;
+  return <Tex>{`F(ε) = ${terms.join(" ")} + O(ε${remainderOrder===2?'²':'³'})`}</Tex>;
 }
 
 function successThresholdForPuzzle(puzzle: Puzzle): number {
@@ -107,7 +108,7 @@ export default function App() {
   const [options, setOptions] = useState(loadOptions);
   useEffect(() => storeOptions(options), [options]);
   return <FullDetail.Provider value={options.detail}>
-    <div className={options.detail ? "detailed" : "minimal"}>
+    <div data-board={options.board} className={options.detail ? "detailed" : "minimal"}>
       <Game options={options} setOptions={setOptions} />
     </div>
   </FullDetail.Provider>;
@@ -139,7 +140,6 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
   const step = reviewStep ?? (isRunning ? progressStep : displaySequence.length);
   const activeGate = Math.max(0, Math.ceil(step) - 1);
   const [resultRevealed, setResultRevealed] = useState(false);
-  const [celebrationNonce, setCelebrationNonce] = useState(0);
   const [progress, setProgress] = useState<ProgressState>(() => loadProgress());
   const [earned, setEarned] = useState(0);
   const [hintNotice, setHintNotice] = useState("");
@@ -536,7 +536,6 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
     } else {
       playWin();
     }
-    setCelebrationNonce((current) => current + 1);
     if (shared) return;
     if (isDaily) {
       setDaily((previous) => dailyWin(previous, today, activeRun.result.score, activeRun.sequence.length));
@@ -644,7 +643,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
   };
 
   const showReadout = resultRevealed || isRunning || reviewStep !== null;
-  const readoutValue = (value: string) => showReadout ? value : "—";
+  const readoutValue = (value: string) => showReadout ? (value.includes("°")?<Tex>{value}</Tex>:value) : "—";
 
   const setSandboxPreset = (thetaDegrees: string, phiDegrees: string) => {
     if (isRunning) {
@@ -796,18 +795,18 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
             <span className="levelNo">{levelName}</span>
             <h1>{renderMathLabel(puzzle.title)}</h1>
             {unitarySpec ? (
-              <p className="unitarySpec"><strong>Target unitary:</strong><span>{unitarySpec}</span></p>
+              <p className="unitarySpec"><strong>Target unitary:</strong><span><Unitary spec={unitarySpec} /></span></p>
             ) : isRobust ? (
-              <p>|0⟩ → {puzzle.id === "robust_bit_flip" ? "|1⟩" : "|+x⟩"}</p>
+              <p><Tex>{puzzle.id === "robust_bit_flip" ? "|0⟩ → |1⟩" : "|0⟩ → |+x⟩"}</Tex></p>
             ) : !isSandbox && (
-              <p>{shared ? "Start at "+formatAngles(blochVector(primaryCase.startState)) : "Rotate |0⟩ onto the target."}{isDaily && " New puzzle at midnight."}</p>
+              <p>{shared ? <>Start at <Tex>{formatAngles(blochVector(primaryCase.startState))}</Tex></> : <>Rotate <Tex>|0⟩</Tex> onto the target.</>}{isDaily && " New puzzle at midnight."}</p>
             )}
             {isRobust && <p aria-label="Robust overrotation error" className="robustError">
-              <span>Fractional overrotation: ε = {activeOverrotationEpsilon}</span>
+              <span>Fractional overrotation: <Tex>{`ε = ${activeOverrotationEpsilon}`}</Tex></span>
             </p>}
             {!isSandbox && <div className="goal">
               <span>{isRobust ? `Use exactly ${puzzle.gateLimit} gates` : `Gate limit: ${puzzle.gateLimit}`}</span>
-              <span>≥ {(puzzleSuccessThreshold * 100).toFixed(1)}% fidelity</span>
+              <span><Tex>{`≥ ${(puzzleSuccessThreshold * 100).toFixed(1)}%`}</Tex> fidelity</span>
             </div>}
           </div>
             <div className="missionState" aria-live="polite">
@@ -823,14 +822,14 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
               )}
             </div>
           {resultRevealed && !isSandbox && <p role="status" className="coach">
-            {lessonFor(puzzle, result, displaySequence, solved, earlierPeak, activeOverrotationEpsilon)}
+            {prose(lessonFor(puzzle, result, displaySequence, solved, earlierPeak, activeOverrotationEpsilon))}
           </p>}
         </section>
           {isSandbox ? <div className="sandboxTools">
             <section className="panelSection sandboxStatePanel" aria-label="Sandbox initial state">
                 <div className="sectionHeader">
                   <h3>Initial state</h3>
-                  <span className="sandboxStateKet row">{sandboxProbeMode === "trio" ? "probes" : <>|ψ₀⟩ {pickControl("state")}</>}</span>
+                  <span className="sandboxStateKet row">{sandboxProbeMode === "trio" ? "probes" : <><Tex>|ψ₀⟩</Tex> {pickControl("state")}</>}</span>
                 </div>
                 <div className="sandboxProbeToggle" role="group" aria-label="Sandbox probe view">
                   <button type="button" className={sandboxProbeMode === "single" ? "active" : ""} onClick={() => setSandboxProbeView("single")} disabled={isRunning}>Single state</button>
@@ -840,7 +839,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
                 <>
                 <div className="angleInputGrid">
                   <label>
-                    <span>θ (deg)</span>
+                    <span><Tex>θ</Tex> (deg)</span>
                     <input
                       type="number"
                       min="0"
@@ -852,7 +851,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
                     />
                   </label>
                   <label>
-                    <span>φ (deg)</span>
+                    <span><Tex>φ</Tex> (deg)</span>
                     <input
                       type="number"
                       step="1"
@@ -862,18 +861,18 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
                     />
                   </label>
                 </div>
-                <p className="sandboxStateReadout">{formatAngles(blochVector(sandboxInitialState))}</p>
+                <p className="sandboxStateReadout"><Tex>{formatAngles(blochVector(sandboxInitialState))}</Tex></p>
                 <div className="presetRow" aria-label="Initial state presets">
-                  <button type="button" className="statePresetButton" onClick={() => setSandboxPreset("0", "0")} disabled={isRunning}>|0⟩</button>
-                  <button type="button" className="statePresetButton" onClick={() => setSandboxPreset("90", "0")} disabled={isRunning}>|+x⟩</button>
-                  <button type="button" className="statePresetButton" onClick={() => setSandboxPreset("90", "90")} disabled={isRunning}>|+y⟩</button>
+                  <button type="button" className="statePresetButton" onClick={() => setSandboxPreset("0", "0")} disabled={isRunning}><Tex>|0⟩</Tex></button>
+                  <button type="button" className="statePresetButton" onClick={() => setSandboxPreset("90", "0")} disabled={isRunning}><Tex>|+x⟩</Tex></button>
+                  <button type="button" className="statePresetButton" onClick={() => setSandboxPreset("90", "90")} disabled={isRunning}><Tex>|+y⟩</Tex></button>
                 </div>
                 </>
                 ) : (
                   <div className="sandboxProbeList" aria-label="Sandbox unitary probes">
-                    <span>|0⟩</span>
-                    <span>|+x⟩</span>
-                    <span>|+y⟩</span>
+                    <span><Tex>|0⟩</Tex></span>
+                    <span><Tex>|+x⟩</Tex></span>
+                    <span><Tex>|+y⟩</Tex></span>
                   </div>
                 )}
               </section>
@@ -885,15 +884,15 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
                 </div>
                 <div className="angleInputGrid axisInputGrid" aria-label="Rotation axis">
                   <label>
-                    <span>n<sub>x</sub></span>
+                    <span><Tex>n_x</Tex></span>
                     <input type="number" step="0.1" value={sandboxRotationAxisX} onChange={(event) => setSandboxRotationAxisX(event.target.value)} disabled={isRunning} />
                   </label>
                   <label>
-                    <span>n<sub>y</sub></span>
+                    <span><Tex>n_y</Tex></span>
                     <input type="number" step="0.1" value={sandboxRotationAxisY} onChange={(event) => setSandboxRotationAxisY(event.target.value)} disabled={isRunning} />
                   </label>
                   <label>
-                    <span>n<sub>z</sub></span>
+                    <span><Tex>n_z</Tex></span>
                     <input type="number" step="0.1" value={sandboxRotationAxisZ} onChange={(event) => setSandboxRotationAxisZ(event.target.value)} disabled={isRunning} />
                   </label>
                 </div>
@@ -961,7 +960,6 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
                 {picking==="axis"?"Tap the sphere to set the axis":"Tap the sphere to set the start"} <Icon name="close" size={15}/>
               </button>
             )}
-            {solved && celebrationNonce > 0 && <div className="celebrationBurst" key={celebrationNonce} aria-hidden="true" />}
           </div>
           <div className="stageFooter">
             {isDesign ? (
@@ -969,7 +967,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
             ) : (
               <div className="legend">
                 {showProbeVectors ? activePuzzleCases.map((probe) => (
-                  <span key={probe.label}><i className="dot" />{probe.startLabel}</span>
+                  <span key={probe.label}><i className="dot" /><Tex>{probe.startLabel}</Tex></span>
                 )) : (
                   <><span><i className="dot" />Qubit</span>{!isSandbox && <span><i className="dot goalDot" />Target</span>}</>
                 )}
@@ -1066,8 +1064,8 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
                     >
                       <span>{renderGateSymbol(gateName)}</span>
                       <GateDiagram gate={gateName} />
-                      <small>{isRobust ? describeTurn(gateName).split(" ")[0] : visibleGateOrder.length > 4
-                        ? describeTurn(gateName).replace("around +", "").replace("around x + z", "x+z") : description}</small>
+                      <small>{prose(isRobust ? describeTurn(gateName).split(" ")[0] : visibleGateOrder.length > 4
+                        ? describeTurn(gateName).replace("around +", "").replace("around x + z", "x+z") : description)}</small>
                     </button>
                   );
                 })}

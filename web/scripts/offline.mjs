@@ -13,6 +13,7 @@ const result = await build({
   define: { "import.meta.env.VITE_GAME_ICON": JSON.stringify(icon) },
   build: {
     write: false,
+    assetsInlineLimit: Infinity,
     copyPublicDir: false,
     cssCodeSplit: false,
     modulePreload: false,
@@ -42,7 +43,7 @@ if (!html.includes(js) || !html.includes(css) || !css.includes(font) || !js.incl
 }
 
 const licenses = await Promise.all([
-  "public/fonts/Space-Grotesk-OFL.txt", "node_modules/three/LICENSE",
+  "public/fonts/Space-Grotesk-OFL.txt", "node_modules/three/LICENSE", "node_modules/katex/LICENSE",
   "node_modules/react/LICENSE", "node_modules/react-dom/LICENSE", "node_modules/scheduler/LICENSE",
 ].map(async file => file + "\n" + await readFile(file, "utf8")));
 const credits = licenses.join("\n\n").replaceAll("&", "&amp;").replaceAll("<", "&lt;");

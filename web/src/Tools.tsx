@@ -1,16 +1,17 @@
+import { Tex, prose } from "./Tex";
 import { createContext, useEffect, useRef, useState } from "react";
 import { Icon, type IconName } from "./Icon";
 import GateGuide from "./GateGuide";
 
-export type Options = { sound: boolean; speed: number; detail: boolean };
+export type Options = { sound: boolean; speed: number; detail: boolean; board: 'green' | 'charcoal' };
 export const FullDetail = createContext(false);
 const KEY = "qubit-golf-options";
 
 export function loadOptions(): Options {
-  const defaults = { detail: false, sound: true, speed: 1 };
+  const defaults: Options = { board: 'green', detail: false, sound: true, speed: 1 };
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}");
-    return { detail: saved.detail === true, sound: saved.sound !== false, speed: [0.5, 1, 2].includes(saved.speed) ? saved.speed : 1 };
+    return { board: saved.board === 'charcoal' ? 'charcoal' : 'green', detail: saved.detail === true, sound: saved.sound !== false, speed: [0.5, 1, 2].includes(saved.speed) ? saved.speed : 1 };
   } catch {
     return defaults;
   }
@@ -45,6 +46,11 @@ export function Tools({ options, change, reset, compact = false, lab = false, pa
 
   return (
     <div className="tools">
+      {!compact && <button className="tool boardToggle" title={"Switch to "+(options.board==="green"?"charcoal":"chalkboard")}
+        aria-label={"Switch to "+(options.board==="green"?"charcoal":"chalkboard")}
+        onClick={()=>change({...options,board:options.board==="green"?"charcoal":"green"})}>
+        <span aria-hidden="true" />{options.board==="green"?"Chalkboard":"Charcoal"}
+      </button>}
       <button className={compact ? "tool" : "tool withLabel"} title="How to play" aria-label="Open guide" onClick={() => setSheet("guide")}>
         <Icon name="guide" />{!compact && <span>How to play</span>}
       </button>
@@ -68,6 +74,12 @@ export function Tools({ options, change, reset, compact = false, lab = false, pa
                 <button className="quiet" onClick={() => change({ ...options, sound: !options.sound })}>
                   <Icon name={options.sound ? "sound" : "muted"} /> {options.sound ? "On" : "Off"}
                 </button>
+              </div>
+              <div className="optionRow">Board
+                <div className="switches">
+                  <button aria-pressed={options.board==="green"} onClick={()=>change({...options,board:"green"})}>Chalkboard</button>
+                  <button aria-pressed={options.board==="charcoal"} onClick={()=>change({...options,board:"charcoal"})}>Charcoal</button>
+                </div>
               </div>
               <div className="optionRow">Visuals
                 <div className="switches">
@@ -94,26 +106,26 @@ export function Tools({ options, change, reset, compact = false, lab = false, pa
               {sheet === "guide" && lab && (
                 <>
                   <Lesson icon="flask" title="Start with the preset">Run the example, then change one pulse. A full sequence replaces the selected pulse. In Pulse control, paint the field strength by dragging across the samples.</Lesson>
-                  <Lesson icon="orbit" title="Read the sphere">Cyan tracks the state or ensemble mean. The spokes sample the spread of 401 spins. Amber marks negative offsets and violet marks positive offsets. In Interference the left arc is the dark port and the right arc is the bright port.</Lesson>
+                  <Lesson icon="orbit" title="Read the sphere">Cyan tracks the state or ensemble mean. The spokes sample the spread of 401 spins. Amber marks negative offsets and violet marks positive offsets. In Interference the left bar is the dark port and the right bar is the bright port.</Lesson>
                   <Lesson icon="pulse" title="Inspect a moment">Pause or scrub the timeline. Drag the smaller graph to highlight a spin or preview a measurement axis or reference phase. This preview leaves the score unchanged.</Lesson>
                 </>
               )}
               {sheet === "guide" && pairs && (
                 <>
                   <Lesson icon="circuit" title="Build two wires">Choose A or B for a single-qubit gate. A dot marks a control. Select a gate to move it or remove it. When the circuit is full, choosing a gate replaces the selection.</Lesson>
-                  <Lesson icon="orbit" title="Read the link">Each globe shows the local state of one qubit. When the arrows shrink and the link brightens, the pair becomes entangled. Concurrence ranges from 0 for a product state to 1 for a maximally entangled pair.</Lesson>
+                  <Lesson icon="orbit" title="Read the pair">Each globe shows the local state of one qubit. As the pair becomes entangled, the local arrows shrink. Concurrence ranges from 0 for a product state to 1 for a maximally entangled pair.</Lesson>
                     <Lesson icon="target" title="Compare target">Two pairs can look identical on the spheres. Compare their predicted outcomes, then try the suggested detector axes to see where the probabilities differ most. In XY, A measures X and B measures Y.</Lesson>
                   <Lesson icon="pulse" title="Test a prediction">Select X, Y or Z for each detector. Measure one qubit on a copy, then check what you can predict about the other. Restore the copy to try again.</Lesson>
                 </>
               )}
               {sheet === "guide" && rush && <>
-                <Lesson icon="bolt" title="Make one turn">Pick the gate that carries the cyan arrow to the coral rings. Each choice runs immediately. You can also use keys 1–4.</Lesson>
+                <Lesson icon="bolt" title="Make one turn">Pick the gate that carries the cyan arrow to the gold point. Each choice runs immediately. You can also use keys 1–4.</Lesson>
                 <Lesson icon="replay" title="Compare paths">After a miss, select See why. The dashed trail shows the path you tried while the correct move plays. The clock waits while you study the result.</Lesson>
               </>}
               {sheet === "guide" && !lab && !pairs && !rush && (
                 <>
                   <Lesson icon="aim" title="Find your target">
-                    The cyan arrow shows your qubit. It starts at |0⟩, the north pole. In state transfer, aim for the coral marker. Drag the sphere to change your view.
+                    The cyan arrow shows your qubit. It starts at |0⟩, the north pole. In state transfer, aim for the gold point. Drag to orbit. The dashed half of the equator is behind the sphere’s center. A gold dashed line shows the active rotation axis.
                   </Lesson>
                   <Lesson icon="circuit" title="Build from left to right">
                     Each gate rotates the arrow. Add gates within the limit, then press RUN. Order matters! Try swapping two gates and compare the paths.
@@ -128,7 +140,7 @@ export function Tools({ options, change, reset, compact = false, lab = false, pa
                   <p>θ measures tilt from north. ϕ measures the angle around the equator from +x toward +y. At the poles, any ϕ gives the same point.</p>
                 </>
               )}
-              {sheet === "gates" && lab && <p>The lab uses signed rotation pulses. A free interval τ advances the clock with the drive off. Open Systems uses T₁ for relaxation and T₂ for pure dephasing. In Pulse control each slice is 0.25 time units long, with strengths in radians per unit time divided by π.</p>}
+              {sheet === "gates" && lab && <p>The lab uses signed rotation pulses. A free interval <Tex>τ</Tex> advances the clock with the drive off. Open Systems uses <Tex>T₁</Tex> for relaxation and <Tex>T₂</Tex> for pure dephasing. In Pulse control each slice is 0.25 time units long, with strengths in radians per unit time divided by <Tex>π</Tex>.</p>}
               {sheet === "gates" && pairs && <>
                 <Lesson icon="circuit" title="Controlled gates">CNOT flips the target bit in the branch with control bit 1. CZ changes the sign of |11⟩. SWAP exchanges A and B.</Lesson>
                 <p>A is the first bit of each label. H can create a superposition on one wire. The controlled gates can then entangle the two.</p>
@@ -145,8 +157,8 @@ export function Tools({ options, change, reset, compact = false, lab = false, pa
               {sheet === "scoring" && rush && <p>You have 60 seconds of decision time. A hit earns 100 points plus up to 100 extra for a streak. A miss costs five seconds and ends the streak. Your best total is saved on this device.</p>}
               {sheet === "scoring" && !lab && !pairs && !rush && (
                 <>
-                  <Lesson icon="target" title="State-to-state transfer">Reach 99.9% fidelity. The squared overlap |⟨target|ψ⟩|² is 1 for the same point and 0 for the opposite pole.</Lesson>
-                  <Lesson icon="cube" title="Unitary design">Match the rotation on the whole sphere. Gate fidelity |Tr(V†U)| / 2 compares your circuit U with the target V, ignoring global phase. Aim for 99.9%.</Lesson>
+                  <Lesson icon="target" title="State-to-state transfer">Reach 99.9% fidelity. The squared overlap <Tex source="|\langle \psi_{\mathrm{target}} \mid \psi \rangle|^2">|⟨target|ψ⟩|²</Tex> is 1 for the same point and 0 for the opposite pole.</Lesson>
+                  <Lesson icon="cube" title="Unitary design">Match the rotation on the whole sphere. Gate fidelity <Tex source="|\operatorname{Tr}(V^\dagger U)|/2">|Tr(V†U)| / 2</Tex> compares your circuit <Tex>U</Tex> with the target <Tex>V</Tex>, ignoring global phase. Aim for 99.9%.</Lesson>
                   <Lesson icon="shield" title="Robust gate design">Every pulse runs 10% too long. Use the exact gate count and reach 99.8%. The expansion estimates sensitivity near zero error.</Lesson>
                   <p>Fidelity earns up to 1,000 points. Solving adds 200, plus 75 for each unused gate. First clears award XP. Daily shots build a separate streak and refresh at local midnight.</p>
                 </>
@@ -163,7 +175,7 @@ function Lesson({ icon, title, children }: { icon: IconName; title: string; chil
   return (
     <div className="lesson">
       <Icon name={icon} size={24} />
-      <div><h3>{title}</h3><p>{children}</p></div>
+      <div><h3>{title}</h3><p>{typeof children==="string"?prose(children):children}</p></div>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { Tex, prose } from "./Tex";
 import { useRef, useState } from "react";
 import { ExportPython } from "./ExportPython";
 import { makeChallenge } from "./challenge";
@@ -65,7 +66,7 @@ export function Circuit({ draft, played, limit, start, end, running, active, sel
       <div className={`circuitBoard ${slice.length >= 6 ? "dense" : ""}`}>
         {offset ? (
           <button className="pageWire" disabled={running} aria-label="Previous gates" onClick={() => select(offset - 1)}><Icon name="left" size={16} /></button>
-        ) : <span className="ket">{start}</span>}
+        ) : <span className="ket">{prose(start)}</span>}
         <div className="circuitWire" aria-label="Current gate sequence">
           {!gates.length && <span className="wireEmpty">Choose a gate</span>}
           {slice.map((gate, i) => {
@@ -93,18 +94,18 @@ export function Circuit({ draft, played, limit, start, end, running, active, sel
                   drag(null);
                 }}
               >
-                <span>{isCustomRotationGate(gate) && slice.length > 3 ? <>R<sub>n</sub></> : renderGateSymbol(gate)}</span>
+                <span>{isCustomRotationGate(gate) && slice.length > 3 ? <Tex>R_n</Tex> : renderGateSymbol(gate)}</span>
               </button>
             );
           })}
         </div>
         {more ? (
           <button className="pageWire" disabled={running} aria-label="More gates" onClick={() => select(offset + windowSize)}><Icon name="right" size={16} /></button>
-        ) : <span className="ket">{end}</span>}
+        ) : <span className="ket">{prose(end)}</span>}
       </div>
       {selected && !running ? (
         <div className="row spread editBar">
-          <span>{focus + 1}. {describeTurn(selected)}</span>
+          <span>{focus + 1}. {prose(describeTurn(selected))}</span>
           <div className="row">
             <button aria-label={`Move ${name} left`} disabled={!focus} onClick={() => move(focus, focus - 1)}><Icon name="left" size={16} /></button>
             <button aria-label={`Move ${name} right`} disabled={focus === last} onClick={() => move(focus, focus + 1)}><Icon name="right" size={16} /></button>
@@ -112,7 +113,7 @@ export function Circuit({ draft, played, limit, start, end, running, active, sel
           </div>
         </div>
       ) : (
-        <div className="editBar empty">{running && selected ? describeTurn(selected) : "Gates run from left to right"}</div>
+        <div className="editBar empty">{running && selected ? prose(describeTurn(selected)) : "Gates run from left to right"}</div>
       )}
       </div>
       {palette}
@@ -210,7 +211,7 @@ export function CircuitLibrary(props: LibraryProps) {
                 {entry.gates.map((gate, i) => <span className={gateFamily(gate)} key={i} title={describeTurn(gate)}>{renderGateSymbol(gate)}</span>)}
               </div>
               <div className="row spread">
-                {entry.start && <small>{entry.start.mode === "trio" ? "Three probes" : `θ ${entry.start.theta}°, ϕ ${entry.start.phi}°`}</small>}
+                {entry.start && <small>{entry.start.mode === "trio" ? "Three probes" : <Tex>{`θ ${entry.start.theta}°, ϕ ${entry.start.phi}°`}</Tex>}</small>}
                 <div className="row">
                   <button className="quiet" onClick={() => { restore(entry); close(); }}>Load draft</button>
                   <button className="quiet" onClick={() => { compare(entry.gates); close(); }}>Compare</button>

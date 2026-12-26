@@ -178,7 +178,7 @@ export default function Rush({ exit, click, win, miss, options, change }: RushPr
                 <p className="levelNo">{phase === "ready" ? "60 second challenge" : hits + " of " + attempts + " targets hit"}</p>
                 <h1>{phase === "ready" ? "Gate Rush" : score + " points"}</h1>
                 {phase === "ready" ? <>
-                  <p>Pick one gate to send the <b>cyan arrow</b> to the <em>coral target</em>. Each choice runs immediately.</p>
+                  <p>Pick one gate to send the <b>cyan arrow</b> to the <em>gold target</em>. Each choice runs immediately.</p>
                   <p>Start at 100 points per hit. Build a streak to earn up to 200. Miss and lose 5 seconds. The timer pauses during each rotation.</p>
                 </> : <p>Personal best <b>{best}</b>. Try another round to sharpen your instincts.</p>}
                 <button className="primaryButton" onClick={() => next(true)}><Icon name="bolt" />{phase === "ready" ? "Start rush" : "Play again"}</button>

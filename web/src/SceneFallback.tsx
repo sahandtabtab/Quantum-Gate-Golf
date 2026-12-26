@@ -1,9 +1,12 @@
-import { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { memo, useEffect, useContext, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import type { GameProps, LabProps } from "./BlochScene";
 import type { PairProps } from "./PairView";
 import type { Playback, SceneModel } from "./Scene";
 import { pairFrame } from "./pairs";
 import { gateRotation, rotateBlochVector, type Vec3 } from "./quantum";
+import { Tex } from "./Tex";
+import { FullDetail } from "./Tools";
+import { examples, polar } from "./coordinates";
 import "./fallback.css";
 
 export default function SceneFallback({ model, clock }: { model: SceneModel; clock: Playback }) {
@@ -18,13 +21,13 @@ export default function SceneFallback({ model, clock }: { model: SceneModel; clo
   const pair = "bases" in model;
   const menu = "preview" in model;
   const reset = "resetView" in model ? model.resetView : 0;
-  const auto = menu || ("orbit" in model && model.orbit);
+  const auto = ("orbit" in model && model.orbit);
 
   useEffect(() => {
-    setAngles(HOME);
+    setAngles(menu ? {yaw:.604,tilt:.398} : HOME);
     setZoom(1);
     setCursor(null);
-  }, [reset]);
+  }, [reset,menu]);
   useEffect(() => {
     if (!auto || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let last = 0;
@@ -73,7 +76,7 @@ export default function SceneFallback({ model, clock }: { model: SceneModel; clo
     });
     if (picking) setCursor(null);
   }
-  const h = 147 / zoom, w = pair ? 304 : h;
+  const h = (menu ? 133 : 147) / zoom, w = pair ? 304 : h;
   return <div className={"sceneMount fallbackMount" + (picking ? " selecting" : "")} data-testid={pair ? "pair-scene" : "bloch-scene"}>
     <svg ref={svg} viewBox={`${-w} ${-h} ${2 * w} ${2 * h}`} role="img"
       aria-label={pair ? "Two qubits. Drag to orbit both spheres." : "Bloch sphere. Drag to orbit."}
@@ -104,10 +107,9 @@ export default function SceneFallback({ model, clock }: { model: SceneModel; clo
   </div>;
 }
 
-const CYAN = "#53eaff", GOLD = "#ffc26d", VIOLET = "#ce9eff", RED = "#ff7988";
+const CYAN = "#72d6f5", GOLD = "#ffb680", VIOLET = "#d3a9fc", GOAL = "#ffda62";
 const COLORS = [CYAN, GOLD, VIOLET];
 const AXES: Record<"X" | "Y" | "Z", Vec3> = { X: [1, 0, 0], Y: [0, 1, 0], Z: [0, 0, 1] };
-const TAU = 2 * Math.PI;
 const HOME = { yaw: -.92, tilt: .4 };
 
 // Orthographic projection in the same positive-z-up Bloch frame as the game.
@@ -127,7 +129,8 @@ function camera({ yaw, tilt }: typeof HOME) {
     const { x, y } = project(v, scale);
     return x.toFixed(2) + "," + y.toFixed(2);
   }
-  return { project, surface, point };
+  const depth = ([x,y,z]:Vec3)=>a*(c*x+s*y)+b*z;
+  return { project, surface, point, depth };
 }
 type Camera = ReturnType<typeof camera>;
 
@@ -135,60 +138,50 @@ function arc(count: number, at: (t: number) => Vec3) {
   return Array.from({ length: count + 1 }, (_, i) => at(i / count));
 }
 
-const meridians = Array.from({ length: 8 }, (_, i) => arc(72, (t) => {
-  const longitude = i * Math.PI / 8;
-  return [Math.cos(longitude) * Math.sin(TAU * t), Math.sin(longitude) * Math.sin(TAU * t), Math.cos(TAU * t)];
-}));
-function latitude(z: number) {
-  const r = Math.sqrt(1 - z * z);
-  return arc(72, (t) => [r * Math.cos(TAU * t), r * Math.sin(TAU * t), z]);
-}
-const mesh = [...meridians, ...[-.92, -.71, -.38, .38, .71, .92].map(latitude)];
-const equator = latitude(0);
 const labels: [Vec3, string][] = [
-  [AXES.Z, "|0⟩"], [[0, 0, -1], "|1⟩"], [AXES.X, "+x"], [[-1, 0, 0], "−x"], [AXES.Y, "+y"], [[0, -1, 0], "−y"],
+  [AXES.Z, "|0⟩"], [[0,0,-1], "|1⟩"], [AXES.X, "x"], [AXES.Y, "y"],
 ];
 
-type SurfaceProps = { lens: Camera; labelsVisible: boolean; color: string; small?: boolean };
-const Surface = memo(function Surface({ lens, labelsVisible, color, small }: SurfaceProps) {
-  const id = useId();
+function Tag({x,y,text,size=10,color="#f6f4e9"}:{x:number;y:number;text:string;size?:number;color?:string}) {
+  return <foreignObject x={x-17} y={y-13} width="34" height="26" pointerEvents="none" aria-hidden="true">
+    <div style={{display:"grid",height:"100%",placeItems:"center",fontSize:size,color}}><Tex>{text}</Tex></div>
+  </foreignObject>;
+}
+
+type SurfaceProps = { lens: Camera; labelsVisible: boolean; small?: boolean };
+const Surface = memo(function Surface({ lens, labelsVisible, small }: SurfaceProps) {
+  const full=useContext(FullDetail);
   return (
-    <g fill="none">
-      <defs>
-        <radialGradient id={id}>
-          <stop stopColor={color} stopOpacity=".16" />
-          <stop offset=".22" stopColor="#123652" stopOpacity=".22" />
-          <stop offset=".8" stopColor="#0a1e36" stopOpacity=".75" />
-          <stop offset=".965" stopColor="#19466a" stopOpacity=".65" />
-          <stop offset="1" stopColor={color} stopOpacity=".63" />
-        </radialGradient>
-      </defs>
-      <circle r={100} fill={`url(#${id})`} stroke={color} strokeOpacity=".68" strokeWidth=".65" />
-      <path d={mesh.map((line) => "M" + line.map((v) => lens.point(v)).join("L")).join("")}
-        stroke="#91c7ec" strokeWidth=".38" opacity=".32" />
-      <path d={"M" + equator.map((v) => lens.point(v, 109)).join("L")} stroke={color} strokeWidth=".6" opacity=".7" />
-      <path d={"M" + equator.map((v) => lens.point(v, 112)).join("L")} stroke="#a4ccdf" strokeWidth="3"
-        strokeDasharray=".34 2.55" opacity=".65" />
-      {labelsVisible && labels.map(([v, text]) => {
-        const pos = lens.project(v, 126);
-        return <g key={text}>
-          <path d={"M0,0L" + lens.point(v, 115)} stroke="#c7dfee" strokeDasharray="2 2" strokeWidth=".75" opacity=".68" />
-          <text x={pos.x} y={pos.y} fontSize={small ? 13 : 9}>{text}</text>
-        </g>;
-      })}
+    <g fill="none" stroke="#f6f4e9">
+      <circle r={100} fill="#ffffff" fillOpacity=".03" strokeOpacity=".92" strokeWidth=".65" />
+      {labelsVisible && <>
+        {(full ? [0,1,2] : [0]).map(i=>{
+          const at=(t:number):Vec3=>i===0 ? [Math.cos(t),Math.sin(t),0] :
+            i===1 ? [Math.cos(t),0,Math.sin(t)] : [0,Math.cos(t),Math.sin(t)];
+          const start=Math.atan2(lens.depth(at(Math.PI/2)),lens.depth(at(0)))-Math.PI/2;
+          return [0,1].map(back=><polyline key={i+"-"+back}
+            points={arc(90,t=>at(start+Math.PI*(t+back))).map(v=>lens.point(v)).join(" ")}
+            strokeWidth=".65" opacity={(back?.51:.8)*(i?.4:1)} strokeDasharray={back?"3 3":undefined} />);
+        })}
+        {labels.map(([v, text]) => {
+          const end=lens.project(v,111);
+          const r=Math.hypot(end.x,end.y);
+          if(r<20) return null;
+          const pos=lens.project(v, r>80 && r<100 ? 111*112/r : 124);
+          return <g key={text}>
+            <path d={"M0,0L" + lens.point(v, text==="|1⟩"?100:110)} strokeDasharray={text==="|1⟩"?"3 3":undefined} strokeWidth=".62" opacity=".8" />
+            {text!=="|1⟩" && <path transform={`translate(${end.x} ${end.y}) rotate(${Math.atan2(end.y,end.x)*180/Math.PI})`} d="M0 0L-6 -1.6V1.6Z" fill="#f6f4e9" stroke="none" />}
+            <Tag {...pos} text={text} size={small?13:10}/>
+          </g>;
+        })}
+      </>}
     </g>
   );
 });
 
-function Marker({ lens, vector, color = RED }: { lens: Camera; vector: Vec3; color?: string }) {
+function Marker({ lens, vector, color = GOAL }: { lens: Camera; vector: Vec3; color?: string }) {
   const { x, y } = lens.project(vector);
-  return (
-    <g className="fallbackMarker" stroke={color} fill="none">
-      <line x2={x} y2={y} strokeDasharray="3 2" strokeWidth=".8" />
-      <circle cx={x} cy={y} r="9" strokeWidth=".7" />
-      <circle cx={x} cy={y} r="5.5" strokeWidth="1.5" />
-    </g>
-  );
+  return <circle className="fallbackMarker" cx={x} cy={y} r="3" fill={color} />;
 }
 
 function Arrow({ lens, v, color }: { lens: Camera; v: Vec3; color: string }) {
@@ -242,7 +235,7 @@ function Game({ p, lens, clock }: { p: GameProps; lens: Camera; clock: Playback 
   const t = p.reviewStep ?? turns;
   const visible = (i: number) => p.focusedProbe === undefined || p.focusedProbe === i;
   return <>
-    <Surface lens={lens} color={CYAN} labelsVisible={!p.presentation} />
+    <Surface lens={lens} labelsVisible={!p.presentation} />
     {p.ghostVectors?.map((states, i) => {
       if (!visible(i)) return null;
       const gates = p.ghostSequence ?? [];
@@ -271,7 +264,7 @@ function Lab({ p, lens }: { p: LabProps; lens: Camera }) {
   const cloud = frame.vectors.length > 1;
   const bright = (1 + frame.overlap.re * Math.cos(phi) + frame.overlap.im * Math.sin(phi)) / 2;
   return <>
-    <Surface lens={lens} labelsVisible={!p.cinematic} color={CYAN} />
+    <Surface lens={lens} labelsVisible />
     {cloud && [GOLD, VIOLET].map((color, half) => {
       const mid = Math.floor(frame.vectors.length / 2);
       const group = frame.vectors.slice(half * mid, (half + 1) * mid + 1);
@@ -286,8 +279,8 @@ function Lab({ p, lens }: { p: LabProps; lens: Camera }) {
       const color = sign < 0 ? GOLD : CYAN;
       const amount = sign < 0 ? 1 - bright : bright;
       return <g key={sign} stroke={color} fill="none" transform={`scale(${sign},1)`}>
-        <path d="M103 68 A123 123 0 0 0 103 -68" opacity=".36" />
-        <path d="M103 68 A123 123 0 0 0 103 -68" strokeWidth="3" pathLength="1" strokeDasharray={`${Math.max(0, amount)} 1`} />
+        <path d="M117 50V-50" opacity=".36" />
+        <path d="M117 50V-50" strokeWidth="3" pathLength="1" strokeDasharray={`${Math.max(0, amount)} 1`} />
       </g>;
     }) : <>
       {!p.cinematic && <Marker lens={lens} vector={p.target} />}
@@ -295,15 +288,6 @@ function Lab({ p, lens }: { p: LabProps; lens: Camera }) {
         vector={cloud ? frame.vectors[scan] : [Math.sin(phi), 0, Math.cos(phi)]} />}
     </>}
   </>;
-}
-
-function Link({ strength }: { strength: number }) {
-  return <g opacity={strength} fill="none">
-    {Array.from({ length: 13 }, (_, i) => {
-      const y = Math.sin(i * .49) * strength * 49;
-      return <path key={i} d={`M-156 0C-68 ${y} 68 ${-y} 156 0`} stroke={VIOLET} strokeWidth={1.2} opacity=".55" />;
-    })}
-  </g>;
 }
 
 function Pair({ p, lens }: { p: PairProps; lens: Camera }) {
@@ -315,13 +299,12 @@ function Pair({ p, lens }: { p: PairProps; lens: Camera }) {
   const goal = p.target && pairFrame(p.target);
   const frame = run.at(progress);
   return <>
-    <Link strength={frame.concurrence} />
     {[frame.a, frame.b].map((v, i) => {
       const axis = p.measurementAxes?.[i] ?? AXES[p.bases[i]];
       const pos = lens.project(axis);
       return <g key={i} transform={`translate(${i ? 156 : -156},0)`}>
         <text y="-139" fontSize={15} style={{ fill: COLORS[i] }}>{i ? "B" : "A"}</text>
-        <Surface lens={lens} labelsVisible small color={COLORS[i]} />
+        <Surface lens={lens} labelsVisible small />
         <line className="fallbackDetector" x1={-pos.x} y1={-pos.y} x2={pos.x} y2={pos.y} stroke={COLORS[i]} strokeDasharray="4 2" strokeWidth={p.measurementAxes ? 2 : 1} />
         <circle cx={pos.x} cy={pos.y} r="5" stroke={COLORS[i]} fill={p.measurementAxes ? COLORS[i] : "none"} />
         <Trail lens={lens} vectors={slice(path[i], progress, v)} color={COLORS[i]} />
@@ -333,30 +316,18 @@ function Pair({ p, lens }: { p: PairProps; lens: Camera }) {
 }
 
 function Preview({ lens, mode }: { lens: Camera; mode: number }) {
-  const paired = mode === 8;
-  const colors = ["#63daff", VIOLET, GOLD, "#c292ff", "#53f3d2", "#d8adff", "#ff9073", "#ff6d99"];
+  const [theta,phi]=(examples[mode]??examples[0]).map(a=>a*Math.PI/180);
+  const state=polar(theta,phi);
+  const projection:Vec3=[state[0],state[1],0];
+  const path=(fn:(t:number)=>Vec3,scale:number)=>arc(50,fn).map(v=>lens.point(v,scale)).join(" ");
   return <g>
-    {paired && <g transform="scale(.47) rotate(-18)"><Link strength={1} /></g>}
-    {(paired ? [CYAN, GOLD] : [colors[mode] ?? CYAN]).map((color, i) => (
-      <g key={i} transform={paired ? `translate(${i ? 70 : -70} ${i ? -23 : 23}) scale(.52)` : undefined}>
-        <Surface lens={lens} color={color} labelsVisible={false} />
-        {[-1, 1].map((sign) => {
-          const orbit = arc(160, (t) => {
-            const a = TAU * t;
-            const b = sign * (.4 + .75 * Math.sin(mode + .5)) + .2 * Math.sin(a * (mode % 4 + 2));
-            return [1.16 * Math.cos(a), 1.16 * Math.sin(a) * Math.cos(b), 1.16 * Math.sin(a) * Math.sin(b)];
-          });
-          const tip = lens.project(orbit[sign < 0 ? 98 : 19]);
-          return <g key={sign}>
-            <Trail lens={lens} vectors={orbit} color={sign < 0 ? CYAN : color} />
-            <circle cx={tip.x} cy={tip.y} r={8} fill={color} opacity=".22" />
-            <circle cx={tip.x} cy={tip.y} r={2.5} fill="white" />
-          </g>;
-        })}
-        <circle r={18} fill={color} opacity=".14" />
-        <circle r={4} fill={color} />
-        <path d="M-64,0 H64" stroke={color} strokeWidth=".6" />
-      </g>
-    ))}
+    <Surface lens={lens} labelsVisible />
+    <polyline points={"0,0 "+lens.point(projection)+" "+lens.point(state)} fill="none" stroke="#f6f4e9" strokeDasharray="3 3" strokeWidth=".6" />
+    <polyline points={path(t=>polar(theta*t,phi),31)} stroke={GOAL} fill="none" />
+    <polyline points={path(t=>polar(Math.PI/2,phi*t),46)} stroke="#79e3b0" fill="none" />
+    <Tag {...lens.project(polar(theta/2,phi),41)} text="θ" color={GOAL} />
+    <Tag {...lens.project(polar(Math.PI/2,phi/2),69)} text="φ" color="#79e3b0" />
+    <Tag {...lens.project(state,119)} text="|ψ⟩" color={CYAN} />
+    <Arrow lens={lens} v={state} color={CYAN}/>
   </g>;
 }
