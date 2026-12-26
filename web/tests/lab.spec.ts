@@ -188,3 +188,63 @@ test("robust waveform drafts preview the worst spin and require a run to advance
   await button(page, "Run").click();
   await expect(page.getByText("Solved · 99.97%")).toBeVisible({ timeout: 10000 });
 });
+
+test("all five interference views share the spin, preview, playback time and result", async ({ page }) => {
+  await openLab(page, "Interference");
+  const scene = page.getByTestId("bloch-scene").locator("canvas");
+  const initial = await scene.boundingBox();
+  const time = page.getByRole("slider", { name: "Scrub the last run" });
+  const ports = page.locator(".labPort");
+  await button(page, "Add πₓ").click();
+  await button(page, "Run").click();
+  await expect(button(page, "Next")).toBeVisible({ timeout: 10000 });
+  await button(page, "Previous step").click();
+  await button(page, "Double slit").click();
+  const strip = page.locator(".fringeScreen");
+  const samples = () => strip.locator("stop").evaluateAll(stops => stops.map(s => Number(s.getAttribute("stop-opacity"))));
+  expect((await samples()).every(v => Math.abs(v - .5) < 1e-12)).toBe(true);
+  await button(page, "Next step").click();
+  expect((await samples())[0]).toBeCloseTo(0);
+  expect((await samples())[16]).toBeCloseTo(1);
+  const box = (await strip.boundingBox())!;
+  await page.mouse.move(box.x + .5 * box.width, box.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(box.x + .625 * box.width, box.y + 10, { steps: 4 });
+  await page.mouse.up();
+  await expect(ports.first()).toHaveText(/Bright (99|100)\./);
+  const phase = page.getByRole("slider", { name: "Reference phase" });
+  await phase.fill("270");
+  for (const name of ["Stern–Gerlach", "Ramsey", "Circuit", "Interferometer"]) {
+    await button(page, name).click();
+    await expect(phase).toHaveAttribute("aria-valuetext", "90°, Bright 50.00%");
+    await expect(ports).toHaveText(["Bright 50.00%", "Dark 50.00%"]);
+    await expect(time).toHaveAttribute("aria-valuetext", "Time 2.00 of 2.00");
+    await expect(page.getByText("Solved · 100.00%")).toBeVisible();
+    expect(await scene.boundingBox()).toEqual(initial);
+  }
+  await button(page, "Circuit").click();
+  await button(page, "Next").click();
+  await expect(button(page, "Circuit")).toHaveAttribute("aria-pressed", "true");
+  await expect(phase).toHaveAttribute("aria-valuetext", "0°, Bright 100.00%");
+  await expect(time).toBeDisabled();
+});
+
+test("compact interference views fit a narrow screen even with the reference shifted", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openLab(page, "Interference");
+  await page.getByRole("slider", { name: "Reference phase" }).press("Home");
+  const menu = page.getByRole("combobox", { name: "Interference view" });
+  for (const key of ["slits", "magnet", "ramsey", "circuit", "paths"]) {
+    await button(page, "Next view").click();
+    await expect(menu).toHaveValue(key);
+    await expect(page.locator(".labPort")).toHaveText(["Bright 0.00%", "Dark 100.00%"]);
+    expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(320);
+    expect(await page.locator(".labSchematic").evaluate(el => {
+      const bounds = el.getBoundingClientRect();
+      return [...el.querySelectorAll("svg, .labPort")].every(child => {
+        const rect = child.getBoundingClientRect();
+        return rect.top >= bounds.top - 1 && rect.bottom <= bounds.bottom + 1;
+      });
+    })).toBe(true);
+  }
+});

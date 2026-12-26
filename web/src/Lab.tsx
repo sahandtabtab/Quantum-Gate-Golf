@@ -12,6 +12,7 @@ import { LabScene } from "./Scene";
 import { Tools, type Preferences } from "./Tools";
 import { useSignal } from "./signal";
 import "./lab.css";
+import { Interferometer, ViewGuide, viewMission, type Perspective } from "./Interference";
 
 const LAB_KEY = "qubit-golf-lab";
 const MODES: Record<ExperimentMode, string> = {
@@ -70,6 +71,7 @@ function experiments(mode: ExperimentMode) {
 
 export default function Lab({ initialMode, initialId, exit, options, change, ...sounds }: LabProps) {
   const [records, setRecords] = useState(labProgress);
+  const [view, changeView] = useState<Perspective>("paths");
   const [inDialog, setDialog] = useState(false);
   function resume(mode: ExperimentMode) {
     const levels = experiments(mode);
@@ -111,7 +113,7 @@ export default function Lab({ initialMode, initialId, exit, options, change, ...
         </nav>
         <Tools compact lab options={options} change={change} onDialog={setDialog} />
       </header>
-      <ExperimentView key={experiment.id} extended={options.extended} experiment={experiment} speed={options.speed} sound={options.sound}
+      <ExperimentView key={experiment.id} view={view} changeView={changeView} extended={options.extended} experiment={experiment} speed={options.speed} sound={options.sound}
         click={sounds.click} inDialog={inDialog} onFinish={record} onNext={next ? () => choose(next) : exit}
         last={!next} best={records[experiment.id]?.score}
         navigation={
@@ -132,6 +134,8 @@ export default function Lab({ initialMode, initialId, exit, options, change, ...
 }
 
 type ExperimentProps = {
+  view: Perspective;
+  changeView: (view: Perspective) => void;
   extended: boolean;
   experiment: Experiment;
   navigation: React.ReactNode;
@@ -147,7 +151,7 @@ type ExperimentProps = {
 type Draft = { gates: string[]; selected: number };
 type Edit = (gates: string[], selected: number, checkpoint?: boolean) => void;
 
-function ExperimentView({ experiment, navigation, extended, sound, speed, inDialog, click, onFinish, onNext, last, best }: ExperimentProps) {
+function ExperimentView({ experiment, view, changeView, navigation, extended, sound, speed, inDialog, click, onFinish, onNext, last, best }: ExperimentProps) {
   const { mode, preset, gateLimit, allowedGates } = experiment;
   const control = mode === "control";
   const interference = mode === "interference";
@@ -293,7 +297,7 @@ function ExperimentView({ experiment, navigation, extended, sound, speed, inDial
   return (
     <section className="labBench">
       <div className={interference ? "labStage labInterference" : "labStage"} ref={stage}>
-        {interference && <Interferometer frame={frame} scan={scan} />}
+        {interference && <Interferometer frame={frame} scan={scan} onScan={setScan} view={view} changeView={changeView} />}
         <div className="labViewport">
           <LabScene scan={interference ? undefined : scan} run={run} progress={progress} mode={mode} target={experiment.target} resetView={resetView} />
           {finished && <ResultCue outcome={outcome} hidden={!result || progress < 1} />}
@@ -309,8 +313,8 @@ function ExperimentView({ experiment, navigation, extended, sound, speed, inDial
         <div className="labBrief">
           {navigation}
           <h1>{experiment.title}</h1>
-          <p>{prose(experiment.mission)}</p>
-          {interference && <p className="labPaths">The sphere tracks the spin on B. When the paths rejoin, it interferes with the reference <Tex>|0⟩</Tex> on A.</p>}
+          <p>{prose(interference ? viewMission(experiment, view) : experiment.mission)}</p>
+          {interference && <ViewGuide view={view} />}
           <div className="labGoal">
             <span>{experiment.metric} ≥ {percent(experiment.threshold)}</span>
             {best !== undefined && <span>Best {scorePercent(best, experiment.threshold)}</span>}
@@ -382,6 +386,7 @@ function ExperimentView({ experiment, navigation, extended, sound, speed, inDial
             </button>
           </div>
           {result && run.constraint && <p>{run.constraint}</p>}
+          {showLesson && interference && <ViewGuide view={view} detail />}
           {showLesson && <p>{prose(experiment.lesson)}</p>}
         </div>
         {transport}
@@ -398,34 +403,6 @@ function GateLabel({ gate }: { gate: string }) {
   return <span className={symbol.length > 4 ? "labLongGate" : ""}>
     <Tex>{angle+"_{"+(minus?"-":"")+(axis==="ₓ"?"x":axis==="ᵧ"?"y":"z")+"}"}</Tex>
   </span>;
-}
-
-function Interferometer({ frame, scan = 180 }: { frame: ExperimentFrame; scan?: number }) {
-  const degrees = scan - 180;
-  const bright = brightPort(frame.overlap, degrees);
-  return (
-    <figure className="labInterferometer" aria-label="Two-path interferometer">
-      <figcaption className="labLabel">{degrees === 0 ? "Interferometer" : "Interferometer · preview"}</figcaption>
-      <div className="labSchematic">
-        <Tex>|0⟩</Tex>
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M0 50H25C50 50 50 25 82 25H100" />
-          <path className="labPulsePath" d="M25 50C50 50 50 75 82 75H100" />
-          <path d="M25 40V60" strokeWidth="3" />
-        </svg>
-        <span><Tex>A</Tex> Reference <Tex>{degrees + "°"}</Tex></span>
-        <span className="labPulsePath"><Tex>B</Tex> Your pulses</span>
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M0 25H10C31 25 31 50 50 50S69 25 90 25H100" />
-          <path className="labPulsePath" d="M0 75H10C31 75 31 50 50 50" />
-          <path className="labDarkPort" d="M50 50C69 50 69 75 90 75H100" />
-          <path d="M50 40V60" strokeWidth="3" />
-        </svg>
-        <span className="labPort">Bright <b>{percent(bright)}</b><i style={{ width: percent(bright) }} /></span>
-        <span className="labPort labDarkPort">Dark <b>{percent(1 - bright)}</b><i style={{ width: percent(1 - bright) }} /></span>
-      </div>
-    </figure>
-  );
 }
 
 function Instrument({ experiment, frame }: { experiment: Experiment; frame: ExperimentFrame }) {

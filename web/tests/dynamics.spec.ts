@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { EXPERIMENTS, gateInfo, simulateExperiment, waveformGate, waveformInfo } from "../src/dynamics";
+import { EXPERIMENTS, brightPort, probeCoherence, gateInfo, simulateExperiment, waveformGate, waveformInfo } from "../src/dynamics";
 import { blochVector, sequenceMatrix, sequenceStates, type Vec3 } from "../src/quantum";
 
 function experiment(id: string) {
@@ -222,4 +222,22 @@ test("resonance offsets persist during zero-drive slices and add to the programm
     vectorNear(result.vectors[i], ideal.final.mean);
   }
   expect(simulateExperiment(exp, exp.solution).final.score).toBeCloseTo(.999663894, 8);
+});
+
+test("the Ramsey probe and opposite points on the slit screen agree with the Hadamard test", () => {
+  const exp = experiment("phase-quadrature");
+  const run = simulateExperiment(exp, exp.solution);
+  for (const t of [0, .23, .5, .76, 1]) {
+    const { spinor: [a, b], overlap } = run.at(t);
+    for (const phase of [-154, 0, 48, 90, 180]) {
+      const phi = phase * Math.PI / 180;
+      // Probability of measuring 0 after adding e^(iφ)|0⟩ to U|0⟩.
+      const expected = ((Math.cos(phi) + a.re) ** 2 + (Math.sin(phi) + a.im) ** 2 + b.re ** 2 + b.im ** 2) / 4;
+      const probe = probeCoherence(overlap, phase);
+      expect(2 * expected - 1).toBeCloseTo(probe.re, 12);
+      expect(Math.hypot(probe.re, probe.im)).toBeCloseTo(Math.hypot(a.re, a.im), 12);
+      expect(brightPort(overlap, phase)).toBeCloseTo(expected, 12);
+      expect(brightPort(overlap, phase + 180)).toBeCloseTo(1 - expected, 12);
+    }
+  }
 });

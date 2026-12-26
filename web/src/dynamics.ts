@@ -355,9 +355,14 @@ function stateFidelity(v: Vec3, target: Vec3): number {
 
 // The reference path adds a phase φ before the two paths recombine.
 // The bright port measures (1 + Re[e^(−iφ) ⟨0|ψ_B⟩]) / 2.
-export function brightPort(overlap: Complex, referenceDegrees = 0) {
+export function probeCoherence(overlap: Complex, referenceDegrees: number): Complex {
   const phi = referenceDegrees * Math.PI / 180;
-  return clamp((1 + overlap.re * Math.cos(phi) + overlap.im * Math.sin(phi)) / 2);
+  const c = Math.cos(phi), s = Math.sin(phi);
+  return { re: overlap.re * c + overlap.im * s, im: overlap.im * c - overlap.re * s };
+}
+
+export function brightPort(overlap: Complex, referenceDegrees = 0) {
+  return clamp((1 + probeCoherence(overlap, referenceDegrees).re) / 2);
 }
 
 function measure(exp: Experiment, { vectors, spinor }: Snapshot) {
