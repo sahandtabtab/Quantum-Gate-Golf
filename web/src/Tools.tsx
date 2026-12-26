@@ -1,6 +1,6 @@
 import { createContext, useEffect, useRef, useState } from "react";
 import { Icon, type IconName } from "./Icon";
-import { STANDARD_GATES } from "./quantum";
+import GateGuide from "./GateGuide";
 
 export type Options = { sound: boolean; speed: number; detail: boolean };
 export const FullDetail = createContext(false);
@@ -129,18 +129,7 @@ export function Tools({ options, change, reset, compact = false, lab = false, pa
                 <Lesson icon="circuit" title="Controlled gates">CNOT flips the target bit in the branch with control bit 1. CZ changes the sign of |11⟩. SWAP exchanges A and B.</Lesson>
                 <p>A is the first bit of each label. H can create a superposition on one wire. The controlled gates can then entangle the two.</p>
               </>}
-              {sheet === "gates" && !lab && !pairs && (
-                <>
-                  <p>Look down the rotation axis toward the center. A positive turn goes counterclockwise.</p>
-                  <div className="gateGuide">
-                    {["X", "Y", "Z", "H", "S", "SDG", "T", "TDG"].map((key) => {
-                      const gate = STANDARD_GATES[key];
-                      return <div key={key}><b>{gate.symbol}</b>{gate.description}<strong>{Math.round(gate.rotation.angle * 180 / Math.PI)}° · {key === "H" ? "x + z" : key === "X" || key === "Y" ? key.toLowerCase() : "z"}</strong></div>;
-                    })}
-                  </div>
-                  <p>H turns around the diagonal halfway between +x and +z. In pulse notation the subscript is the axis, so (π/2)<sub>y</sub> means a 90° turn around +y.</p>
-                </>
-              )}
+              {sheet === "gates" && !lab && !pairs && <GateGuide />}
               {sheet === "scoring" && lab && (
                 <>
                   <Lesson icon="target" title="Match the experiment">Meet the threshold and the pulse or wait constraints. Worst fidelity reports the least accurate spin. State fidelity compares the mean state to the target.</Lesson>
