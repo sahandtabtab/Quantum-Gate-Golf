@@ -63,3 +63,23 @@ test("the home preview respects reduced motion and opens the selected demonstrat
   await button("Watch showcase").click();
   await expect(page.getByRole("heading", { name: "Spin echo" })).toBeVisible();
 });
+
+for (const fallback of [false, true]) {
+  test(`Three probes shows its coordinate frame in the menu and showcase (${fallback ? "SVG" : "WebGL"})`, async ({ page }) => {
+    if (fallback) await page.addInitScript(() => {
+      Object.defineProperty(window, "WebGL2RenderingContext", { value: undefined });
+    });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    const labels = page.getByTestId("bloch-scene").locator(fallback ? "foreignObject [role=math]" : ".plotLabel:not([hidden])");
+    async function checkLabels() {
+      await expect.poll(() => labels.evaluateAll(nodes => nodes.map(n => n.getAttribute("data-label") ?? n.textContent).sort()))
+        .toEqual(["x", "y", "|0⟩", "|1⟩"]);
+      for (const label of await labels.all()) await expect(label).toBeInViewport();
+    }
+    await checkLabels();
+    await page.getByRole("button", { name: "Watch showcase" }).click();
+    await expect(page.getByRole("heading", { name: "Three probes" })).toBeVisible();
+    await checkLabels();
+  });
+}

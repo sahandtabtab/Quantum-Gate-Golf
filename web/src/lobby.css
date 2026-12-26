@@ -407,8 +407,7 @@ button, .row, .tools { display: inline-flex; align-items: center; justify-conten
 /* A single list opposite a working, orbitable exhibit. */
 .lobby:not(.levelsView) { --bar: clamp(56px, 8svh, 84px); }
 .homeShow { inset: 0 -2% 0 42%; }
-.homeStage { position: absolute; inset: -8% -3% 11%; }
-.homeShow.withAxes .homeStage { inset: -2% -3% 16%; }
+.homeStage { position: absolute; inset: -2% -3% 16%; }
 .homeStage .sceneMount { height: 100%; top: 0; }
 .homeStage .pairMount {
   /* Anchor A and B just above the projected poles on wide and tall screens. */
@@ -444,7 +443,7 @@ button, .row, .tools { display: inline-flex; align-items: center; justify-conten
 @media(max-width:760px) {
   .lobby:not(.levelsView) { --bar: 60px; }
   .lobby .homeShow { inset: auto; height: clamp(286px,38svh,395px); }
-  .homeStage, .homeShow.withAxes .homeStage { inset: -3% 0 13%; }
+  .homeStage { inset: -3% 0 13%; }
   .homeCaption { bottom: 1%; gap: 0; }
   .homeCaption .previewPlay { font-size: 15px; }
   .homeCaption p, .homeCaption .demonstration { display: none; }

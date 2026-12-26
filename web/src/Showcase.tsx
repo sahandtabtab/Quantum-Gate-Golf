@@ -54,7 +54,7 @@ function useExhibit(chapter: number, time: number, playing: boolean) {
     <PairScene run={bell} progress={pairTime} resetView={0} target={null} bases={["X","X"]} orbit={playing} /> :
     item&&run ?
     <View cinematic orbit={playing} mode={item.mode} target={item.target} resetView={0} run={run} progress={progress} /> :
-    <View cinematic orbit={playing} presentation replayNonce={0} solved={false} speed={1}
+    <View cinematic orbit={playing} replayNonce={0} solved={false} speed={1}
       gateSequence={sequence} keyVectors={probes[0]} probeKeyVectors={probes} gateErrorEpsilon={0}
       reviewStep={i+smoothstep(turns-i)} resetView={0} targetVector={null}
       onGate={()=>{}} onAnimationNearEnd={()=>{}} onAnimationComplete={()=>{}} />;
@@ -101,7 +101,7 @@ export function MenuShowcase({chapter,select}: {chapter:number;select:(i:number)
   },[playing,chapter]);
 
   return (
-    <section className={"resonator homeShow"+(chapter ? " withAxes" : "")} aria-label="Live showcase">
+    <section className="resonator homeShow" aria-label="Live showcase">
       <div className="homeStage">{scene}</div>
       <div className="homeCaption">
         <div className="row">
