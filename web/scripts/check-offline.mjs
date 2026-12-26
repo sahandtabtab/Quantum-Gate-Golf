@@ -17,7 +17,8 @@ try {
   await page.evaluate(() => document.fonts.ready);
   expect(await page.evaluate(() => Array.from(document.fonts)
     .some(font=>font.family==="KaTeX_Math" && font.status==="loaded"))).toBe(true);
-  expect(await page.evaluate(() => document.fonts.check('16px "Space Grotesk"'))).toBe(true);
+  expect(await page.evaluate(() => Array.from(document.fonts)
+    .some(font=>font.family.includes("CMU Serif") && font.status==="loaded"))).toBe(true);
   expect(await page.locator(".rank img").evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
   await button("Play now").click();
   await button("H Hadamard").click();

@@ -1,7 +1,7 @@
 /* State Detective */
 .detective {
-  --plus: #83e4ff;
-  --minus: #efbb87;
+  --plus: light-dark(#005ba3, #83e4ff);
+  --minus: light-dark(#9f4d00, #efbb87);
   background: var(--bg);
 }
 .detectiveReader {
@@ -26,7 +26,7 @@
 .caseHeading { grid-area: 1 / 1 / 2 / 3; }
 .caseHeading h1 {
   font-size: clamp(35px, 3.7vw, 65px);
-  letter-spacing: -.055em;
+  letter-spacing: -.015em;
   line-height: 1.08;
   margin: 9px 0;
 }
@@ -36,7 +36,7 @@
   text-transform: uppercase;
   letter-spacing: .12em;
 }
-.caseDesk p { color: #bfd0df; font-size: clamp(14px, 1.07vw, 17px); line-height: 1.45; }
+.caseDesk p { color: light-dark(#283c4c, #bfd0df); font-size: clamp(14px, 1.07vw, 17px); line-height: 1.45; }
 .caseDesk small { color: var(--muted); font-size: 12px; }
 .caseScore {
   grid-area: 1 / 3;
@@ -46,7 +46,7 @@
   align-self: center;
 }
 .caseScore span { display: grid; gap: 7px; color: var(--muted); }
-.caseScore b { color: var(--ink); font-weight: 500; font-size: clamp(20px, 2.25vw, 40px); letter-spacing: -.04em; }
+.caseScore b { color: var(--ink); font-weight: 500; font-size: clamp(20px, 2.25vw, 40px); letter-spacing: -.015em; }
 .caseScore > :first-child b { color: var(--cyan); }
 .caseSphere {
   grid-area: 2 / 2 / 4 / 3;
@@ -84,25 +84,25 @@
 .candidateRow .candidateStats > span { text-align: right; }
 button.candidateRow {
   min-height: clamp(38px, 5.2svh, 58px);
-  color: #d8e3eb;
+  color: light-dark(#283c4c, #d8e3eb);
   border-radius: 5px;
   border: 1px solid transparent;
   border-top-color: var(--line);
 }
 button.candidateRow[aria-pressed=true] {
   color: var(--cyan);
-  background: #68d1ff0d;
-  border-color: #82d9ff66;
+  background: light-dark(#1c41600d, #68d1ff0d);
+  border-color: light-dark(#1c416066, #82d9ff66);
 }
-button.candidateRow:hover:enabled { border-color: #82d9ff90; background: #68d1ff12; }
+button.candidateRow:hover:enabled { border-color: light-dark(#1c416090, #82d9ff90); background: light-dark(#1c416012, #68d1ff12); }
 button.candidateRow:disabled { opacity: 1; cursor: default; }
 .modelName { display: flex; align-items: center; gap: 7px; font-size: clamp(14px, 1.23vw, 20px); white-space: nowrap; }
-.modelName i { width: 10px; height: 10px; border: 1px solid #b0c7da80; border-radius: 50%; }
-[aria-pressed=true] .modelName i { border: 2px solid #102130; background: currentColor; outline: 1px solid; }
+.modelName i { width: 10px; height: 10px; border: 1px solid light-dark(#1c416080, #b0c7da80); border-radius: 50%; }
+[aria-pressed=true] .modelName i { border: 2px solid light-dark(#fffdf8, #102130); background: currentColor; outline: 1px solid; }
 .candidateRow .zero { color: var(--muted); }
 .candidateRow .certain { font-weight: 650; }
 .revealed .candidateRow.labels span + span { grid-column: 2 / -1; }
-.chanceBar { height: 3px; grid-column: 2 / 4; background: #bfe3ff19; margin-inline: 8px; }
+.chanceBar { height: 3px; grid-column: 2 / 4; background: light-dark(#1c416019, #bfe3ff19); margin-inline: 8px; }
 .chanceBar i { display: block; height: 100%; background: var(--cyan); animation: evidenceFill .5s both; transition: width .2s; transform-origin: left; }
 @keyframes evidenceFill { from { transform: scaleX(0); } }
 .detectorColumn { grid-area: 2 / 3; }
@@ -117,7 +117,7 @@ button.candidateRow:disabled { opacity: 1; cursor: default; }
 .copyStrip i.spent { background: var(--line); }
 .batchSize { display: flex; gap: 3px; }
 .batchSize button { width: 38px; min-height: 32px; border: 1px solid var(--line); border-radius: 4px; color: var(--ink); }
-.batchSize button[aria-pressed=true] { background: #70c9ff14; color: var(--cyan); border-color: #82d9ff66; }
+.batchSize button[aria-pressed=true] { background: light-dark(#1c416014, #70c9ff14); color: var(--cyan); border-color: light-dark(#1c416066, #82d9ff66); }
 .detectorLabels, .measureAxis {
   display: grid;
   grid-template-columns: 37px 1fr 24px 24px;
@@ -133,14 +133,14 @@ button.candidateRow:disabled { opacity: 1; cursor: default; }
 .measureAxis {
   width: 100%;
   min-height: clamp(49px, 6.8svh, 74px);
-  border: 1px solid #bdd9e637;
+  border: 1px solid light-dark(#1c416037, #bdd9e637);
   border-radius: 6px;
-  background: linear-gradient(90deg, #b6dcff0b, #93b3db05);
+  background: linear-gradient(90deg, light-dark(#1c41600b, #b6dcff0b), light-dark(#1c416005, #93b3db05));
 }
 .measureAxis + .measureAxis { margin-top: 8px; }
 .measureAxis strong { font-size: 20px; color: var(--ink); }
 .measureAxis b { font-weight: 500; font-size: 16px; }
-.measureAxis:hover:enabled, .batchSize button:hover:enabled { border-color: var(--cyan); background-color: #81cafa14; }
+.measureAxis:hover:enabled, .batchSize button:hover:enabled { border-color: var(--cyan); background-color: light-dark(#1c416014, #81cafa14); }
 .measureAxis:disabled { opacity: 1; background: transparent; border-color: var(--line); }
 .measureAxis:disabled strong { color: var(--muted); }
 .evidenceDots {
@@ -162,7 +162,7 @@ button.candidateRow:disabled { opacity: 1; cursor: default; }
 .caseAction strong { font-weight: 500; font-size: 19px; letter-spacing: -.025em; color: var(--cyan); }
 .caseAction p { font-size: 13px; margin-top: 10px; }
 .caseAction button { margin-top: 14px; width: 100%; min-height: 48px; }
-.confidence { position: relative; background: #b7cbe634; height: 3px; margin-top: 12px; }
+.confidence { position: relative; background: light-dark(#1c416034, #b7cbe634); height: 3px; margin-top: 12px; }
 .confidence i { display: block; height: 100%; transition: width .4s; background: var(--cyan); }
 .confidence span { width: 1px; height: 11px; top: -4px; position: absolute; background: var(--ink); }
 

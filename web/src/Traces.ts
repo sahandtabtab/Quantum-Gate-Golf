@@ -1,7 +1,8 @@
+import type { Ink } from "./ink";
 import * as T from "three";
 import type { ExperimentFrame, ExperimentRun } from "./dynamics";
 import { rotateBlochVector, type GateRotation, type Vec3 } from "./quantum";
-import { COLORS, CYAN, line, world } from "./Optics";
+import { line, world } from "./Optics";
 
 // Keep the curve parameter in physical time. Arc-length reparameterisation
 // would desynchronise points along the path from the pulse sequence.
@@ -11,7 +12,7 @@ class TimedCurve extends T.Curve<T.Vector3> {
   getPointAt(t: number) { return this.at(t); }
 }
 
-function ribbon(parent: T.Group, at: (t: number) => T.Vector3, color: number, n: number) {
+function ribbon(parent: T.Group, at: (t: number) => T.Vector3, color: string, n: number) {
   const arc = new TimedCurve(at);
   const geometry = new T.TubeGeometry(arc,n,.006,6,false);
   const tube = new T.Mesh(geometry,new T.MeshBasicMaterial({color, transparent:true, depthWrite:false}));
@@ -25,7 +26,7 @@ function ribbon(parent: T.Group, at: (t: number) => T.Vector3, color: number, n:
 
 // The magnitude of a reduced state can change or reach zero. A sampled
 // path avoids singular Frenet frames along a stationary or reversing segment.
-export function experimentPath(parent:T.Group, at:(t:number)=>T.Vector3, color:number) {
+export function experimentPath(parent:T.Group, at:(t:number)=>T.Vector3, color:string) {
   const n=192;
   const samples=Array.from({length:n+1},(_,i)=>at(i/n));
   if(samples.every(p=>p.distanceToSquared(samples[0])<1e-10)) return;
@@ -35,14 +36,14 @@ export function experimentPath(parent:T.Group, at:(t:number)=>T.Vector3, color:n
   return (t:number)=>curve.geometry.setDrawRange(0,Math.floor(t*n)+1);
 }
 
-export function track(parent: T.Group, states: Vec3[], rotations: GateRotation[], probe: number, ghost = false) {
-  const color = COLORS[probe];
+export function track(parent: T.Group, states: Vec3[], rotations: GateRotation[], probe: number, ink: Ink, ghost = false) {
+  const color = ink.probes[probe];
   const reveal = rotations.map((rotation,i) => {
     const point = (t: number) => world(rotateBlochVector(states[i],rotation,t));
     const n = Math.min(1024,Math.max(36,Math.ceil(50*Math.abs(rotation.angle))));
     if (Math.abs(rotation.angle) < 1e-9 || world(states[i]).cross(world(rotation.axis)).lengthSq() < 1e-12) return;
     if (ghost) {
-      const path = line(Array.from({length:n+1},(_,j) => point(j/n)),[0xcceeff,0xffd580,0xf4c3ff][probe],.9,true);
+      const path = line(Array.from({length:n+1},(_,j) => point(j/n)),ink.pinned[probe],.9,true);
       parent.add(path);
       return;
     }
@@ -64,20 +65,21 @@ export function track(parent: T.Group, states: Vec3[], rotations: GateRotation[]
 
 // One vertex per ensemble member. The short individual streaks make the
 // direction and spread intelligible even if the mean has shrunk to zero.
-export function experimentTrace(parent: T.Group, run: ExperimentRun, interference: boolean) {
+export function experimentTrace(parent: T.Group, run: ExperimentRun, interference: boolean, ink: Ink) {
+  const [state,warm,violet] = ink.probes;
   const n = 160;
   const frames = Array.from({length:n+1},(_,i) => run.at(i/n));
   const means = frames.map(f => world(f.mean));
-  const average = line(means,CYAN,1);
+  const average = line(means,state,1);
   average.renderOrder=3;
   parent.add(average);
   // Building a tube across a stationary interval would give undefined normals.
   const samples = frames[0].vectors.length;
   const cloud = samples > 1;
-  const colorA = new T.Color(0xffb061), colorB = new T.Color(0xb58bff);
+  const colorA = new T.Color(warm), colorB = new T.Color(violet);
   const tint = Array.from({length:samples},(_,i) => {
     const d=i/Math.max(1,samples-1)*2-1;
-    return new T.Color(CYAN).lerp(d<0?colorA:colorB,Math.abs(d));
+    return new T.Color(state).lerp(d<0?colorA:colorB,Math.abs(d));
   });
   const geo=new T.BufferGeometry();
   const pos=new T.BufferAttribute(new Float32Array(samples*3),3);
@@ -117,7 +119,7 @@ export function experimentTrace(parent: T.Group, run: ExperimentRun, interferenc
   // Separate vertical probability scales for the two output ports.
   const phaseGroup = new T.Group();
   const ports = interference ? [-1,1].map(sign => {
-    const color = sign===1 ? CYAN : 0xffae6e;
+    const color = sign===1 ? state : warm;
     const at=(t:number)=>new T.Vector3(1.17*sign,t-.5,0);
     const back=line(Array.from({length:100},(_,i)=>at(i/99)),color,.4);
     const illuminate=ribbon(phaseGroup,at,color,96);
@@ -129,9 +131,9 @@ export function experimentTrace(parent: T.Group, run: ExperimentRun, interferenc
   }) : [];
   parent.add(phaseGroup);
   const cursor = new T.Group();
-  const focus = new T.Mesh(new T.OctahedronGeometry(.034),new T.MeshBasicMaterial({color:0xffda7a}));
+  const focus = new T.Mesh(new T.OctahedronGeometry(.034),new T.MeshBasicMaterial({color:ink.target}));
   focus.position.y=1;
-  cursor.add(focus,line([new T.Vector3(),new T.Vector3(0,1,0)],0xffce76,1,true));
+  cursor.add(focus,line([new T.Vector3(),new T.Vector3(0,1,0)],ink.target,1,true));
   parent.add(cursor);
   return (frame:ExperimentFrame,t:number,camera:T.Camera,scan?:number) => {
     cursor.visible=scan!==undefined&&!interference;

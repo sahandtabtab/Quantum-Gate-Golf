@@ -1,13 +1,11 @@
+import type { Ink } from "./ink";
 import * as T from "three";
 import { typeset, latex } from "./Tex";
 import type { Vec3 } from "./quantum";
 
 export const TAU = Math.PI * 2;
 export const UP = new T.Vector3(0, 1, 0);
-export const CYAN = 0x72d6f5;
-export const COLORS = [CYAN, 0xffb680, 0xd3a9fc];
 export const world = ([x, y, z]: Vec3) => new T.Vector3(x, z, -y);
-const white = 0xf2f4ea;
 
 export function release(root: T.Object3D) {
   root.traverse((obj) => {
@@ -22,7 +20,7 @@ export function release(root: T.Object3D) {
   root.clear();
 }
 
-export function line(points: T.Vector3[], color: number, opacity: number, dashed = false) {
+export function line(points: T.Vector3[], color: T.ColorRepresentation, opacity: number, dashed = false) {
   const geometry = new T.BufferGeometry().setFromPoints(points);
   const options = { color, opacity, transparent: true, depthWrite: false };
   const material = dashed ? new T.LineDashedMaterial({ ...options, dashSize: .035, gapSize: .028 }) : new T.LineBasicMaterial(options);
@@ -33,12 +31,12 @@ export function line(points: T.Vector3[], color: number, opacity: number, dashed
 
 // In an orthographic view the apparent contour is the great circle in
 // the camera plane. Its radius is exactly the same as every pure state.
-export function sphere() {
+function sphere(stroke:string) {
   const disk = new T.Mesh(new T.CircleGeometry(1,256), new T.MeshBasicMaterial({
-    color: white, transparent:true, opacity:.031, depthWrite:false,
+    color: stroke, transparent:true, opacity:.031, depthWrite:false,
   }));
   const outline = line(Array.from({length:257},(_,i) =>
-    new T.Vector3(Math.cos(i*TAU/256),Math.sin(i*TAU/256),0)),white,.91);
+    new T.Vector3(Math.cos(i*TAU/256),Math.sin(i*TAU/256),0)),stroke,.91);
   disk.add(outline);
   disk.renderOrder=-3;
   outline.renderOrder=-2;
@@ -47,14 +45,14 @@ export function sphere() {
 
 // Split a coordinate great circle at the two limb crossings in camera
 // space, so the hidden half stays dashed even when the user orbits.
-function section(normal:T.Vector3, opacity:number) {
+function section(normal:T.Vector3, opacity:number, stroke:string) {
   const group=new T.Group();
   const half=(sign:number)=>Array.from({length:129},(_,i)=>{
     const a=i*Math.PI/128;
     return new T.Vector3(Math.cos(a),sign*Math.sin(a),0);
   });
-  const front=line(half(1),white,opacity);
-  const back=line(half(-1),white,opacity*.7,true);
+  const front=line(half(1),stroke,opacity);
+  const back=line(half(-1),stroke,opacity*.7,true);
   group.add(front,back);
   return {group, face(view:T.Vector3) {
     const x=new T.Vector3().crossVectors(view,normal).normalize();
@@ -65,11 +63,11 @@ function section(normal:T.Vector3, opacity:number) {
   }};
 }
 
-export function label(parent:T.Object3D, text:string, color=white) {
+export function label(parent:T.Object3D, text:string, color:string) {
   const anchor=new T.Object3D();
   const tag=document.createElement("span");
   tag.className="plotLabel";
-  tag.style.color="#"+color.toString(16).padStart(6,"0");
+  tag.style.color=color;
   tag.setAttribute("aria-hidden","true");
   tag.dataset.label=text;
   typeset(tag,latex(text));
@@ -107,20 +105,20 @@ export function lettering(host:HTMLElement, scene:T.Scene) {
   }};
 }
 
-export function figure(parent:T.Group|T.Scene) {
-  const disk=sphere();
+export function figure(parent:T.Group|T.Scene, {ink:stroke}:Ink) {
+  const disk=sphere(stroke);
   const grid=new T.Group();
-  const sections=[section(UP,.86),section(world([1,0,0]),.31),section(world([0,1,0]),.31)];
+  const sections=[section(UP,.86,stroke),section(world([1,0,0]),.31,stroke),section(world([0,1,0]),.31,stroke)];
   for(const part of sections) grid.add(part.group);
   const axes=[UP, world([1,0,0]), world([0,1,0])].map((direction,index)=>{
     const axis=new T.Group();
-    const arrow=new T.Mesh(new T.ConeGeometry(.016,.071,16),new T.MeshBasicMaterial({color:white}));
+    const arrow=new T.Mesh(new T.ConeGeometry(.016,.071,16),new T.MeshBasicMaterial({color:stroke}));
     arrow.position.y=1.08;
-    axis.add(arrow,line([new T.Vector3(),UP.clone().multiplyScalar(1.07)],white,.82),
-      line([new T.Vector3(),UP.clone().negate()],white,.48,true));
+    axis.add(arrow,line([new T.Vector3(),UP.clone().multiplyScalar(1.07)],stroke,.82),
+      line([new T.Vector3(),UP.clone().negate()],stroke,.48,true));
     axis.quaternion.setFromUnitVectors(UP,direction);
-    label(axis,["|0⟩","x","y"][index]).position.y=1.225;
-    if(index===0) label(axis,"|1⟩").position.y=-1.19;
+    label(axis,["|0⟩","x","y"][index],stroke).position.y=1.225;
+    if(index===0) label(axis,"|1⟩",stroke).position.y=-1.19;
     grid.add(axis);
     return {direction,axis};
   });
@@ -147,11 +145,11 @@ export function figure(parent:T.Group|T.Scene) {
   };
 }
 
-export function rotationAxis() {
-  return line([UP.clone().negate(),UP],0xffd469,1,true);
+export function rotationAxis({axis}: Ink) {
+  return line([UP.clone().negate(),UP],axis,1,true);
 }
 
-export function beam(color: number) {
+export function beam(color: string) {
   const root = new T.Group();
   const mat = new T.MeshBasicMaterial({color,transparent:true,depthWrite:false});
   const stem = new T.Mesh(new T.CylinderGeometry(.009,.009,1,12),mat);
@@ -170,7 +168,7 @@ export function beam(color: number) {
   } };
 }
 
-export function target(color=0xffda62) {
+export function target(color:string) {
   const point = new T.Mesh(new T.SphereGeometry(.029,24,16),
     new T.MeshBasicMaterial({color,transparent:true,depthTest:false}));
   point.renderOrder=6;

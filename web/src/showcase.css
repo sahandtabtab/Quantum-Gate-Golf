@@ -12,14 +12,14 @@
 .exhibit { flex: 1; min-height: 400px; display: flex; align-items: center; position: relative; }
 .exhibitStage { position: absolute; inset: -9% -10% -9% 29%;  }
 .exhibitCopy { position: relative; pointer-events: none; width: 34%; }
-.exhibitCopy h1 { font-size: clamp(44px,5.6vw,98px); letter-spacing: -.075em; line-height: .98; margin: 19px 0 26px; font-weight: 400; }
-.exhibitCopy p { font-size: clamp(16px,1.5vw,23px); color: #b1c6d4; line-height: 1.45; min-height: 6.6em; max-width: 20em; }
+.exhibitCopy h1 { font-size: clamp(44px,5.6vw,98px); letter-spacing: -.015em; line-height: .98; margin: 19px 0 26px; font-weight: 400; }
+.exhibitCopy p { font-size: clamp(16px,1.5vw,23px); color: light-dark(#465a68, #b1c6d4); line-height: 1.45; min-height: 6.6em; max-width: 20em; }
 .exhibitCopy,.exhibitCopy p,.exhibitStage { animation: showcaseCut .45s ease-out; }
 @keyframes showcaseCut { from { opacity: 0; } }
-.demonstration { display: flex; gap: 6px; align-items: center; font: 14px ui-monospace,Consolas,monospace; color: var(--cyan); min-height: 36px; }
+.demonstration { display: flex; gap: 6px; align-items: center; font: 14px var(--display); color: var(--cyan); min-height: 36px; }
 .demonstration b { border: 1px solid var(--line); color: var(--muted); padding: 8px; font-weight: 500; }
-.demonstration span { color: #ffae6e; margin-right: 11px; }
-.demonstration .on { color: var(--cyan); border-color: currentColor; background: #71d3ff1a; }
+.demonstration span { color: light-dark(#ae4918, #ffae6e); margin-right: 11px; }
+.demonstration .on { color: var(--cyan); border-color: currentColor; background: light-dark(#1c41601a, #71d3ff1a); }
 .showcase footer { gap: 3vw; padding-block: 2.4vh; }
 .showcase .transport,.showcase nav { display: flex; align-items: center; }
 .showcase .transport { flex: 1; gap: 3px; }

@@ -1,15 +1,16 @@
+import type { Ink } from "./ink";
 import * as T from "three";
 import { examples, polar } from "./coordinates";
-import { beam, CYAN, label, line, world } from "./Optics";
+import { beam, label, line, world } from "./Optics";
 
-export function illustration(scene:T.Scene) {
-  const vector=beam(CYAN);
+export function illustration(scene:T.Scene, ink:Ink) {
+  const vector=beam(ink.probes[0]);
   scene.add(vector.root);
-  const state=label(scene,"|ψ⟩",CYAN);
-  const gold=0xffda62, mint=0x79e3b0;
+  const state=label(scene,"|ψ⟩",ink.probes[0]);
+  const {target:gold, phase:mint}=ink;
   const thetaTag=label(scene,"θ",gold);
   const phiTag=label(scene,"φ",mint);
-  function curve(color:number,dashed=false) {
+  function curve(color:string,dashed=false) {
     const count=dashed?1:64;
     const stroke=line(Array.from({length:count+1},()=>new T.Vector3()),color,dashed?.72:1,dashed);
     stroke.frustumCulled=false;
@@ -25,7 +26,7 @@ export function illustration(scene:T.Scene) {
     };
   }
   const inclination=curve(gold), azimuth=curve(mint);
-  const foot=curve(0xecfff5,true), vertical=curve(0xecfff5,true);
+  const foot=curve(ink.ink,true), vertical=curve(ink.ink,true);
   let theta=0,phi=0;
   return (mode:number,dt:number,instant:boolean)=>{
     const [a,b]=examples[mode]??examples[0];

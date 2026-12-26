@@ -1,3 +1,4 @@
+import { DiagramInk, type Ink } from "./ink";
 import { useContext, useEffect, useLayoutEffect, useRef } from "react";
 import * as T from "three";
 import { surfacePicker, type PickOptions } from "./Picking";
@@ -6,7 +7,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { gateRotation, type GateRotation, type Vec3 } from "./quantum";
 import { drawingSurface, type Playback } from "./Scene";
 import type { ExperimentMode, ExperimentRun } from "./dynamics";
-import { COLORS, UP, beam, figure, lettering, release, rotationAxis, target, world } from "./Optics";
+import { UP, beam, figure, lettering, release, rotationAxis, target, world } from "./Optics";
 import { eye } from "./coordinates";
 import { illustration } from "./Polar";
 import { experimentTrace, track } from "./Traces";
@@ -53,11 +54,11 @@ function rotations(sequence:string[], error:number) {
   });
 }
 
-function player(scene:T.Scene, clock:Playback) {
+function player(scene:T.Scene, clock:Playback, ink:Ink) {
   const labTrails=new T.Group();
-  const axis=rotationAxis();
-  const probes=COLORS.map(c=>({ ...beam(c), trail:new T.Group(), ghost:new T.Group() }));
-  const mark=target();
+  const axis=rotationAxis(ink);
+  const probes=ink.probes.map(c=>({ ...beam(c), trail:new T.Group(), ghost:new T.Group() }));
+  const mark=target(ink.target);
   scene.add(labTrails,mark,axis,...probes.flatMap(p=>[p.root,p.trail,p.ghost]));
   let previous: GameProps | undefined;
   let pulses: GateRotation[]=[];
@@ -83,7 +84,7 @@ function player(scene:T.Scene, clock:Playback) {
   function load(p:GameProps) {
     clearTrails();
     pulses=rotations(p.gateSequence,p.gateErrorEpsilon);
-    tracks=(p.probeKeyVectors??[p.keyVectors]).map((states,i)=>track(probes[i].trail,states,pulses,i));
+    tracks=(p.probeKeyVectors??[p.keyVectors]).map((states,i)=>track(probes[i].trail,states,pulses,i,ink));
   }
 
   function update(p:GameProps|LabProps,time:number,camera:T.Camera,dirty:boolean) {
@@ -92,7 +93,7 @@ function player(scene:T.Scene, clock:Playback) {
         clearTrails();
         previous=undefined;
         current=p.run;
-        lab=experimentTrace(labTrails,p.run,p.mode==="interference");
+        lab=experimentTrace(labTrails,p.run,p.mode==="interference",ink);
         aim(p.mode==="interference"||p.cinematic?null:p.target);
         probes[1].root.visible=probes[2].root.visible=false;
         dirty=true;
@@ -129,7 +130,7 @@ function player(scene:T.Scene, clock:Playback) {
       if(p.ghostVectors!==previous?.ghostVectors) {
         probes.forEach(probe=>release(probe.ghost));
         const reference=rotations(p.ghostSequence??[],p.gateErrorEpsilon);
-        p.ghostVectors?.forEach((states,i)=>track(probes[i].ghost,states,reference,i,true));
+        p.ghostVectors?.forEach((states,i)=>track(probes[i].ghost,states,reference,i,ink,true));
         dirty=true;
       }
       const advancing=clock.running && p.reviewStep===null;
@@ -153,6 +154,8 @@ function player(scene:T.Scene, clock:Playback) {
 }
 
 export default function BlochScene(props: Props & {clock:Playback}) {
+  const palette=useContext(DiagramInk);
+  const latestInk=useRef(palette);
   const full=useContext(FullDetail);
   const detail=useRef(full);
   const mount=useRef<HTMLDivElement>(null);
@@ -160,6 +163,7 @@ export default function BlochScene(props: Props & {clock:Playback}) {
   useLayoutEffect(()=>{
     live.current=props;
     detail.current=full;
+    latestInk.current=palette;
     if("gateSequence" in props) props.clock.sync(props);
   });
 
@@ -184,17 +188,27 @@ export default function BlochScene(props: Props & {clock:Playback}) {
     controls.maxZoom=1.65;
     controls.rotateSpeed=.75;
     const cinematic="cinematic" in live.current && live.current.cinematic;
-    const diagram=figure(scene);
-    const model=title?illustration(scene):undefined;
-    const game=title?undefined:player(scene,props.clock);
-    const tags=lettering(host,scene);
     const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
     let dirty=true, first=true, frame=0, reset=0, lastMode=-1;
-    const picker = game ? surfacePicker(renderer.domElement,camera,()=>{
-      const p=live.current;
-      return "gateSequence" in p ? p : {};
-    },()=>{dirty=true;}) : undefined;
-    if(picker) scene.add(picker.guide);
+    // Only redraw the figure on a palette change. The camera, canvas,
+    // orbit controls and playback clock all survive the switch.
+    function drawFigure(ink:Ink) {
+      const diagram=figure(scene,ink);
+      const model=title?illustration(scene,ink):undefined;
+      const game=title?undefined:player(scene,props.clock,ink);
+      const picker=game ? surfacePicker(renderer.domElement,camera,ink.target,()=>{
+        const p=live.current;
+        return "gateSequence" in p ? p : {};
+      },()=>{dirty=true;}) : undefined;
+      if(picker) scene.add(picker.guide);
+      const tags=lettering(host,scene);
+      return {ink,diagram,model,game,picker,tags,dispose(){
+        picker?.dispose();
+        tags.dispose();
+        release(scene);
+      }};
+    }
+    let figureView=drawFigure(latestInk.current);
     let moving=false;
     let pendingSize:[number,number]|undefined;
     const resize=()=>{
@@ -220,6 +234,12 @@ export default function BlochScene(props: Props & {clock:Playback}) {
     controls.addEventListener("start",()=>{ grabbed=true; });
     function draw(time:number) {
       const p=live.current;
+      if(figureView.ink!==latestInk.current) {
+        figureView.dispose();
+        figureView=drawFigure(latestInk.current);
+        first=dirty=true;
+      }
+      const {picker,diagram,model,game,tags}=figureView;
       if(!("picking" in p && p.picking)) picker?.hide();
       if(detail.current!==detailed) {
         detailed=detail.current;
@@ -260,10 +280,8 @@ export default function BlochScene(props: Props & {clock:Playback}) {
     return ()=>{
       cancelAnimationFrame(frame);
       observer.disconnect();
-      picker?.dispose();
+      figureView.dispose();
       controls.dispose();
-      release(scene);
-      tags.dispose();
       renderer.dispose();
       renderer.domElement.remove();
       // Detached canvases can keep a context until garbage collection. Release

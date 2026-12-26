@@ -2,7 +2,7 @@
 .fallbackMount svg:active { cursor: grabbing; }
 .fallbackMount.selecting svg { cursor: crosshair; }
 .fallbackMount text {
-  fill: #e7f7ff;
+  fill: light-dark(#283c4c, #e7f7ff);
   font-weight: 550;
   text-anchor: middle;
   dominant-baseline: central;

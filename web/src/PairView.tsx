@@ -1,10 +1,11 @@
+import { DiagramInk, type Ink } from "./ink";
 import { useContext, useEffect, useLayoutEffect, useRef } from "react";
 import * as T from "three";
 import { eye } from "./coordinates";
 import { FullDetail } from "./Tools";
 import { drawingSurface } from "./Scene";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { COLORS, UP, beam, figure, lettering, line, release, rotationAxis, target, world } from "./Optics";
+import { UP, beam, figure, lettering, line, release, rotationAxis, target, world } from "./Optics";
 import { pairFrame, type PairRun, type PairState, type Basis } from "./pairs";
 import type { Vec3 } from "./quantum";
 import { experimentPath } from "./Traces";
@@ -22,13 +23,13 @@ export type PairProps = {
 const distance = 1.59;
 const directions: Record<Basis,Vec3> = { X:[1,0,0], Y:[0,1,0], Z:[0,0,1] };
 
-function qubit(index:number) {
-  const color=COLORS[index];
+function qubit(index:number,ink:Ink) {
+  const color=ink.probes[index];
   const root=new T.Group();
   const local=beam(color);
-  const diagram=figure(root);
-  const drive=rotationAxis();
-  const marker=target();
+  const diagram=figure(root,ink);
+  const drive=rotationAxis(ink);
+  const marker=target(ink.target);
   const trace=new T.Group();
   const measurement=new T.Group();
   const pole=line([UP.clone().multiplyScalar(-1),UP.clone().multiplyScalar(1)],color,.99,true);
@@ -65,11 +66,13 @@ function qubit(index:number) {
 }
 
 export default function PairView(props:PairProps) {
+  const palette=useContext(DiagramInk);
+  const latestInk=useRef(palette);
   const full=useContext(FullDetail);
   const detail=useRef(full);
   const mount=useRef<HTMLDivElement>(null);
   const live=useRef(props);
-  useLayoutEffect(()=>{live.current=props;detail.current=full;});
+  useLayoutEffect(()=>{live.current=props;detail.current=full;latestInk.current=palette;});
   useEffect(()=>{
     const host=mount.current!;
     const scene=new T.Scene();
@@ -87,9 +90,12 @@ export default function PairView(props:PairProps) {
     controls.enableZoom=false;
     controls.enablePan=false;
     controls.rotateSpeed=.62;
-    const spins=[qubit(0),qubit(1)];
-    scene.add(...spins.map(x=>x.root));
-    const tags=lettering(host,scene);
+    function drawPair(ink:Ink) {
+      const spins=[qubit(0,ink),qubit(1,ink)];
+      scene.add(...spins.map(x=>x.root));
+      return {ink,spins,tags:lettering(host,scene)};
+    }
+    let pair=drawPair(latestInk.current);
     const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
     let dirty=true;
     let pendingSize:[number,number]|undefined;
@@ -117,6 +123,12 @@ export default function PairView(props:PairProps) {
     let reference:ReturnType<typeof pairFrame>|null=null;
     function draw(now:number) {
       const p=live.current;
+      if(pair.ink!==latestInk.current) {
+        pair.tags.dispose();
+        release(scene);
+        pair=drawPair(latestInk.current);
+        dirty=true;
+      }
       if(detailed!==detail.current) {
         detailed=detail.current;
         dirty=true;
@@ -133,7 +145,7 @@ export default function PairView(props:PairProps) {
         const f=p.run.at(p.progress);
         // Lock the two centres in screen space. Orbiting rotates both local
         // frames identically, never putting one qubit behind the other.
-        spins.forEach((spin,i)=>{
+        pair.spins.forEach((spin,i)=>{
           spin.root.position.set((i?1:-1)*distance,0,0).applyQuaternion(camera.quaternion);
           spin.update(p,i?f.b:f.a,i?f.axisB:f.axisA,reference?(i?reference.b:reference.a):null,camera,!!detailed);
         });
@@ -144,7 +156,7 @@ export default function PairView(props:PairProps) {
         }
         renderer.render(scene,camera);
         dirty=false;
-        tags.draw(camera);
+        pair.tags.draw(camera);
       }
       prev=p;
       frame=requestAnimationFrame(draw);
@@ -155,7 +167,7 @@ export default function PairView(props:PairProps) {
       observer.disconnect();
       controls.dispose();
       release(scene);
-      tags.dispose();
+      pair.tags.dispose();
       renderer.dispose();
       renderer.domElement.remove();
     };
@@ -164,6 +176,6 @@ export default function PairView(props:PairProps) {
     aria-label="Reduced states of qubits A and B. Drag to orbit both." ref={mount}>
     {["A","B"].map((tag,i)=><span key={tag} style={{position:"absolute",pointerEvents:"none",top:"2%",zIndex:1,
       fontSize:13,letterSpacing:".08em",fontWeight:650,transform:"translateX(-50%)",
-      color:i?"#ffc26d":"#83e4ff",left:"calc(50% "+(i?"+":"-")+" var(--pair-offset))"}}>{tag}</span>)}
+      color:palette.probes[i],left:"calc(50% "+(i?"+":"-")+" var(--pair-offset))"}}>{tag}</span>)}
   </div>;
 }

@@ -1,3 +1,4 @@
+import { palettes } from "./ink";
 import { useLayoutEffect, useRef, useState } from "react";
 import { resumeLevel } from "./resume";
 import { PUZZLES } from "./quantum";
@@ -54,6 +55,7 @@ type MenuProps = Preferences & {
 
 export default function Menu(props: MenuProps) {
   const { progress, rank, availableXp, xpIntoRank, today, daily, startPuzzle, startSandbox, startDaily, showCompletion, resetProgress, options, change } = props;
+  const ink = palettes[options.board];
   const [selected, select] = useState<PuzzleMode | null>(null);
   const [watch, show] = useState(false);
   const [featured, feature] = useState<string>();
@@ -132,7 +134,7 @@ export default function Menu(props: MenuProps) {
         <section className="resonator" aria-label="Bloch sphere and pure state equation">
           <MenuScene preview={preview} />
           <div className="stateEquation">
-            <Tex source={String.raw`\textcolor{#72d6f5}{|\psi\rangle} = \cos\frac{\textcolor{#ffda62}{\theta}}{2}|0\rangle + e^{i\textcolor{#79e3b0}{\phi}}\sin\frac{\textcolor{#ffda62}{\theta}}{2}|1\rangle`}>|ψ⟩ = cos(θ/2)|0⟩ + exp(iφ) sin(θ/2)|1⟩</Tex>
+            <Tex source={String.raw`\textcolor{${ink.probes[0]}}{|\psi\rangle} = \cos\frac{\textcolor{${ink.target}}{\theta}}{2}|0\rangle + e^{i\textcolor{${ink.phase}}{\phi}}\sin\frac{\textcolor{${ink.target}}{\theta}}{2}|1\rangle`}>|ψ⟩ = cos(θ/2)|0⟩ + exp(iφ) sin(θ/2)|1⟩</Tex>
           </div>
           <div className="modelLabel">Drag to orbit</div>
         </section>

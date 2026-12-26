@@ -1,17 +1,18 @@
+import type { Board } from "./ink";
 import { Tex, prose } from "./Tex";
 import { createContext, useEffect, useRef, useState } from "react";
 import { Icon, type IconName } from "./Icon";
 import GateGuide from "./GateGuide";
 
-export type Options = { sound: boolean; speed: number; detail: boolean; board: 'green' | 'charcoal' };
+export type Options = { sound: boolean; speed: number; detail: boolean; board: Board };
 export const FullDetail = createContext(false);
 const KEY = "qubit-golf-options";
 
 export function loadOptions(): Options {
-  const defaults: Options = { board: 'green', detail: false, sound: true, speed: 1 };
+  const defaults: Options = { board: 'charcoal', detail: false, sound: true, speed: 1 };
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}");
-    return { board: saved.board === 'charcoal' ? 'charcoal' : 'green', detail: saved.detail === true, sound: saved.sound !== false, speed: [0.5, 1, 2].includes(saved.speed) ? saved.speed : 1 };
+    return { board: saved.board === 'light' ? 'light' : 'charcoal', detail: saved.detail === true, sound: saved.sound !== false, speed: [0.5, 1, 2].includes(saved.speed) ? saved.speed : 1 };
   } catch {
     return defaults;
   }
@@ -35,6 +36,8 @@ type Sheet = "guide" | "settings" | "gates" | "scoring";
 export function Tools({ options, change, reset, compact = false, lab = false, pairs = false, rush = false, onDialog }: Preferences & { reset?: () => void; compact?: boolean; lab?: boolean; pairs?: boolean; rush?: boolean; onDialog?: (open: boolean) => void }) {
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
+  const alternate = options.board === "light" ? "charcoal" : "light";
+  const switchLabel = "Switch to " + (alternate === "light" ? "light mode" : "charcoal");
   const mute = options.sound ? "Mute sound" : "Enable sound";
 
   useEffect(() => {
@@ -46,10 +49,9 @@ export function Tools({ options, change, reset, compact = false, lab = false, pa
 
   return (
     <div className="tools">
-      {!compact && <button className="tool boardToggle" title={"Switch to "+(options.board==="green"?"charcoal":"chalkboard")}
-        aria-label={"Switch to "+(options.board==="green"?"charcoal":"chalkboard")}
-        onClick={()=>change({...options,board:options.board==="green"?"charcoal":"green"})}>
-        <span aria-hidden="true" />{options.board==="green"?"Chalkboard":"Charcoal"}
+      {!compact && <button className="tool boardToggle" title={switchLabel} aria-label={switchLabel}
+        onClick={()=>change({...options,board:alternate})}>
+        <span aria-hidden="true" />{options.board==="light"?"Light":"Charcoal"}
       </button>}
       <button className={compact ? "tool" : "tool withLabel"} title="How to play" aria-label="Open guide" onClick={() => setSheet("guide")}>
         <Icon name="guide" />{!compact && <span>How to play</span>}
@@ -75,10 +77,10 @@ export function Tools({ options, change, reset, compact = false, lab = false, pa
                   <Icon name={options.sound ? "sound" : "muted"} /> {options.sound ? "On" : "Off"}
                 </button>
               </div>
-              <div className="optionRow">Board
+              <div className="optionRow">Theme
                 <div className="switches">
-                  <button aria-pressed={options.board==="green"} onClick={()=>change({...options,board:"green"})}>Chalkboard</button>
                   <button aria-pressed={options.board==="charcoal"} onClick={()=>change({...options,board:"charcoal"})}>Charcoal</button>
+                  <button aria-pressed={options.board==="light"} onClick={()=>change({...options,board:"light"})}>Light</button>
                 </div>
               </div>
               <div className="optionRow">Visuals

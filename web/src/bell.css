@@ -27,7 +27,7 @@
   color: var(--cyan);
   border-color: var(--cyan);
 }
-.bellSource button[aria-pressed=true] { background-color: #83e4ff08; }
+.bellSource button[aria-pressed=true] { background-color: light-dark(#005ba308, #83e4ff08); }
 .bellAngles { margin-block: auto; }
 .bellAngles button { width: 36px; }
 .bellAngles label {
@@ -42,7 +42,7 @@
   cursor: pointer;
 }
 .bellAngles label:nth-of-type(n+3) { --wire: var(--pairB); }
-.bellAngles label span:last-child { font: 14px var(--labMono); text-align: right; }
+.bellAngles label span:last-child { font: 14px var(--display); text-align: right; }
 .bellAngles label:not(.activeAxis) span:first-child { color: var(--muted); }
 .bellAngles input {
   width: 100%;
@@ -72,16 +72,16 @@
   margin-left: 10px;
   color: var(--ink);
   font-size: clamp(24px, 2.6vw, 44px);
-  letter-spacing: -.04em;
+  letter-spacing: -.015em;
 }
 .bellScale {
   position: relative;
   margin: 13px 0 36px;
   height: 3px;
-  background: linear-gradient(to right, var(--line) 70.71%, #c5acff61 70.71%);
+  background: linear-gradient(to right, var(--line) 70.71%, light-dark(#60399d61, #c5acff61) 70.71%);
 }
 .bellScale i { display: block; height: 100%; background: var(--cyan); }
-.bellScale span { position: absolute; top: 13px; font: 12px var(--labMono); }
+.bellScale span { position: absolute; top: 13px; font: 12px var(--display); }
 .bellScale span:nth-of-type(2) { left: 70.71%; transform: translateX(-50%); color: var(--ink); }
 .bellScale span:nth-of-type(2)::before {
   content: "";
@@ -95,11 +95,11 @@
 .bellScale span:last-child { right: 0; color: var(--pairLink); }
 .bellReadings { margin: 0 0 var(--labInset); gap: clamp(12px, 2vw, 32px); }
 .bellReadings button { flex-direction: column; padding-block: 14px; }
-.bellReadings b { font: clamp(14px, 1.3vw, 20px) var(--labMono); color: var(--ink); }
+.bellReadings b { font: clamp(14px, 1.3vw, 20px) var(--display); color: var(--ink); }
 .bellReadings i { width: 100%; height: 2px; margin-block: 6px; position: relative; background-color: var(--line); }
 .bellReadings i::before { content: ""; position: absolute; left: 50%; top: -3px; width: 1px; height: 8px; background: var(--muted); }
 .bellReadings i span { position: absolute; height: 100%; background: var(--pairLink); }
-.bellReadings small { font: 13px var(--labMono); color: var(--pairB); }
+.bellReadings small { font: 13px var(--display); color: var(--pairB); }
 @media (hover:hover) {
   .bellBench button:hover:not(.labRun) { color: var(--cyan); }
 }

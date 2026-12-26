@@ -5,11 +5,13 @@ import type { Playback, SceneModel } from "./Scene";
 import { pairFrame } from "./pairs";
 import { gateRotation, rotateBlochVector, type Vec3 } from "./quantum";
 import { Tex } from "./Tex";
+import { DiagramInk } from "./ink";
 import { FullDetail } from "./Tools";
 import { examples, HOME, camera, polar, type Camera } from "./coordinates";
 import "./fallback.css";
 
 export default function SceneFallback({ model, clock }: { model: SceneModel; clock: Playback }) {
+  const ink=useContext(DiagramInk);
   const [angles, setAngles] = useState(HOME);
   const [zoom, setZoom] = useState(1);
   const [cursor, setCursor] = useState<Vec3 | null>(null);
@@ -102,13 +104,11 @@ export default function SceneFallback({ model, clock }: { model: SceneModel; clo
         "run" in model ? <Lab p={model} lens={lens} /> :
         "gateSequence" in model ? <Game p={model} lens={lens} clock={clock} /> :
         <Preview lens={lens} mode={model.preview} />}
-      {picking && cursor && <Marker lens={lens} vector={cursor} color={GOLD} />}
+      {picking && cursor && <Marker lens={lens} vector={cursor} color={ink.target} />}
     </svg>
   </div>;
 }
 
-const CYAN = "#72d6f5", GOLD = "#ffb680", VIOLET = "#d3a9fc", GOAL = "#ffda62";
-const COLORS = [CYAN, GOLD, VIOLET];
 const AXES: Record<"X" | "Y" | "Z", Vec3> = { X: [1, 0, 0], Y: [0, 1, 0], Z: [0, 0, 1] };
 function arc(count: number, at: (t: number) => Vec3) {
   return Array.from({ length: count + 1 }, (_, i) => at(i / count));
@@ -118,7 +118,7 @@ const labels: [Vec3, string][] = [
   [AXES.Z, "|0⟩"], [[0,0,-1], "|1⟩"], [AXES.X, "x"], [AXES.Y, "y"],
 ];
 
-function Tag({x,y,text,size=10,color="#f6f4e9"}:{x:number;y:number;text:string;size?:number;color?:string}) {
+function Tag({x,y,text,size=10,color="var(--ink)"}:{x:number;y:number;text:string;size?:number;color?:string}) {
   return <foreignObject x={x-17} y={y-13} width="34" height="26" pointerEvents="none" aria-hidden="true">
     <div style={{display:"grid",height:"100%",placeItems:"center",fontSize:size,color}}><Tex>{text}</Tex></div>
   </foreignObject>;
@@ -128,8 +128,8 @@ type SurfaceProps = { lens: Camera; labelsVisible: boolean; small?: boolean };
 const Surface = memo(function Surface({ lens, labelsVisible, small }: SurfaceProps) {
   const full=useContext(FullDetail);
   return (
-    <g fill="none" stroke="#f6f4e9">
-      <circle r={100} fill="#ffffff" fillOpacity=".03" strokeOpacity=".92" strokeWidth=".65" />
+    <g fill="none" stroke="var(--ink)">
+      <circle r={100} fill="var(--ink)" fillOpacity=".03" strokeOpacity=".92" strokeWidth=".65" />
       {labelsVisible && <>
         {(full ? [0,1,2] : [0]).map(i=>{
           const at=(t:number):Vec3=>i===0 ? [Math.cos(t),Math.sin(t),0] :
@@ -146,7 +146,7 @@ const Surface = memo(function Surface({ lens, labelsVisible, small }: SurfacePro
           const pos=lens.project(v, r>80 && r<100 ? 111*112/r : 124);
           return <g key={text}>
             <path d={"M0,0L" + lens.point(v, text==="|1⟩"?100:110)} strokeDasharray={text==="|1⟩"?"3 3":undefined} strokeWidth=".62" opacity=".8" />
-            {text!=="|1⟩" && <path transform={`translate(${end.x} ${end.y}) rotate(${Math.atan2(end.y,end.x)*180/Math.PI})`} d="M0 0L-6 -1.6V1.6Z" fill="#f6f4e9" stroke="none" />}
+            {text!=="|1⟩" && <path transform={`translate(${end.x} ${end.y}) rotate(${Math.atan2(end.y,end.x)*180/Math.PI})`} d="M0 0L-6 -1.6V1.6Z" fill="var(--ink)" stroke="none" />}
             <Tag {...pos} text={text} size={small?13:10}/>
           </g>;
         })}
@@ -157,12 +157,13 @@ const Surface = memo(function Surface({ lens, labelsVisible, small }: SurfacePro
 
 function Axis({lens,v}:{lens:Camera;v:Vec3}) {
   const {x,y}=lens.project(v);
-  return <line x1={-x} y1={-y} x2={x} y2={y} stroke={GOAL} strokeWidth=".65" strokeDasharray="3 3"/>;
+  return <line x1={-x} y1={-y} x2={x} y2={y} stroke={useContext(DiagramInk).axis} strokeWidth=".65" strokeDasharray="3 3"/>;
 }
 
-function Marker({ lens, vector, color = GOAL }: { lens: Camera; vector: Vec3; color?: string }) {
+function Marker({ lens, vector, color }: { lens: Camera; vector: Vec3; color?: string }) {
   const { x, y } = lens.project(vector);
-  return <circle className="fallbackMarker" cx={x} cy={y} r="3" fill={color} />;
+  const ink=useContext(DiagramInk);
+  return <circle className="fallbackMarker" cx={x} cy={y} r="3" fill={color??ink.target} />;
 }
 
 function Arrow({ lens, v, color }: { lens: Camera; v: Vec3; color: string }) {
@@ -198,6 +199,7 @@ function gatePath(states: Vec3[], gates: string[], error: number, turns: number)
 }
 
 function Game({ p, lens, clock }: { p: GameProps; lens: Camera; clock: Playback }) {
+  const {probes:COLORS}=useContext(DiagramInk);
   const live = useRef(p);
   const [turns, setTurns] = useState(clock.turns);
   useLayoutEffect(() => { live.current = p; });
@@ -241,6 +243,7 @@ function slice(path: Vec3[], time: number, tip: Vec3) {
 }
 
 function Lab({ p, lens }: { p: LabProps; lens: Camera }) {
+  const {probes:[CYAN,GOLD,VIOLET]}=useContext(DiagramInk);
   const { run, mode, progress, scan } = p;
   const frame = run.at(progress);
   const path = useMemo(() => run.duration ? arc(160, (t) => run.at(t).mean) : [], [run]);
@@ -276,6 +279,7 @@ function Lab({ p, lens }: { p: LabProps; lens: Camera }) {
 }
 
 function Pair({ p, lens }: { p: PairProps; lens: Camera }) {
+  const {probes:COLORS}=useContext(DiagramInk);
   const { run, progress } = p;
   const path = useMemo(() => {
     const samples = run.duration ? Array.from({ length: 161 }, (_, i) => run.at(i / 160)) : [];
@@ -303,17 +307,18 @@ function Pair({ p, lens }: { p: PairProps; lens: Camera }) {
 }
 
 function Preview({ lens, mode }: { lens: Camera; mode: number }) {
+  const {target:GOAL,phase,probes:[CYAN]}=useContext(DiagramInk);
   const [theta,phi]=(examples[mode]??examples[0]).map(a=>a*Math.PI/180);
   const state=polar(theta,phi);
   const projection:Vec3=[state[0],state[1],0];
   const path=(fn:(t:number)=>Vec3,scale:number)=>arc(50,fn).map(v=>lens.point(v,scale)).join(" ");
   return <g>
     <Surface lens={lens} labelsVisible />
-    <polyline points={"0,0 "+lens.point(projection)+" "+lens.point(state)} fill="none" stroke="#f6f4e9" strokeDasharray="3 3" strokeWidth=".6" />
+    <polyline points={"0,0 "+lens.point(projection)+" "+lens.point(state)} fill="none" stroke="var(--ink)" strokeDasharray="3 3" strokeWidth=".6" />
     <polyline points={path(t=>polar(theta*t,phi),31)} stroke={GOAL} fill="none" />
-    <polyline points={path(t=>polar(Math.PI/2,phi*t),46)} stroke="#79e3b0" fill="none" />
+    <polyline points={path(t=>polar(Math.PI/2,phi*t),46)} stroke={phase} fill="none" />
     <Tag {...lens.project(polar(theta/2,phi),41)} text="θ" color={GOAL} />
-    <Tag {...lens.project(polar(Math.PI/2,phi/2),69)} text="φ" color="#79e3b0" />
+    <Tag {...lens.project(polar(Math.PI/2,phi/2),69)} text="φ" color={phase} />
     <Tag {...lens.project(state,119)} text="|ψ⟩" color={CYAN} />
     <Arrow lens={lens} v={state} color={CYAN}/>
   </g>;

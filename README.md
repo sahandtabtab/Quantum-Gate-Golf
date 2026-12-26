@@ -26,7 +26,7 @@ In **Unitary design**, select a probe below the sphere to follow its path. The g
 
 Try Z in **Design X gate**. Both gates take |+y⟩ to |−y⟩, so that probe matches perfectly. Now select |0⟩. Z leaves it at the north pole and X takes it to the south pole. Gate fidelity compares the whole rotation and gives this shot 0%.
 
-Switch between **Chalkboard** and **Charcoal** with the two-tone button at the top of the menu or under **Settings** during a shot. The menu diagram shows the angles of a pure state. The gold arc measures tilt from the north pole and the green arc measures azimuth from the positive x axis. Both match the colors in the equation.
+**Charcoal** is the default theme. Use the two-tone button in the menu or **Settings → Theme** during a shot to switch to **Light**. The game remembers your choice. The menu diagram shows the angles of a pure state. The gold arc measures tilt from the north pole and the green arc measures azimuth from the positive x axis. Both match the colors in the equation.
 
 On the sphere, the solid half of the equator faces you. The dashed half is behind the center. The gold dashed diameter marks the active gate axis, and the path follows the full signed rotation. Choose **Full** to add the other two coordinate great circles. **Settings** also lets you set playback speed, mute sound, or reset progress. Records, settings and saved drafts stay in local browser storage. The main play buttons remember your course and lab separately. Progress reset preserves saved circuits.
 

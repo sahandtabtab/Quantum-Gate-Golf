@@ -1,3 +1,4 @@
+import { DiagramInk, palettes } from "./ink";
 import { initialView } from "./coordinates";
 import { Tex, prose, Unitary } from "./Tex";
 import type { PickMode } from "./Picking";
@@ -6,7 +7,7 @@ import { useCircuitDraft } from "./useCircuitDraft";
 import { hintContinuation } from "./hints";
 import { readChallenge } from "./challenge";
 import { getAudioContext, useSignal } from "./signal";
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import Scene from "./Scene";
 import {
@@ -108,11 +109,18 @@ function successThresholdForPuzzle(puzzle: Puzzle): number {
 export default function App() {
   const [options, setOptions] = useState(loadOptions);
   useEffect(() => storeOptions(options), [options]);
-  return <FullDetail.Provider value={options.detail}>
-    <div data-board={options.board} className={options.detail ? "detailed" : "minimal"}>
-      <Game options={options} setOptions={setOptions} />
-    </div>
-  </FullDetail.Provider>;
+  useLayoutEffect(() => {
+    document.documentElement.dataset.board = options.board;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content",
+      getComputedStyle(document.documentElement).getPropertyValue("--bg").trim());
+  }, [options.board]);
+  return <DiagramInk.Provider value={palettes[options.board]}>
+    <FullDetail.Provider value={options.detail}>
+      <div className={options.detail ? "detailed" : "minimal"}>
+        <Game options={options} setOptions={setOptions} />
+      </div>
+    </FullDetail.Provider>
+  </DiagramInk.Provider>;
 }
 
 function Game({ options, setOptions }: { options: Options; setOptions: (value: Options) => void }) {

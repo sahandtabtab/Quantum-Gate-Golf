@@ -8,4 +8,4 @@ The interactive figure uses a right-handed Bloch frame with positive z up. The n
 - `src/SceneFallback.tsx` supplies a projected SVG diagram for browsers without WebGL.
 - `src/Tex.tsx` typesets formulas with [KaTeX](https://katex.org/). Axis labels are projected from the 3D scene into screen coordinates so they stay upright and crisp during orbit.
 
-The local variable font in `public/fonts` is the Latin subset of Space Grotesk from Fontsource. The directory includes the SIL Open Font License. The offline build embeds the math fonts and KaTeX license.
+The interface uses [CMU Serif](https://fontsource.org/fonts/cmu-serif) from the Computer Modern Unicode family. Vite bundles Fontsource's local WOFF2 subsets. The standalone build includes the font files, their SIL Open Font License, and the KaTeX license.

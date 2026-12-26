@@ -11,14 +11,13 @@ export type PickOptions = {
 // Picking happens on release so a drag still belongs to OrbitControls.
 // The visible hemisphere can be changed by orbiting either before or
 // during a pick. The math frame is the inverse of world() in Optics.
-export function surfacePicker(canvas: HTMLCanvasElement, camera: T.Camera,
+export function surfacePicker(canvas: HTMLCanvasElement, camera: T.Camera, color:string,
   options: () => PickOptions, redraw: () => void) {
   const guide = new T.Group();
   const ray = new T.Raycaster();
   const shell = new T.Sphere(new T.Vector3(),1);
   const down = new T.Vector2();
   const location = new T.Vector2();
-  const color = 0xffcf78;
   const segment = line([new T.Vector3(),UP],color,1,true);
   const spot = target(color);
   spot.position.y = 1;

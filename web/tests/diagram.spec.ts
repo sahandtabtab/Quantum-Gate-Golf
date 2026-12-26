@@ -20,7 +20,7 @@ test("each title illustration corresponds to its ket and unit-radius projection"
   }
 });
 
-test("switching boards keeps the diagram, gate draft and math readable", async ({page})=>{
+test("switching themes keeps the diagram, gate draft and math readable", async ({page})=>{
   await page.setViewportSize({width:390,height:844});
   await page.goto("/");
   const button=(name:string)=>page.getByRole("button",{name,exact:true});
@@ -31,22 +31,36 @@ test("switching boards keeps the diagram, gate draft and math readable", async (
   await page.evaluate(()=>document.fonts.ready);
   expect(await page.evaluate(()=>Array.from(document.fonts)
     .some(f=>f.family==="KaTeX_Math" && f.status==="loaded"))).toBeTruthy();
-  const green=await lobby.evaluate(el=>getComputedStyle(el).backgroundColor);
+  await expect(page.locator("html")).toHaveAttribute("data-board","charcoal");
+  await expect(button("Play now")).toHaveCSS("font-family",/CMU Serif/);
+  expect(await page.evaluate(()=>Array.from(document.fonts)
+    .some(f=>f.family.includes("CMU Serif") && f.status==="loaded"))).toBeTruthy();
+  const charcoal=await lobby.evaluate(el=>getComputedStyle(el).backgroundColor);
   const canvas=await lobby.locator("canvas").elementHandle();
-  await button("Switch to charcoal").click();
-  await expect(lobby).not.toHaveCSS("background-color",green);
+  await button("Switch to light mode").click();
+  await expect(lobby).not.toHaveCSS("background-color",charcoal);
   expect(await canvas!.evaluate(el=>el.isConnected)).toBeTruthy();
   await page.reload();
-  await expect(button("Switch to chalkboard")).toBeVisible();
+  await expect(button("Switch to charcoal")).toBeVisible();
+  await expect(page.locator("html")).toHaveCSS("color-scheme","light");
   await button("Play now").click();
   await button("H Hadamard").click();
   await button("Settings").click();
-  await button("Chalkboard").click();
+  await button("Charcoal").click();
   await button("Close dialog").click();
-  await expect(page.locator(".game")).toHaveCSS("background-color",green);
+  await expect(page.locator(".game")).toHaveCSS("background-color",charcoal);
   await expect(page.locator(".wireGate [role=math]")).toHaveText("H");
   await expect(labels).toHaveCount(4);
   await expect(button("RUN")).toBeEnabled();
+});
+
+test("retired chalkboard preferences migrate to Charcoal without resetting other options", async ({page})=>{
+  const options={board:"green", detail:true, speed:2, sound:false};
+  await page.addInitScript(value=>localStorage.setItem("qubit-golf-options",JSON.stringify(value)),options);
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-board","charcoal");
+  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem("qubit-golf-options")!)))
+    .toEqual({...options,board:"charcoal"});
 });
 
 test("a three-pulse run and replay keep the Bloch diagram at the draft size", async ({page})=>{
