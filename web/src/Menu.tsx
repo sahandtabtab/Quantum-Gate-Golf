@@ -5,6 +5,9 @@ import { dayLabel, type DailyRecord } from "./daily";
 import { Icon } from "./Icon";
 import { Tools, type Preferences } from "./Tools";
 
+import PairLab, { pairProgress } from "./PairLab";
+import { PAIR_PUZZLES } from "./pairs";
+import Detective from "./Detective";
 import Showcase from "./Showcase";
 import { MenuScene } from "./Scene";
 import Lab, { labProgress } from "./Lab";
@@ -17,6 +20,7 @@ const COURSES = [
 ] as const;
 
 const LAB = [
+  { mode: "pairs", name: "Two-qubit lab", copy: "Entangle two qubits and measure a pair." },
   { mode: "ensemble", name: "Ensemble", copy: "Steer 401 spins with one sequence." },
   { mode: "echo", name: "Spin echo", copy: "Bring drifting spins back into phase." },
   { mode: "open", name: "Open systems", copy: "Control a qubit as it loses coherence." },
@@ -53,24 +57,36 @@ export default function Menu(props: MenuProps) {
   const [featured, feature] = useState<string>();
   const [preview, setPreview] = useState(0);
   const [experiments, setExperiments] = useState(false);
-  const [mode, launch] = useState<ExperimentMode | null>(null);
+  const [mode, launch] = useState<ExperimentMode | "pairs" | "detective" | null>(null);
+  const shared = {
+    options, change, click: props.click, win: props.win, miss: props.miss,
+    exit: () => { launch(null); window.scrollTo(0, 0); },
+  };
 
-  if (watch) return <Showcase options={options} change={change} exit={()=>show(false)} sandbox={startSandbox}
+  if (watch) return <Showcase pair={()=>{
+      show(false);
+      select(null);
+      setExperiments(true);
+      setPreview(8);
+      openLab("pairs");
+    }} options={options} change={change} exit={()=>show(false)} sandbox={startSandbox}
     experiment={item=>{
       show(false);
       select(null);
       setExperiments(true);
-      setPreview(COURSES.length+LAB.findIndex(x=>x.mode===item.mode));
+      setPreview(COURSES.length-1+LAB.findIndex(x=>x.mode===item.mode));
       openLab(item.mode, item.id);
     }} />;
-  if (mode) return <Lab initialId={featured} initialMode={mode} click={props.click} win={props.win} miss={props.miss}
-    options={options} change={change} exit={() => { launch(null); window.scrollTo(0,0); }} />;
+  if (mode === "detective") return <Detective {...shared} />;
+  if (mode === "pairs") return <PairLab {...shared} />;
+  if (mode) return <Lab initialId={featured} initialMode={mode} {...shared} />;
 
   const next = PUZZLES.find((level) => !progress[level.id]?.solved);
-  const records = labProgress();
+  const records = {...labProgress(), ...pairProgress()};
+  const labs = [...EXPERIMENTS, ...PAIR_PUZZLES];
   const complete = PUZZLES.filter((level) => progress[level.id]?.solved).length;
-  const labCount = EXPERIMENTS.filter((item) => records[item.id]?.solved).length;
-  const nextLab = EXPERIMENTS.find(item => !records[item.id]?.solved) ?? EXPERIMENTS[0];
+  const labCount = labs.filter((item) => records[item.id]?.solved).length;
+  const nextLab = EXPERIMENTS.find(item => !records[item.id]?.solved)?.mode ?? "pairs";
   const wonToday = daily?.day === today;
   const streak = daily && daily.day >= today - 1 ? daily.streak : 0;
 
@@ -80,7 +96,7 @@ export default function Menu(props: MenuProps) {
     if (item) setPreview(COURSES.findIndex(c => c.mode === item));
     window.scrollTo(0,0);
   }
-  function openLab(mode: ExperimentMode, id?: string) {
+  function openLab(mode: ExperimentMode | "pairs" | "detective", id?: string) {
     feature(id);
     props.click();
     launch(mode);
@@ -89,7 +105,7 @@ export default function Menu(props: MenuProps) {
   function tab(lab: boolean) {
     props.click();
     setExperiments(lab);
-    setPreview(lab ? COURSES.length : 0);
+    setPreview(lab ? 8 : 0);
   }
 
   return (
@@ -116,10 +132,10 @@ export default function Menu(props: MenuProps) {
           <section className="menuIndex" aria-label="Game modes">
             <div className="intro">
               <h1 aria-label="QUBIT GOLF">Qubit <span>Golf</span></h1>
-              <p>{experiments ? "Explore spin echo, decoherence and pulse design." : "Reach the target in as few quantum gates as possible."}</p>
+              <p>{experiments ? "Explore entanglement, spin echo and interference." : "Reach the target in as few quantum gates as possible."}</p>
             </div>
             <div className="row heroActions">
-              <button className="primaryButton" onClick={() => experiments ? openLab(nextLab.mode) : next ? startPuzzle(next.id) : showCompletion()}>
+              <button className="primaryButton" onClick={() => experiments ? openLab(nextLab) : next ? startPuzzle(next.id) : showCompletion()}>
                 <Icon name={experiments || next ? "play" : "trophy"} size={17} />{experiments ? labCount ? "Resume lab" : "Enter lab" : next ? complete ? "Continue" : "Play now" : "Certificate"}
               </button>
               <button className="quiet" aria-label="Start sandbox" onClick={()=>startSandbox()}><Icon name="flask" size={18} /> Sandbox</button>
@@ -127,12 +143,12 @@ export default function Menu(props: MenuProps) {
             <div className="courseHeader">
               <button aria-pressed={!experiments} onClick={() => tab(false)}>Campaign</button>
               <button aria-pressed={experiments} onClick={() => tab(true)}>Quantum lab</button>
-              <small>{experiments ? labCount+" / "+EXPERIMENTS.length : complete+" / "+PUZZLES.length} cleared</small>
+              <small>{experiments ? labCount+" / "+labs.length : complete+" / "+PUZZLES.length} cleared</small>
             </div>
             <div key={String(experiments)} className="modeList">
               {(experiments ? LAB : COURSES).map(({ mode, name, copy }, i) => {
-                const index = experiments ? i+COURSES.length : i;
-                const items = EXPERIMENTS.filter(item => item.mode===mode);
+                const index = experiments ? (mode === "pairs" ? 8 : i + COURSES.length - 1) : i;
+                const items = mode === "pairs" ? PAIR_PUZZLES : EXPERIMENTS.filter(item => item.mode===mode);
                 const campaign = COURSES[i]?.mode;
                 const count = experiments ? items.filter(item=>records[item.id]?.solved).length : completedCountForMode(campaign,progress);
                 const total = experiments ? items.length : puzzlesForMode(campaign).length;
@@ -157,6 +173,7 @@ export default function Menu(props: MenuProps) {
             <Icon name={wonToday ? "check" : "calendar"} size={18}/>Daily shot{streak>0 && <b>{streak}d</b>}
           </button>
           <button onClick={props.startRush} aria-label="Gate Rush"><Icon name="bolt" size={16}/>Gate Rush</button>
+          <button onClick={()=>openLab("detective")} aria-label="State Detective"><Icon name="aim" size={18}/>State Detective</button>
         </div>
         <button className="watchShowcase" onClick={()=>{props.click();show(true);window.scrollTo(0,0);}}><Icon name="play" size={16}/>Watch showcase</button>
       </footer>

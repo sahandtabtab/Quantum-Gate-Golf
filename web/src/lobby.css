@@ -191,7 +191,12 @@ button, .row, .tools { display: inline-flex; align-items: center; justify-conten
   min-height: clamp(68px,9svh,100px);
   padding: 6px 3px;
 }
-.modeList:has(:nth-child(5)) .modeEntry { min-height: clamp(58px,7svh,94px); }
+.modeList:has(:nth-child(5)) .modeEntry { min-height: clamp(54px,6.65svh,94px); }
+@media(min-width:761px) {
+  .menuIndex:has(.modeList :nth-child(6).modeEntry) .intro h1 { font-size: min(6vw,10svh); }
+  .menuIndex:has(.modeList :nth-child(6).modeEntry) .courseHeader { margin-top: 2.4svh; }
+  .menuIndex:has(.modeList :nth-child(6).modeEntry) .heroActions { margin-top: 2svh; }
+}
 .modeNumber, .courseCount, .tileNo { font: 12px ui-monospace, Consolas, monospace; color: #849bb0; }
 .modeEntry strong, .levelTile strong { display: block; font-weight: 500; font-size: clamp(17px,1.43vw,24px); letter-spacing: -.037em; }
 .modeEntry small,.levelTile small { display: block; color: var(--muted); font-size: clamp(12px,.95vw,15px); margin-top: 3px; letter-spacing: -.01em; }
@@ -283,7 +288,7 @@ button, .row, .tools { display: inline-flex; align-items: center; justify-conten
   .rank > div { width: 112px; }
   .rank b { font-size: 13px; }
   .menuBody { flex-direction: column; justify-content: center; padding: 0 0 17px; }
-  .resonator { position: relative; inset: auto; width: 100vw; height: clamp(223px,34svh,360px); }
+  .resonator { position: relative; inset: auto; width: 100vw; height: clamp(217px,31svh,360px); }
   .menuIndex,.course { width: min(100%,515px); margin: 0; }
   .intro { text-align: center; }
   .intro h1 { font-size: clamp(49px,13.8vw,70px); }
@@ -297,7 +302,10 @@ button, .row, .tools { display: inline-flex; align-items: center; justify-conten
   .modeEntry small { font-size: 11px; }
   .modeEntry .icon { width: 16px; }
   .modeNumber,.courseCount { font-size: 10px; }
-  .lobbyFooter > div { gap: 4vw; }
+  .lobbyFooter { height: auto; flex-direction: column; padding-block: 3px; }
+  .lobbyFooter > div { gap: 4vw; justify-content: space-around; width: 100%; }
+  .lobbyFooter .watchShowcase { min-height: 36px; font-size: 12px; }
+  .lobbyFooter > div button { min-height: 38px; }
   .lobbyFooter button { gap: 5px; font-size: clamp(11px,3vw,14px); }
   .lobbyFooter button .icon { width: 13px; }
   .lobbyFooter button:has(b) .icon { display: none; }

@@ -213,7 +213,10 @@ export default function BlochScene(props: Props) {
     const texture=glowTexture();
     const cinematic="cinematic" in live.current && live.current.cinematic;
     const dust=atmosphere(title||!!cinematic);
-    scene.add(crystal(title||!!cinematic),dust);
+    scene.add(dust);
+    const vessel=new T.Group();
+    vessel.add(crystal(title||!!cinematic));
+    scene.add(vessel);
     if(cinematic) {
       const frame=dial(true);
       frame.scale.setScalar(1.075);
@@ -222,7 +225,14 @@ export default function BlochScene(props: Props) {
     }
     const model=title?sculpture(texture):undefined;
     const game=title?undefined:player(scene,texture);
-    if(model) scene.add(model.root);
+    if(model) vessel.add(model.root);
+    const twin=title?vessel.clone():null;
+    if(twin) {
+      twin.visible=false;
+      twin.rotation.y=Math.PI;
+      scene.add(twin);
+    }
+    let split=0;
     const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
     let dirty=true, first=true, size=1, frame=0, reset=0, lastMode=-1;
     let lastTime=0, seconds=0, settle=0;
@@ -275,7 +285,17 @@ export default function BlochScene(props: Props) {
         if(dirty || settle>0 || (!reduced.matches && time-lastTime>=1000/46)) {
           if(!reduced.matches) seconds+=Math.min((time-lastTime)/1000,.075);
           lastTime=time;
-          model!.update(seconds,size,p.preview,first||reduced.matches);
+          const ratio=p.preview===8?1:0;
+          split+= (ratio-split)*(first||reduced.matches ? 1 : .14);
+          if(Math.abs(ratio-split)<.001) split=ratio;
+          twin!.visible=split>0;
+          // Keep a single WebGL context while the instrument opens into a pair.
+          const offset=new T.Vector3(.744,.28,0).applyQuaternion(camera.quaternion);
+          vessel.position.copy(offset).multiplyScalar(-split);
+          twin!.position.copy(offset).multiplyScalar(split);
+          vessel.scale.setScalar(1-.465*split);
+          twin!.scale.setScalar(.535*split);
+          model!.update(seconds,size*(1-.27*split),p.preview,first||reduced.matches);
           dust.material.uniforms.time.value=seconds;
           dust.rotation.y=seconds*.014;
           dirty=true;

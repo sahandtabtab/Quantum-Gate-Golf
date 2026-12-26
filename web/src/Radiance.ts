@@ -171,4 +171,5 @@ const config: { shape:[number,number,number,number]; color:[number,number,number
   {shape:[.7,0,.17,.89], color:[.85,.64,1]},
   {shape:[1,0,0,1], color:[1,.28,.13]},
   {shape:[1,0,.8,.69], color:[.85,.22,.47]},
+  {shape:[1,0,.25,0], color:[1,.55,.21]},
 ];

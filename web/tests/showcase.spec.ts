@@ -24,6 +24,12 @@ test("showcase follows the spinor through 2π and 4π and opens its lab experime
   await timeline.fill("0.39");
   await expect(page.locator(".demonstration .on")).toHaveText("S");
   expect(await canvas!.evaluate(element => element.isConnected)).toBe(true);
+  await button("Entanglement").click();
+  await timeline.fill("0.57");
+  await expect(page.locator(".demonstration")).toContainText("⟨XX⟩  1.00");
+  await expect(page.getByTestId("pair-scene").locator("canvas")).toBeVisible();
+  await timeline.fill("0.99");
+  await expect(page.locator(".demonstration")).toContainText("⟨XX⟩  -1.00");
   await button("Off resonance").click();
   await button("Try in lab").click();
   await expect(page.getByRole("heading", { name: "Off resonance" })).toBeVisible();

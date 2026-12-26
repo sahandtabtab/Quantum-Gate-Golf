@@ -31,6 +31,8 @@ import { Icon } from "./Icon";
 import Rush, { resetRush } from "./Rush";
 import { Sensitivity } from "./Experiments";
 import { Circuit, CircuitLibrary } from "./Circuit";
+import { resetPairs } from "./PairLab";
+import { resetDetective } from "./Detective";
 import { resetLab } from "./Lab";
 import { Analysis, Review, lessonFor, reviewResult } from "./Analysis";
 import { describeTurn, gateFamily, gateSymbolText, plainMathText, renderGateSymbol, renderMathLabel } from "./notation";
@@ -360,7 +362,7 @@ export default function App() {
 
   const resetProgress = () => {
     playClick();
-    const confirmed = window.confirm("Reset campaign, lab, XP, Gate Rush and your daily streak? Your circuit library will stay saved.");
+    const confirmed = window.confirm("Reset campaign, lab, XP, arcade scores and your daily streak? Your circuit library will stay saved.");
     if (!confirmed) {
       return;
     }
@@ -369,6 +371,8 @@ export default function App() {
     setDaily(null);
     resetRush();
     resetLab();
+    resetPairs();
+    resetDetective();
     setPuzzleId(PUZZLES[0]?.id ?? "plus_x");
     setView("levels");
     clearRun();

@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { EXPERIMENTS, simulateExperiment, type Experiment } from "./dynamics";
 import { blochVector, sequenceStates, smoothstep, stateFromBloch } from "./quantum";
 import { Icon } from "./Icon";
-import { View } from "./Scene";
+import { PAIR_SANDBOX, simulatePair } from "./pairs";
+import { View, PairScene } from "./Scene";
 import type { Preferences } from "./Tools";
 import { useSignal } from "./signal";
 import "./showcase.css";
@@ -10,9 +11,12 @@ import "./showcase.css";
 const sequence = ["H", "T", "X", "S", "H", "Z", "T", "Y"];
 const probes = [[0,0],[Math.PI/2,0],[Math.PI/2,Math.PI/2]].map(([theta,phi]) =>
   sequenceStates(sequence,stateFromBloch(theta,phi)).map(blochVector));
+const bell=simulatePair(PAIR_SANDBOX,["HA","CNOT_AB","ZA"]);
 const exhibits = [
   { title: "Three probes", focus: "Unitary motion", duration: 12200, experiment: "", pulses: sequence,
     story: ["Three perpendicular arrows. One circuit.", "Each gate turns all three arrows together.", "Watch the angles between them. They stay at 90°."] },
+  { title: "Entanglement", focus: "A Bell pair", duration: 14600, experiment: "pair", pulses: [],
+    story: ["A Hadamard gate puts qubit A in a superposition. B stays at the north pole.", "CNOT entangles the pair. Both local arrows vanish, yet X measurements agree perfectly.", "A phase flip on A changes agreement to disagreement in X. The local states stay the same."] },
   { title: "Spin echo", focus: "Static detuning", duration: 10300, experiment: "echo-static", pulses: ["WAIT","X180","WAIT"],
     story: ["401 spins start together. Small frequency differences pull them apart.", "A half-turn about x reverses the order of their phases.", "The faster spins catch up again. The signal returns."] },
   { title: "The hidden sign", focus: "Interference", duration: 11800, experiment: "phase-bright", pulses: ["X180","X180","X180","X180"],
@@ -22,6 +26,7 @@ const exhibits = [
 ];
 
 type Props = Preferences & {
+  pair: () => void;
   exit: () => void;
   experiment: (item: Experiment) => void;
   sandbox: (gates:string[]) => void;
@@ -29,7 +34,7 @@ type Props = Preferences & {
 
 // The gallery has its own transport. Seeking or looping never launches a
 // scored run, reveals a solution in the editor or changes stored progress.
-export default function Showcase({exit,experiment,sandbox,options,change}:Props) {
+export default function Showcase({exit,experiment,sandbox,options,change,pair}:Props) {
   const [chapter,select]=useState(0);
   const [time,setTime]=useState(0);
   const [playing,play]=useState(true);
@@ -84,14 +89,19 @@ export default function Showcase({exit,experiment,sandbox,options,change}:Props)
   const progress=item?.mode==="interference" ?
     t<.42?t/.84:t<.59?.5:.5+(t-.59)/.82 : t;
   const frame=run?.at(progress);
+  // Pause at maximum entanglement to compare identical local states before
+  // and after a single-qubit phase flip.
+  const pairTime=t<.56 ? t/.84 : t<.72 ? 2/3 : 2/3+(t-.72)/.84;
+  const linked=exhibit.experiment==="pair" ? bell.at(pairTime) : null;
   const turns=t*sequence.length;
   const i=Math.min(Math.floor(turns),sequence.length-1);
-  const caption=item?.mode==="echo" ? frame!.gateIndex
+  const caption=linked ? (t<.28 ? 0 : t<.72 ? 1 : 2)
+    : item?.mode==="echo" ? frame!.gateIndex
     : item?.mode==="interference" ? (t<.42 ? 0 : t<.74 ? 1 : 2)
     : t<.32 ? 0 : t<.7 ? 1 : 2;
   const motion = Math.sin(Math.PI * (turns-i));
   const ports = item?.mode==="interference";
-  useSignal(options.sound && playing, ports ? .75 : frame?.coherence ?? motion,
+  useSignal(options.sound && playing, ports ? .75 : linked?.concurrence ?? frame?.coherence ?? motion,
     ports ? 2*frame!.probability-1 : Math.sin(t*2*Math.PI));
   const percentage=(p:number)=>(p*100).toFixed(1)+"%";
   return (
@@ -104,14 +114,16 @@ export default function Showcase({exit,experiment,sandbox,options,change}:Props)
             onClick={()=>change({...options,sound:!options.sound})}>
             <Icon name={options.sound?"sound":"muted"}/>
           </button>
-          <button className="quiet" onClick={()=>item ? experiment(item) : sandbox(sequence)}>
-            {item ? "Try in lab" : "Try in sandbox"} <Icon name="arrow" size={16} />
+          <button className="quiet" onClick={()=>linked ? pair() : item ? experiment(item) : sandbox(sequence)}>
+            {item || linked ? "Try in lab" : "Try in sandbox"} <Icon name="arrow" size={16} />
           </button>
         </div>
       </header>
-      <div className="exhibit">
+      <div className={"exhibit"+(linked?" twinExhibit":"")}>
         <div className="exhibitStage">
-          {item&&run ?
+          {linked ?
+            <PairScene run={bell} progress={pairTime} resetView={0} target={null} bases={["X","X"]} orbit={playing} /> :
+            item&&run ?
             <View cinematic orbit={playing} mode={item.mode} target={item.target} resetView={0} run={run} progress={progress} /> :
             <View cinematic orbit={playing} presentation replayNonce={0} solved={false} speed={1}
               gateSequence={sequence} keyVectors={probes[0]} probeKeyVectors={probes} gateErrorEpsilon={0}
@@ -127,7 +139,8 @@ export default function Showcase({exit,experiment,sandbox,options,change}:Props)
               <><span>Dark &nbsp;{percentage(1-frame.probability)}</span>Bright &nbsp;{percentage(frame.probability)}</> :
               item?.mode==="echo" ? <>Coherence &nbsp;{percentage(frame.coherence)}</> :
               <>Worst fidelity &nbsp;{percentage(frame.score)}</>)}
-            {!frame && sequence.map((gate,j)=><b key={j} className={i===j?"on":""}>{gate}</b>)}
+            {linked && <><span>C &nbsp;{linked.concurrence.toFixed(2)}</span> ⟨XX⟩ &nbsp;{linked.correlations[0].toFixed(2)}</>}
+            {!linked && !frame && sequence.map((gate,j)=><b key={j} className={i===j?"on":""}>{gate}</b>)}
           </div>
         </section>
       </div>
