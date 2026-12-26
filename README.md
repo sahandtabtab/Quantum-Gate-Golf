@@ -61,7 +61,11 @@ Each correlation E is the probability of agreeing minus the probability of disag
 
 Select a gate to move or remove it, or drag to reorder. On a full wire, select the gate you want to replace and choose a new one. After a miss the last gate is ready to replace. Undo and Redo restore previous edits, including a cleared draft. The arrows at the ends of a long wire move between groups of eight gates. **Replay** uses the last run, including after you edit the draft. **Reset** clears the wire and its trail.
 
-Choose **Pause** below the sphere to inspect a single-qubit run. Drag the slider through a rotation or use the arrows to stop at a gate boundary. Try pausing halfway through H on the first level. The arrow has turned 90° around the diagonal axis and fidelity is 75%. **Resume** continues from the selected angle. If you scrub to the end, choose **Finish** to score the shot. **Pin path** lets you compare a second circuit against the first.
+Choose **Pause** below the sphere to inspect a single-qubit run. Drag the slider through a rotation or use the arrows to stop at a gate boundary. Try pausing halfway through H on the first level. The arrow has turned 90° around the diagonal axis and fidelity is 75%. **Resume** continues from the selected angle. If you scrub to the end, choose **Finish** to score the shot.
+
+In Sandbox, run X from |0⟩, select **Pin path**, append Z and run again. **Compare paths** shows a 100% state match and a 0% gate match. Both circuits send |0⟩ to the south pole. Select |+x⟩ to see the difference. X leaves that input in place and the extra Z sends it to |−x⟩.
+
+In the comparison, the coral rings mark the pinned output. The slider moves the cyan arrow through the last run. **State match** compares the two outputs for one input. **Gate match** uses the same trace overlap as Unitary design. Both ignore global phase. Robust comparisons apply the same overrotation to both paths. Closing the comparison leaves the main playhead, draft and score untouched.
 
 ![Three simultaneous probe trajectories and a scrubbed circuit](docs/three-probes.jpg)
 

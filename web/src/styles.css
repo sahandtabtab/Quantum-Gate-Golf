@@ -264,6 +264,85 @@
   width: 14px; height: 14px; border-radius: 50%; border: none; background: var(--ink); box-shadow: 0 0 14px #91eaff80;
 }
 
+/* The comparison belongs to the pin, separate from the scored target. */
+.comparePaths {
+  width: min(100%, 840px);
+  min-height: 36px;
+  margin-inline: auto;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--ghost);
+  justify-content: space-between;
+}
+.comparePaths > span { display: flex; gap: 3px; align-items: center; }
+.comparePaths > span + span { gap: 12px; color: var(--muted); }
+.comparePaths b { color: var(--ink); font-weight: 500; }
+.game .comparePaths:disabled { opacity: 1; color: var(--muted); }
+.comparePaths:hover:enabled { color: var(--cyan); }
+.game .pathInspector { width: min(740px, 94vw); max-width: 94vw; max-height: calc(100dvh - 16px); }
+.pathInspector .sheetContent { padding: clamp(14px, 3vw, 24px); }
+.pathInspector h2 { text-transform: none; letter-spacing: -.04em; }
+.pathGrid { display: grid; grid-template-columns: 1.1fr minmax(272px, 1fr); gap: 20px; margin-block: 14px; }
+.pathSphere { position: relative; min-height: 250px; }
+.pathResults { min-width: 0; }
+.pathResults > .row { padding-bottom: 12px; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+.pathResults strong { font-size: 22px; color: var(--cyan); font-weight: 500; }
+.pathResults .switches { margin-block: 8px 15px; }
+.pathResults .switches button { display: grid; gap: 4px; padding: 8px 2px; }
+.pathResults .switches small { color: inherit; font-weight: 400; }
+.pathOutput {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 0;
+  font-size: 13px;
+}
+.pathOutput > :first-child { color: var(--cyan); }
+.pathOutput > :first-child::before {
+  content: ""; display: inline-block; margin-right: 6px;
+  width: 7px; height: 7px; border-radius: 50%; background: currentColor;
+}
+.pathOutput:has(+ .pathOutput) > :first-child { color: var(--target); }
+.pathOutput:has(+ .pathOutput) > :first-child::before { background: none; border: 1px solid currentColor; }
+.pathOutput > :nth-child(2) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pathOutput > :nth-child(2) span + span { margin-left: 6px; }
+.pathOutput .pending { color: var(--muted); opacity: .6; }
+.pathOutput b { text-align: right; font-weight: 500; white-space: nowrap; }
+.pathInspector .pathResults p { min-height: 3em; font-size: 13px; }
+@media (max-width: 620px) and (orientation: portrait), (max-width: 540px) {
+  .pathGrid { grid-template-columns: minmax(0, 1fr); gap: 8px; margin-block: 0; }
+  .pathSphere { min-height: 0; height: clamp(150px, 100dvh - 462px, 280px); }
+  .pathResults > .row { padding-bottom: 8px; margin-bottom: 8px; }
+  .pathResults .switches { margin-block: 6px 9px; }
+  .pathOutput { padding-block: 4px; }
+}
+@media (max-height: 610px) {
+  .pathInspector .sheetContent { padding-block: 6px 10px; }
+  .game .pathInspector h2 { font-size: 22px; }
+  .pathGrid { margin-block: 0; gap: 8px; }
+  .pathSphere { min-height: 0; }
+  .pathResults > .row { padding-bottom: 3px; margin-bottom: 3px; }
+  .pathResults .switches { margin-block: 4px; }
+  .pathResults .switches button { padding-block: 5px; }
+  .pathOutput { padding-block: 3px; }
+  .pathInspector .pathResults p { font-size: 12px; }
+}
+@media (max-height: 610px) and (max-width: 540px) {
+  .pathSphere { height: max(144px, 100dvh - 388px); }
+}
+@media (max-height: 360px) and (min-width: 541px) {
+  .pathInspector .sheetContent { padding: 2px 14px 4px; }
+  .game .pathInspector .tool { min-height: 34px; }
+  .pathInspector .switches button { padding-block: 3px; }
+  .pathInspector .pathResults p { margin-top: 3px; }
+}
+@media (max-width: 380px) {
+  .comparePaths { font-size: 11px; }
+  .comparePaths > span + span { gap: 7px; }
+  .pathOutput { font-size: 12px; }
+}
+
 /* Measurement instruments */
 .telemetry {
   grid-area: 1 / 3 / 3;

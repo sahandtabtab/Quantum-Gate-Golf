@@ -140,6 +140,7 @@ export function gateDescriptionForName(gateName: string): string {
 const STATE_ZERO = INITIAL_STATE;
 const STATE_PLUS_X = stateFromBloch(Math.PI / 2, 0);
 const STATE_PLUS_Y = stateFromBloch(Math.PI / 2, Math.PI / 2);
+export const PROBE_INPUTS = [STATE_ZERO, STATE_PLUS_X, STATE_PLUS_Y] as const;
 const DESIGN_PROBES: Array<[label: string, startLabel: string, startState: QubitState]> = [
   ["+X probe", "|+x⟩", STATE_PLUS_X],
   ["+Y probe", "|+y⟩", STATE_PLUS_Y],
@@ -532,8 +533,12 @@ export function puzzleCases(puzzle: Puzzle): PuzzleCase[] {
 }
 
 export function applyGate(state: QubitState, selectedGate: Gate, overrotationEpsilon = 0): QubitState {
+  return applyMatrix(state, matrixForGate(selectedGate, overrotationEpsilon));
+}
+
+function applyMatrix(state: QubitState, matrix: Matrix2): QubitState {
   const [a, b] = state;
-  const [[m00, m01], [m10, m11]] = matrixForGate(selectedGate, overrotationEpsilon);
+  const [[m00, m01], [m10, m11]] = matrix;
   return normalize([
     clean(cAdd(cMul(m00, a), cMul(m01, b))),
     clean(cAdd(cMul(m10, a), cMul(m11, b))),
@@ -604,10 +609,27 @@ export function gateFidelityForSequence(
   targetOperation: string[] = [],
   overrotationEpsilon = 0,
 ): number {
-  const implemented = sequenceMatrix(sequence, overrotationEpsilon);
-  const target = sequenceMatrix(targetOperation);
+  return gateFidelity(sequenceMatrix(sequence, overrotationEpsilon), sequenceMatrix(targetOperation));
+}
+
+function gateFidelity(implemented: Matrix2, target: Matrix2) {
   const overlap = matrixTrace(matrixMultiply(matrixDagger(target), implemented));
   return clamp(cAbs(overlap) / 2, 0, 1);
+}
+
+// A pin is another physical circuit. Both paths experience the same pulse
+// error, whereas the campaign always scores against an ideal target.
+export function compareCircuits(sequence: string[], pinned: string[], epsilon = 0) {
+  const run = sequenceMatrix(sequence, epsilon);
+  const pin = sequenceMatrix(pinned, epsilon);
+  return {
+    gateMatch: gateFidelity(run, pin),
+    probe(input: QubitState) {
+      const current = applyMatrix(input, run);
+      const reference = applyMatrix(input, pin);
+      return { current, reference, stateMatch: fidelity(current, reference) };
+    },
+  };
 }
 
 export function unitarySpecForPuzzle(puzzle: Puzzle): string | null {

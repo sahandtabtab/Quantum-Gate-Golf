@@ -8,10 +8,12 @@ import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import Scene from "./Scene";
 import {
+  PROBE_INPUTS,
   PUZZLES,
   SANDBOX_PUZZLE,
   blochVector,
   customRotationGateName,
+  directionLabel,
   evaluatePuzzle,
   fidelityExpansionForSequence,
   formatAngles,
@@ -40,6 +42,7 @@ import { resetPairs } from "./PairLab";
 import { resetDetective } from "./Detective";
 import { resetLab } from "./Lab";
 import { Analysis, ProbePicker, Review, lessonFor, reviewResult } from "./Analysis";
+import { ComparePaths } from "./ComparePaths";
 import { describeTurn, gateFamily, gateSymbolText, plainMathText, renderGateSymbol, renderMathLabel } from "./notation";
 
 const GATE_ORDER = ["X", "Y", "Z", "H", "S", "T", "SDG", "TDG"];
@@ -739,6 +742,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
   const inspect = reviewStep !== null && reviewStep < displaySequence.length;
   const viewing = step < displaySequence.length ? reviewResult(puzzle, displaySequence, step, activeOverrotationEpsilon) : result;
   const isDesign = puzzleKind === "gate-design";
+  const comparisonProbe = focusedProbe === undefined ? undefined : activePuzzleCases[focusedProbe];
   const target = isDesign ? (focusedProbe === undefined ? null : result.cases[focusedProbe].targetBloch)
     : isSandbox ? null : result.targetBloch;
   const wonDaily = isDaily && daily?.day === today;
@@ -976,6 +980,11 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
               </button>
             </div>
           </div>
+          {comparison && showReview && (
+            <ComparePaths played={displaySequence} pinned={comparison} step={step} epsilon={activeOverrotationEpsilon}
+              input={showProbeVectors ? comparisonProbe?.startState : primaryCase.startState}
+              moving={isRunning && !paused} />
+          )}
           {showReview && <Review gates={displaySequence} step={step} running={isRunning}
             paused={paused} togglePause={resultRevealed ? undefined : togglePause}
             setStep={seek} epsilon={activeOverrotationEpsilon} />}
@@ -1144,15 +1153,10 @@ function CompletionScreen({
   );
 }
 function sandboxUnitaryProbeCases(): PuzzleCase[] {
-  const zeroState = stateFromBloch(0, 0);
-  const plusXState = stateFromBloch(Math.PI / 2, 0);
-  const plusYState = stateFromBloch(Math.PI / 2, Math.PI / 2);
-
-  return [
-    { label: "|0⟩ probe", startLabel: "|0⟩", targetLabel: "output", startState: zeroState, targetState: zeroState },
-    { label: "|+x⟩ probe", startLabel: "|+x⟩", targetLabel: "output", startState: plusXState, targetState: plusXState },
-    { label: "|+y⟩ probe", startLabel: "|+y⟩", targetLabel: "output", startState: plusYState, targetState: plusYState },
-  ];
+  return PROBE_INPUTS.map(state => {
+    const startLabel = directionLabel(state);
+    return { label: startLabel + " probe", startLabel, targetLabel: "output", startState: state, targetState: state };
+  });
 }
 
 function parseDegreeInput(value: string, fallback: number): number {

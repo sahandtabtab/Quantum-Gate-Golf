@@ -118,7 +118,7 @@ export function Tools({ options, change, reset, compact = false, lab = false, pa
                     Each gate rotates the arrow. Add gates within the limit, then press RUN. Order matters! Try swapping two gates and compare the paths.
                   </Lesson>
                   <Lesson icon="replay" title="Learn from each shot">
-                    Pause below the sphere and drag the slider to inspect a turn. Resume from there or choose Finish at the end. Pin the path to compare a second circuit with the dashed trace. The bookmark saves drafts and exports Python. In Sandbox it also creates challenges. Use the crosshair by a Sandbox input to pick a point on the sphere.
+                    Pause and drag the slider to inspect a turn. Resume from there or choose Finish at the end. Pin a path, run a second circuit and choose Compare paths to try both on different inputs. The bookmark saves drafts and exports Python. In Sandbox it also creates challenges. Use the crosshair by a Sandbox input to pick a point on the sphere.
                   </Lesson>
                   <p className="keys">Use 1–8 to add gates, R to run, P to pause or resume, Backspace to undo, ← or → to step and F for presentation mode.</p>
                   <p>θ measures tilt from north. ϕ measures the angle around the equator from +x toward +y. At the poles, any ϕ gives the same point.</p>

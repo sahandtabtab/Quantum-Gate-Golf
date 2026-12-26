@@ -135,7 +135,7 @@ function Amplitudes({ state }: { state: QubitState }) {
 
 // The animation clock is expressed in completed gates plus the fraction
 // of this gate's physical rotation. Keep the sign and the entire pulse.
-function gatesAt(gates: string[], step: number) {
+export function gatesAt(gates: string[], step: number) {
   const index = Math.floor(step);
   const prefix = gates.slice(0, index);
   if (step > index && gates[index]) {
