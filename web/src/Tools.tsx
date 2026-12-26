@@ -30,7 +30,7 @@ export type Preferences = {
 
 type Sheet = "guide" | "settings" | "gates" | "scoring";
 
-export function Tools({ options, change, reset, compact = false, lab = false, onDialog }: Preferences & { reset?: () => void; compact?: boolean; lab?: boolean; onDialog?: (open: boolean) => void }) {
+export function Tools({ options, change, reset, compact = false, lab = false, pairs = false, onDialog }: Preferences & { reset?: () => void; compact?: boolean; lab?: boolean; pairs?: boolean; onDialog?: (open: boolean) => void }) {
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const mute = options.sound ? "Mute sound" : "Enable sound";
@@ -73,7 +73,7 @@ export function Tools({ options, change, reset, compact = false, lab = false, on
                   <button key={speed} aria-pressed={options.speed === speed} onClick={() => change({ ...options, speed })}>{speed}×</button>
                 ))}</div>
               </div>
-              {reset && <div className="optionRow"><div>Saved progress<p>Clears campaign, lab, daily and Rush records. Saved circuits stay in your library.</p></div>
+              {reset && <div className="optionRow"><div>Saved progress<p>Clears campaign, lab, daily and arcade records. Saved circuits stay in your library.</p></div>
                 <button className="quiet danger" onClick={() => { dialog.current?.close(); reset(); }}>Reset progress</button>
               </div>}
             </>
@@ -91,7 +91,14 @@ export function Tools({ options, change, reset, compact = false, lab = false, on
                   <Lesson icon="pulse" title="Inspect a moment">Pause or scrub the timeline. Drag the smaller graph to highlight a spin or preview a measurement axis or reference phase. This preview leaves the score unchanged.</Lesson>
                 </>
               )}
-              {sheet === "guide" && !lab && (
+              {sheet === "guide" && pairs && (
+                <>
+                  <Lesson icon="circuit" title="Build two wires">Choose A or B for a single-qubit gate. A dot marks a control. Select a gate to move it or remove it. When the circuit is full, choosing a gate replaces the selection.</Lesson>
+                  <Lesson icon="orbit" title="Read the link">Each globe shows the local state of one qubit. When the arrows shrink and the link brightens, the pair becomes entangled. Concurrence ranges from 0 for a product state to 1 for a maximally entangled pair.</Lesson>
+                  <Lesson icon="pulse" title="Test a prediction">Select X, Y or Z for each detector. Measure one qubit on a copy, then check what you can predict about the other. Restore the copy to try again.</Lesson>
+                </>
+              )}
+              {sheet === "guide" && !lab && !pairs && (
                 <>
                   <Lesson icon="aim" title="Find your target">
                     The cyan arrow shows your qubit. It starts at |0⟩, the north pole. In state transfer, aim for the coral marker. Drag the sphere to change your view.
@@ -107,7 +114,11 @@ export function Tools({ options, change, reset, compact = false, lab = false, on
                 </>
               )}
               {sheet === "gates" && lab && <p>The lab uses signed rotation pulses. A free interval τ advances the clock with the drive off. Open Systems uses T₁ for relaxation and T₂ for pure dephasing. In Pulse control each slice is 0.25 time units long, with strengths in radians per unit time divided by π.</p>}
-              {sheet === "gates" && !lab && (
+              {sheet === "gates" && pairs && <>
+                <Lesson icon="circuit" title="Controlled gates">CNOT flips the target bit in the branch with control bit 1. CZ changes the sign of |11⟩. SWAP exchanges A and B.</Lesson>
+                <p>A is the first bit of each label. H can create a superposition on one wire. The controlled gates can then entangle the two.</p>
+              </>}
+              {sheet === "gates" && !lab && !pairs && (
                 <>
                   <p>Look down the rotation axis toward the center. A positive turn goes counterclockwise.</p>
                   <div className="gateGuide">
@@ -126,7 +137,8 @@ export function Tools({ options, change, reset, compact = false, lab = false, on
                   <p>Lab records are separate from campaign XP. Open How it works below the editor for the physics behind each experiment.</p>
                 </>
               )}
-              {sheet === "scoring" && !lab && (
+              {sheet === "scoring" && pairs && <p>Reach 99.9% joint-state fidelity within the gate limit. The two local states can match while the correlations differ. Changing the measurement axes or measuring a copy leaves your score unchanged.</p>}
+              {sheet === "scoring" && !lab && !pairs && (
                 <>
                   <Lesson icon="target" title="State-to-state transfer">Reach 99.9% fidelity. The squared overlap |⟨target|ψ⟩|² is 1 for the same point and 0 for the opposite pole.</Lesson>
                   <Lesson icon="cube" title="Unitary design">Match the rotation on the whole sphere. Gate fidelity |Tr(V†U)| / 2 compares your circuit U with the target V, ignoring global phase. Aim for 99.9%.</Lesson>

@@ -1,0 +1,325 @@
+.pairLab {
+  --pairA: var(--cyan);
+  --pairB: #ffc26d;
+  --pairLink: #c5acff;
+}
+.pairLab .labBench { grid-template-columns: minmax(0, 1fr) clamp(408px, 34vw, 564px); }
+.pairLab .labStage { grid-template-rows: minmax(0,1fr) auto auto; min-height: 590px; }
+.pairMissions, .pairNumbers, .pairTime, .pairDetectors, .pairDetectors > div,
+.pairMeasure > div, .pairVector, .pairPrepare, .pairWireChoice {
+  display: flex;
+  align-items: center;
+}
+.pairMissions { gap: 20px; }
+.pairMissions select { display: none; }
+.pairMissions button { color: var(--muted); border-bottom: 1px solid transparent; height: calc(var(--labBar) - 1px); }
+.pairNumbers button {
+  position: relative;
+  font: 13px var(--labMono);
+  width: clamp(32px, 3.1vw, 48px);
+}
+.pairMissions [aria-current], .pairMissions [aria-pressed="true"] {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+.pairNumbers .pairDone::after {
+  content: "";
+  position: absolute;
+  height: 1px;
+  width: 9px;
+  bottom: 17%;
+  background: var(--cyan);
+}
+.pairFree { font-size: 14px; }
+.pairConcurrence {
+  position: absolute;
+  pointer-events: none;
+  top: 2%;
+  width: 100%;
+  text-align: center;
+  z-index: 1;
+}
+.pairConcurrence b { margin-left: 10px; font: 14px var(--labMono); color: var(--pairLink); }
+.pairLab .labOrbit { top: 2%; }
+
+/* Playback and detector readout */
+.pairTime { gap: 8px; padding-inline: var(--labInset); color: var(--muted); }
+.pairTime > span { width: 102px; font-size: 13px; }
+.pairTime button { width: 34px; height: 42px; }
+.pairTrack {
+  position: relative;
+  height: 1px;
+  flex: 1;
+  background-color: #b4deff42;
+}
+.pairTrack i, .pairTrack b, .pairTrack i::after {
+  position: absolute;
+  display: block;
+}
+.pairTrack i { background-color: var(--cyan); height: 1px; }
+.pairTrack i::after {
+  content: "";
+  right: -1px;
+  top: -7px;
+  height: 15px;
+  width: 3px;
+  z-index: 1;
+  background-color: var(--cyan);
+  box-shadow: 0 0 12px #8beaff99;
+}
+.pairTrack b { background-color: var(--muted); top: -3px; width: 1px; height: 7px; }
+.pairTrack input {
+  position: absolute;
+  top: -19px;
+  left: -7px;
+  width: calc(100% + 14px);
+  z-index: 1;
+  height: 38px;
+  opacity: 0;
+  margin: 0;
+  cursor: ew-resize;
+}
+.pairTrack input:disabled { pointer-events: none; }
+.pairTrack:focus-within { outline: 1px solid var(--cyan); outline-offset: 9px; }
+.pairReadout {
+  border-top: 1px solid var(--line);
+  padding: clamp(10px, 1.6vh, 24px) var(--labInset) clamp(12px, 2.2vh, 34px);
+  background: linear-gradient(180deg,#add9ff05,transparent);
+}
+.pairDetectors { gap: 28px; }
+.pairDetectors > div { --wire: var(--pairA); }
+.pairDetectors > div + div { --wire: var(--pairB); }
+.pairDetectors b { margin-right: 9px; font: 14px var(--labMono); color: var(--wire); }
+.pairDetectors button, .pairWireChoice button {
+  color: var(--muted);
+  font-size: 14px;
+  width: 36px;
+  height: 32px;
+  border-bottom: 1px solid var(--line);
+}
+.pairDetectors [aria-pressed="true"], .pairWireChoice [aria-pressed="true"] {
+  color: var(--wire);
+  background-color: color-mix(in srgb, var(--wire) 6%, transparent);
+  border-color: currentColor;
+}
+.pairAmplitudes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(14px, 2.2vw, 38px);
+  margin-block: clamp(10px, 1.9vh, 24px);
+}
+.pairAmplitudes > div { display: grid; gap: 5px; }
+.pairVector { gap: 8px; font-size: 17px; }
+.pairVector svg { width: 33px; height: 33px; flex-shrink: 0; }
+.pairComplex { font: 13px var(--labMono); color: var(--muted); }
+.pairAmplitudes b { font: 14px var(--labMono); color: var(--cyan); }
+.pairMeter { background: var(--line); height: 2px; margin: 3px 0; }
+.pairMeter i { display: block; height: 100%; background: var(--cyan); box-shadow: 0 0 8px #7adeff4f; }
+.pairMeasure, .pairPrepare { font-size: 13px; color: var(--muted); }
+.pairMeasure > div, .pairPrepare { gap: 8px; }
+.pairMeasure button, .pairPrepare button {
+  min-height: 33px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--ink);
+}
+.pairMeasure button:first-child { color: var(--pairA); }
+.pairMeasure button:nth-child(2) { color: var(--pairB); }
+.pairPrepare { margin-top: 12px; }
+.pairPrepare button { color: var(--cyan); }
+
+/* Paired wires and gate controls */
+.pairLab .labConsole { gap: clamp(15px, 2.8vh, 28px); }
+.pairBest { color: var(--cyan); font: 12px var(--labMono); }
+.pairGoal {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 6px 16px;
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 16px;
+}
+.pairGoal b { font-size: 15px; color: var(--ink); font-weight: 450; }
+.pairGoal b:nth-child(4) { color: var(--cyan); }
+.pairWires {
+  display: flex;
+  height: 86px;
+  align-items: stretch;
+  position: relative;
+  margin-top: 6px;
+}
+.pairWires::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 26px;
+  background: linear-gradient(#88dff766,#88dff766) left 25% / 100% 1px no-repeat,
+    linear-gradient(#ffc26d66,#ffc26d66) left 75% / 100% 1px no-repeat;
+}
+.pairEnds { width: 26px; }
+.pairEnds span { display: grid; height: 50%; align-items: center; font: 14px var(--labMono); }
+.pairEnds span:first-child { color: var(--pairA); }
+.pairEnds span:last-child { color: var(--pairB); }
+.pairWires button, .pairSlot {
+  flex: 1;
+  min-width: 0;
+  margin-inline: 1px;
+  position: relative;
+  border: 1px solid transparent;
+  border-radius: 4px;
+}
+.pairWires button[aria-pressed="true"] { background: #83dfff09; border-color: #a2cfea47; }
+.pairWires button.pairLiveGate { background: #83dfff12; border-color: #89ecffb3; opacity: 1; }
+.pairSlot { display: grid; place-items: center; font: 10px var(--labMono); color: #758698; }
+.pairWires button > * { position: absolute; display: grid; place-items: center; }
+.pairWires .wireA, .pairWireChoice button:first-child { --wire: var(--pairA); top: 25%; }
+.pairWires .wireB, .pairWireChoice button:last-child { --wire: var(--pairB); top: 75%; }
+.pairWires .wireA, .pairWires .wireB { transform: translateY(-50%); color: var(--wire); }
+.pairTile, .pairFlip {
+  height: 34px;
+  width: min(94%, 37px);
+  background-color: color-mix(in srgb, var(--wire) 9%, var(--panel));
+  border: 1px solid color-mix(in srgb, var(--wire) 72%, transparent);
+  border-radius: 4px;
+  font-size: 15px;
+}
+.pairLink { top: 25%; width: 1px; height: 50%; background: var(--ink); }
+.pairControl { height: 10px; width: 10px; border-radius: 50%; background: var(--wire); }
+.pairFlip { width: 22px; height: 22px; border-radius: 50%; }
+.pairFlip::before, .pairFlip::after, .pairCross::before, .pairCross::after {
+  content: "";
+  position: absolute;
+  background-color: currentColor;
+  width: 100%;
+  height: 1px;
+}
+.pairFlip::after, .pairCross::after { transform: rotate(90deg); }
+.pairWires .pairCross {
+  width: 20px;
+  height: 20px;
+  transform: translateY(-50%) rotate(45deg);
+}
+.pairPalette {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 13px;
+}
+.pairGateKeys { display: grid; gap: 6px; }
+.pairGateKeys button {
+  border-radius: 4px;
+  min-height: clamp(40px, 5.6vh, 54px);
+  border: 1px solid var(--line);
+  font-size: 16px;
+  background-color: #cee8ff06;
+}
+.pairWireChoice button { height: 40px; }
+.pairPalette > .labLabel { text-align: center; }
+.pairCompare {
+  display: grid;
+  grid-template-columns: auto repeat(3, 1fr);
+  gap: 9px;
+  align-items: center;
+  margin-block: auto;
+}
+.pairCompare button {
+  min-height: 39px;
+  color: var(--muted);
+  font-size: 13px;
+  gap: 5px;
+  border-bottom: 1px solid var(--line);
+}
+.pairCompare button[aria-pressed="true"] { color: var(--cyan); border-color: currentColor; }
+.pairCompare b { font: 12px var(--labMono); }
+@media (hover:hover) {
+  .pairMissions button:hover, .pairTime button:hover:enabled, .pairWireChoice button:hover:enabled,
+  .pairCompare button:hover, .pairDetectors button:hover { color: var(--cyan); }
+  .pairGateKeys button:hover:enabled, .pairPrepare button:hover:enabled, .pairMeasure button:hover:enabled,
+  .pairWires button:hover:enabled { background: #98dbff10; border-color: var(--cyan); }
+}
+@media (max-width: 1100px) {
+  .pairMissions { gap: 12px; }
+  .pairVector { gap: 6px; }
+  .pairVector svg { width: 28px; height: 28px; }
+  .pairAmplitudes { gap: 16px; }
+  .pairComplex { font-size: 12px; }
+  .pairConcurrence b { display: block; margin: 5px 0; }
+  .pairMeasure button { padding-inline: 9px; }
+}
+@media (max-width: 980px) {
+  .pairNumbers { display: none; }
+  .pairMissions select {
+    display: block;
+    max-width: min(220px, 55vw);
+    min-height: 38px;
+    padding-right: 4px;
+    background-color: var(--bg);
+    border: 0;
+    color: var(--cyan);
+    font: 14px var(--display);
+  }
+}
+@media (min-width: 861px) and (max-height: 770px) {
+  .pairLab .labConsole { gap: 14px; }
+  .pairReadout { padding-block: 8px 12px; }
+  .pairAmplitudes { margin-block: 10px; }
+  .pairGoal { gap: 4px 12px; margin-top: 12px; }
+}
+@media (max-width: 860px) {
+  .pairLab .labHeader { min-height: 54px; }
+  .pairMissions { order: 3; width: 100%; justify-content: space-between; }
+  .pairMissions button { height: 42px; }
+  .pairLab .labStage { min-height: 0; }
+  .pairLab .labViewport { height: clamp(210px, 62vw, 460px); }
+  .pairLab .labOrbit { top: 6%; }
+  .pairConcurrence { font-size: 11px; }
+  .pairConcurrence .labLabel { font-size: 10px; }
+  .pairConcurrence b { font-size: 12px; }
+  .pairTime { gap: 5px; }
+  .pairTime button { height: 35px; width: 29px; }
+  .pairTime > span { width: 92px; font-size: 12px; }
+  .pairReadout { padding-block: 4px 9px; }
+  .pairDetectors { gap: 16px; }
+  .pairDetectors button { width: 32px; height: 36px; }
+  .pairDetectors b { margin-right: 5px; }
+  .pairAmplitudes { margin-block: 8px 12px; }
+  .pairMeasure button { min-height: 36px; }
+  .pairLab .labBrief h1 { margin-top: 9px; }
+  .pairGoal { margin-top: 8px; gap: 3px 10px; }
+  .pairGoal b { font-size: 14px; }
+  .pairWires { margin-top: 0; }
+  .pairPalette { margin: 7px 0 10px; }
+  .pairGateKeys button { min-height: 43px; }
+  .pairCompare { order: 1; padding: 0 var(--labInset) 10px; }
+}
+@media (max-width: 500px) {
+  .pairLab .labBack { font-size: 17px; gap: 8px; }
+  .pairReadout .labLabel { line-height: 1.18; max-width: 52px; }
+  .pairAmplitudes { gap: 9px; }
+  .pairAmplitudes > div { gap: 3px; }
+  .pairComplex { font-size: clamp(9px, 2.9vw, 12px); }
+  .pairAmplitudes b { font-size: 13px; }
+  .pairVector { font-size: 14px; gap: 3px; }
+  .pairVector svg { width: 24px; height: 24px; }
+  .pairMeasure { flex-wrap: wrap; row-gap: 5px; font-size: 12px; }
+  .pairMeasure > div { gap: 5px; }
+  .pairMeasure button { padding-inline: 7px; }
+  .pairTile { font-size: 13px; height: 30px; }
+  .pairPalette { column-gap: 8px; }
+}
+@media (max-width: 370px) {
+  .pairDetectors { gap: 9px; }
+  .pairDetectors button { width: 28px; }
+  .pairVector { font-size: 13px; }
+  .pairAmplitudes { gap: 6px; }
+  .pairComplex { font-size: 9px; }
+  .pairGateKeys button { font-size: 14px; }
+  .pairWireChoice button { width: 33px; }
+  .pairPrepare button { font-size: 12px; }
+  .pairCompare { gap: 4px; }
+  .pairCompare .labLabel { font-size: 10px; letter-spacing: .07em; }
+  .pairCompare button { gap: 3px; font-size: 12px; }
+  .pairCompare b { font-size: 11px; }
+}

@@ -36,6 +36,23 @@ function ribbon(parent: T.Group, at: (t: number) => T.Vector3, color: number, n:
   };
 }
 
+// The magnitude of a reduced state can change or reach zero. A sampled
+// path avoids singular Frenet frames along a stationary or reversing segment.
+export function experimentPath(parent:T.Group, at:(t:number)=>T.Vector3, color:number) {
+  const n=192;
+  const samples=Array.from({length:n+1},(_,i)=>at(i/n));
+  if(samples.every(p=>p.distanceToSquared(samples[0])<1e-10)) return;
+  const curve=line(samples,color,1);
+  curve.renderOrder=3;
+  const mist=filament(t=>samples[Math.floor(n*t)],color,n);
+  parent.add(curve,mist);
+  return (t:number)=>{
+    const step=Math.floor(t*n);
+    curve.geometry.setDrawRange(0,step+1);
+    mist.geometry.setDrawRange(0,step*6);
+  };
+}
+
 // Sample a deterministic diffuse halo around the exact centreline. Keeping
 // vertex order chronological also makes the effect reversible when scrubbing.
 function filament(at: (t:number)=>T.Vector3, color:number, n:number) {

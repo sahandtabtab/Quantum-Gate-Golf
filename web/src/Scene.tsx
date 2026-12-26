@@ -13,3 +13,10 @@ export function View(props: GameProps | LabProps | MenuProps) {
 export default function Scene(props: GameProps) { return <View {...props} />; }
 export function LabScene(props: LabProps) { return <View {...props} />; }
 export function MenuScene(props: MenuProps) { return <View {...props} />; }
+
+const Twin = lazy(()=>import("./PairView"));
+export function PairScene(props: import("./PairView").PairProps) {
+  return <Suspense fallback={<div className="loadingGlobe" role="status">Loading pair…</div>}>
+    <Twin {...props}/>
+  </Suspense>;
+}
