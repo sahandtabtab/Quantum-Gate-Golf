@@ -32,11 +32,16 @@ export function gateFamily(gate: string) {
   return gate[0].toLowerCase();
 }
 
-export function describeTurn(gate: string, epsilon = 0, fraction = 1) {
+export function turnParts(gate: string, epsilon = 0, fraction = 1) {
   const { axis, angle } = gateRotation(gate);
   const degrees = Number((angle * fraction * (1 + epsilon) * 180 / Math.PI).toFixed(2));
   const i = axis.findIndex((v) => Math.abs(v) > .999999);
   const name = gate === "H" ? "x + z" : i < 0 ? "(" + axis.map((v) => v.toFixed(2)).join(", ") + ")" :
     (axis[i] < 0 ? "−" : "+") + "xyz"[i];
-  return `${degrees}° around ${name}`;
+  return { angle: degrees + "°", axis: name };
+}
+
+export function describeTurn(gate: string, epsilon = 0, fraction = 1) {
+  const { angle, axis } = turnParts(gate, epsilon, fraction);
+  return `${angle} around ${axis}`;
 }

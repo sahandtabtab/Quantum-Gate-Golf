@@ -101,3 +101,72 @@ for (const viewport of [{width:1852,height:880},{width:390,height:844}]) {
     expect(seen).toHaveLength(1);
   });
 }
+
+test("a pinned H H run keeps the controls still in the editor and presentation", async ({page})=>{
+  await page.setViewportSize({width:1846,height:894});
+  await page.addInitScript(()=>{
+    localStorage.setItem("qubit-golf-options",JSON.stringify({sound:false,speed:2}));
+    localStorage.setItem("quantum-gate-golf-progress-v1",JSON.stringify({
+      plus_x:{solved:true,bestGates:1,bestScore:1200,xpAwarded:115,xpSpent:0},
+    }));
+  });
+  await page.goto("/");
+  const button=(name:string|RegExp)=>page.getByRole("button",{name,exact:true});
+  await button("Open State-to-state transfer levels").click();
+  await button(/Start State-to-state transfer Level 2:/).click();
+
+  // Reproduce the recordings with a pinned path to the south pole and
+  // a two-Hadamard shot whose peak occurs before the final state.
+  const run=button("RUN"), replay=button("Replay");
+  await button("X Bit flip").click();
+  await run.click();
+  await expect(replay).toBeEnabled({timeout:10000});
+  await button("Pin path").click();
+  await button("Undo").click();
+  await button("H Hadamard").click();
+  await button("H Hadamard").click();
+  await run.click();
+  await expect(replay).toBeEnabled({timeout:10000});
+  await expect(button("Compare paths")).toBeVisible();
+  const peak=button("Show peak fidelity");
+  await expect(peak).toBeVisible();
+  await page.evaluate(()=>document.fonts.ready);
+
+  for(const presenting of [false,true]) {
+    if(presenting) {
+      await page.setViewportSize({width:1876,height:894});
+      await button("Presentation mode").click();
+      await expect(button("Exit presentation")).toBeVisible();
+    }
+    const positions=await page.evaluateHandle(()=>{
+      const first=new Map<string,string>();
+      const moved=new Map<string,string>();
+      let frame=0, playing=false;
+      function sample() {
+        playing ||= !!document.querySelector("button.reviewLabel");
+        for(const selector of [".stage",".stageFooter",".comparePaths",".review",".reviewLabel",
+          ".reviewValue",".timeline",".timeline + button",".circuitPanel",".runActions",
+          ".hintBox",".metrics > div:nth-child(2)",".amplitudes",".probability"]) {
+          const box=document.querySelector(selector)?.getBoundingClientRect();
+          if(!box?.width) continue;
+          const rect=[box.x,box.y,box.width,box.height].join(", ");
+          if(!first.has(selector)) first.set(selector,rect);
+          if(first.get(selector)!==rect) moved.set(selector,first.get(selector)+" → "+rect);
+        }
+        frame=requestAnimationFrame(sample);
+      }
+      sample();
+      return ()=>{
+        cancelAnimationFrame(frame);
+        return {playing,moved:Object.fromEntries(moved)};
+      };
+    });
+    await (presenting ? replay : run).click();
+    await expect(replay).toBeEnabled({timeout:10000});
+    await expect(peak).toBeVisible();
+    // Include the final frame after the peak action replaces its empty slot.
+    await page.evaluate(()=>new Promise(requestAnimationFrame));
+    expect(await positions.evaluate(stop=>stop())).toEqual({playing:true,moved:{}});
+    await positions.dispose();
+  }
+});

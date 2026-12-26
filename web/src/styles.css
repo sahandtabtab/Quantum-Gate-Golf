@@ -160,21 +160,26 @@
    the appearance of the scrubber and the height of the live readouts. Extra
    lines can grow the page below the figure, never resize the figure. */
 .playArea .stage {
-  --playback-space: 126px;
+  /* Leave room for the legend, pinned comparison, review and bottom padding. */
+  --playback-space: calc(37px + 36px + 57px + 13px);
   --figure-height: calc(100svh - var(--bar) - var(--deck-top) - var(--deck-bottom) - 130px);
   flex: none;
   height: max(290px, var(--figure-height) - var(--playback-space));
 }
 @container playback (max-width: 585px) {
-  .playArea .stage { --playback-space: 160px; }
+  .playArea .stage { --playback-space: 174px; }
+}
+@container playback (max-width: 550px) {
+  .playArea .stage { --playback-space: 218px; }
 }
 @media (min-width: 961px) {
   .stageFooter { margin-top: auto; }
+  .playArea > .sceneStage:not(:has(.review)) .stageFooter { margin-bottom: 57px; }
   .game:not(.presenting) .stage { max-height: 106cqi; }
 }
 .presenting .stage {
   --figure-height: 100dvh;
-  height: max(100px, var(--figure-height) - var(--playback-space) - 36px);
+  height: max(100px, var(--figure-height) - var(--playback-space) - 18px);
 }
 .probePicker { display: flex; gap: 4px; font-size: 13px; }
 .probePicker button {
@@ -227,26 +232,30 @@
   border-radius: 4px;
   padding: 3px 6px 3px 3px;
 }
+/* Pause and review share the same two lines, including when a live
+   angle gains another digit or the playhead returns to the start. */
 .game .reviewLabel {
   display: grid;
+  grid-template-rows: 14px minmax(19px, auto);
   justify-content: start;
-  gap: 3px;
-  flex: 0 0 min(206px, 48%);
+  align-content: center;
+  gap: 2px;
+  flex: 0 0 min(270px, 55%);
   min-width: 0;
-  padding-inline: 7px;
+  min-height: 44px;
+  padding: 2px 7px;
   text-align: left;
   overflow-wrap: anywhere;
 }
 .game .review button.reviewLabel {
-  height: auto;
-  min-height: 40px;
-  padding-block: 4px;
   border-radius: 4px;
   background: light-dark(#005ba30e, #83e4ff0e);
 }
 .game button.reviewLabel small { gap: 4px; color: var(--cyan); }
 .game button.reviewLabel svg { stroke-width: 3; }
-.game .reviewLabel b { color: var(--cyan); margin-right: 6px; }
+.game .reviewLabel b { color: var(--cyan); margin-right: 4px; }
+.reviewLabel .turnInfo { line-height: 19px; }
+.reviewLabel .turnAngle { display: inline-block; min-width: 4em; }
 .game .review small { font-size: 10px; white-space: nowrap; }
 .review button:not(.reviewLabel), .editBar button, .pageWire {
   width: 32px; height: 32px; flex: none;
@@ -278,8 +287,7 @@
   width: 14px; height: 14px; border-radius: 50%; border: none; background: var(--ink);
 }
 
-.game .scoredReview .reviewLabel { flex-basis: 144px; min-height: 38px; align-content: center; }
-.scoredReview .reviewLabel > span { text-wrap: balance; }
+.game .scoredReview .reviewLabel { flex-basis: 192px; }
 .reviewValue { display: grid; flex: none; gap: 2px; width: 83px; justify-items: end; }
 .game .reviewValue small, .game .jumpFidelity small { letter-spacing: .06em; }
 .reviewValue strong { color: var(--cyan); font-weight: 550; font-size: 14px; }
@@ -306,6 +314,7 @@
 .fidelityCurve i { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; }
 .curveCursor { left: var(--position); background: var(--ink); width: 10px; height: 10px;  }
 .peakMark { border: 2px solid var(--probe-2); background: var(--panel); width: 8px; height: 8px; }
+.peakSlot { flex: none; width: 68px; height: 38px; }
 .game .review button.jumpFidelity {
   width: 68px;
   height: 38px;
@@ -331,7 +340,7 @@
 }
 .comparePaths > span { display: flex; gap: 3px; align-items: center; }
 .comparePaths > span + span { gap: 12px; color: var(--muted); }
-.comparePaths b { color: var(--ink); font-weight: 500; }
+.comparePaths b { color: var(--ink); font-weight: 500; display: inline-block; min-width: 3.6em; text-align: right; }
 .game .comparePaths:disabled { opacity: 1; color: var(--muted); }
 .comparePaths:hover:enabled { color: var(--cyan); }
 .game .pathInspector { width: min(740px, 94vw); max-width: 94vw; max-height: calc(100dvh - 16px); }
@@ -405,26 +414,33 @@
   font-size: 13px;
 }
 .metrics {
-  display: flex;
-  gap: 16px;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 8px;
   margin-bottom: clamp(20px, 4svh, 42px);
 }
+.metrics:not(:has(> :nth-child(3))) { grid-template-columns: 1fr 1fr; }
 .metrics > div { display: grid; gap: 8px; }
+.metrics > div:last-child { justify-items: end; }
 .metrics b { font-size: clamp(18px, 1.52vw, 26px); font-weight: 500; letter-spacing: -.015em; }
 .metrics > div:first-child b { color: var(--cyan); }
 .game .metrics small { font-size: 10px; letter-spacing: .08em; }
-.details { border-top: 1px solid var(--line); padding-top: 20px; }
+.details { container: readout / inline-size; border-top: 1px solid var(--line); padding-top: 20px; }
 .details dl { margin: 10px 0 0; }
 .details dl > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 3px 9px; padding: 10px 0; }
 .details dt { color: var(--muted); }
 .details dt i { margin-right: 8px; }
 .details dl > .stateKet { display: grid; }
-.details .stateKet dd { display: flex; flex-wrap: wrap; gap: 3px; font-size: clamp(12px, .92vw, 17px); }
+.details .stateKet dd { display: flex; gap: 3px; font-size: clamp(12px, 4.65cqi, 17px); }
+/* Allow for negative real parts in both coefficients, even at zero. */
+@container readout (max-width: 265px) {
+  .details .stateKet dd { flex-direction: column; }
+}
 .details .tex { font-size:1.1em; }
 .statusPanel h1 .tex { font-size:1em; }
 .amplitudes { display: flex; justify-content: space-between; padding: 6px 0 2px; }
 .amplitudes > div { display: flex; gap: 9px; align-items: center; font-size: 12px; color: var(--muted); }
+.amplitudes > div > div { min-width: 4.5em; }
 .amplitudes strong { color: var(--ink); font-size: 14px; font-weight: 500; }
 .amplitudes svg { color: var(--cyan); width: 46px; height: 46px; }
 .amplitudes > div + div svg { color: var(--probe-3); }
@@ -624,7 +640,7 @@
   background: color-mix(in srgb, var(--key) 12%, var(--panel));
 }
 .wireGate[aria-pressed=true]:disabled { opacity: 1;  }
-.editBar { min-height: 32px; color: light-dark(#283c4c, #b3c6d5); font-size: 13px; }
+.editBar { min-height: 34px; color: light-dark(#283c4c, #b3c6d5); font-size: 13px; }
 .editBar.empty { display: flex; align-items: center; color: var(--muted); }
 .editBar > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editBar button { background: light-dark(#1c41600a, #afddfb0a); }
@@ -737,7 +753,6 @@
 @media (max-width: 1200px) {
   .game { --pad: 23px; }
   .playArea { column-gap: 16px; }
-  .game .metrics { gap: 8px; }
   .game .gateGrid.many .gateButton > small { font-size: 11px; }
   .game .circuitPanel { gap: 16px; }
   .circuitPanel .dense .circuitWire { gap: 3px; }
@@ -845,25 +860,11 @@
 }
 @media (max-width: 500px) {
   .game .review { flex-wrap: wrap; }
-  .game .reviewLabel {
-    flex-basis: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    min-height: 32px;
-  }
-  .game .reviewLabel > span { text-align: right; }
+  .game .reviewLabel { flex-basis: 100%; }
 }
 @container playback (max-width: 550px) {
   .game .scoredReview { flex-wrap: wrap; }
-  .game .scoredReview .reviewLabel {
-    flex: 1 0 calc(100% - 100px);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 4px;
-  }
+  .game .scoredReview .reviewLabel { flex: 1 0 calc(100% - 100px); }
   .game .scoredReview .reviewValue { margin-right: 6px; gap: 0; }
 }
 @media (max-width: 620px) and (max-height: 420px) and (orientation: landscape) {

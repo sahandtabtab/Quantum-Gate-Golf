@@ -2,7 +2,7 @@ import { Tex, prose, Unitary } from "./Tex";
 import { memo } from "react";
 import { Measurement } from "./Experiments";
 import { Icon } from "./Icon";
-import { describeTurn, renderGateSymbol } from "./notation";
+import { describeTurn, renderGateSymbol, turnParts } from "./notation";
 import { customRotationGateName, evaluatePuzzle, formatAngles, formatState, gateRotation, type FidelityPoint, type PuzzleResult, type Puzzle, type QubitState } from "./quantum";
 
 type AnalysisProps = {
@@ -194,8 +194,12 @@ export function Review({ gates, step, running, paused, togglePause, setStep, eps
   const finishing = running && !togglePause;
   const atPeak = step === peak?.step;
   const position = step ? `Gate ${index}, ${Math.round(fraction * 100)} percent complete` : "Starting state";
-  const description = turn ? <span><b>{renderGateSymbol(turn)}</b> {prose(describeTurn(turn, epsilon, fraction))}</span>
-    : <span>Starting state</span>;
+  const rotation = turn && turnParts(turn, epsilon, fraction);
+  const description = rotation ? (
+    <span className="turnInfo">
+      <b>{renderGateSymbol(turn)}</b> <span className="turnAngle"><Tex>{rotation.angle}</Tex></span> around {prose(rotation.axis)}
+    </span>
+  ) : <span>Starting state</span>;
   return (
     <div className={metric ? "review scoredReview" : "review"} aria-label="Shot review">
       {running ? (
@@ -231,15 +235,18 @@ export function Review({ gates, step, running, paused, togglePause, setStep, eps
           onChange={e => setStep(e.currentTarget.valueAsNumber)} />
       </div>
       <button aria-label="Next step" disabled={step === gates.length || finishing} onClick={() => setStep(Math.floor(step) + 1)}><Icon name="right" /></button>
-      {peak && points && <button className="jumpFidelity"
-        aria-label={atPeak ? "Return to finish" : "Show peak fidelity"}
-        onClick={event => {
-          setStep(atPeak ? gates.length : peak.step);
-          event.currentTarget.closest(".sceneStage")?.scrollIntoView({ block: "nearest" });
-        }}>
-        <small>{atPeak ? "Finish" : "Peak"}</small>
-        {percent(atPeak ? points.at(-1)!.fidelity : peak.fidelity)}
-      </button>}
+      {/* Keep the scrubber at the same scale when the peak becomes available. */}
+      {peak && <div className="peakSlot">
+        {points && <button className="jumpFidelity"
+          aria-label={atPeak ? "Return to finish" : "Show peak fidelity"}
+          onClick={event => {
+            setStep(atPeak ? gates.length : peak.step);
+            event.currentTarget.closest(".sceneStage")?.scrollIntoView({ block: "nearest" });
+          }}>
+          <small>{atPeak ? "Finish" : "Peak"}</small>
+          {percent(atPeak ? points.at(-1)!.fidelity : peak.fidelity)}
+        </button>}
+      </div>}
     </div>
   );
 }
