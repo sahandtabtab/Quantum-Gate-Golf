@@ -328,6 +328,38 @@ test("the full sandbox wire can be navigated and edited on a small phone", async
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
 
+test("sandbox measurement samples the chosen basis on fresh copies", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start sandbox" }).click();
+  const sample = page.getByRole("button", { name: "Sample 100" });
+  await sample.click();
+  await expect(page.locator(".shotDots .hit")).toHaveCount(100);
+  await page.getByRole("button", { name: "Measure in X basis" }).click();
+  await expect(page.locator(".shotDots")).toHaveCount(0);
+  await expect(page.locator(".probability")).toContainText("50.0%");
+  await clickGate(page, "H");
+  await page.getByRole("button", { name: "RUN" }).click();
+  await expect(page.locator(".probability")).toContainText("100.0%");
+  await sample.click();
+  await expect(page.locator(".shotDots .hit")).toHaveCount(100);
+  await expect(page.locator(".details")).toContainText("After gate 1");
+});
+
+test("robust sensitivity explores the last run without changing its live score", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /Open Robust gate design/ }).click();
+  await page.getByRole("button", { name: /Start Robust gate design Level 1/ }).click();
+  for (const name of ["Y90", "X180", "Y90"]) await clickGate(page, name);
+  await page.getByRole("button", { name: "RUN" }).click();
+  await page.getByText("Explore pulse error").click();
+  const slider = page.getByRole("slider");
+  await expect(page.locator(".sensitivity")).toContainText("99.940%");
+  await slider.press("ArrowRight");
+  await expect(slider).toHaveAttribute("aria-valuenow", "0.105");
+  await expect(page.getByLabel("Current result")).toContainText("99.94%");
+  await expect(page.getByLabel("Shot review")).toContainText("3/3");
+});
+
 async function openAndCheckScene(page: Page, name: string) {
   await startFirstLevel(page);
 

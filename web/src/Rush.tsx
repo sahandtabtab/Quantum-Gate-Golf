@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { question } from "./rushLogic";
 import "./rush.css";
-import BlochScene from "./BlochScene";
+import Scene from "./Scene";
 import { Icon } from "./Icon";
 import { Tools, type Preferences } from "./Tools";
 import { describeTurn, gateFamily, renderGateSymbol } from "./notation";
@@ -158,7 +158,7 @@ export default function Rush({ exit, click, win, miss, options, change }: RushPr
         </div>
         <div className="rushBody">
           <div className="stage">
-            <BlochScene
+            <Scene
               keyVectors={vectors} gateSequence={sequence} targetVector={shot.target} gateErrorEpsilon={0}
               speed={phase === "demo" ? options.speed : 2.25 * options.speed} replayNonce={nonce} solved={phase === "hit"}
               resetView={reset} reviewStep={null} onGate={() => {}} onAnimationNearEnd={() => {}} onAnimationComplete={finishTurn}

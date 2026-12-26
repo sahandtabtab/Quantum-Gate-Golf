@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import BlochScene from "./BlochScene";
+import Scene from "./Scene";
 import {
   PUZZLES,
   SANDBOX_PUZZLE,
@@ -27,6 +27,7 @@ import Menu, { twoDigits } from "./Menu";
 import { loadOptions, storeOptions, Tools } from "./Tools";
 import { Icon } from "./Icon";
 import Rush, { resetRush } from "./Rush";
+import { Sensitivity } from "./Experiments";
 import { Circuit } from "./Circuit";
 import { Analysis, Review, lessonFor } from "./Analysis";
 import { describeTurn, gateFamily, gateSymbolText, plainMathText, renderGateSymbol, renderMathLabel } from "./notation";
@@ -695,7 +696,7 @@ export default function App() {
             </div>
           </section>
           <div className="stage">
-            <BlochScene
+            <Scene
               keyVectors={keyVectors}
               gateSequence={displaySequence}
               gateErrorEpsilon={activeOverrotationEpsilon}
@@ -805,6 +806,7 @@ export default function App() {
             show={resultRevealed || reviewStep !== null}
             expansion={isRobust && (robustFidelityExpansion ? formatFidelityExpansion(robustFidelityExpansion) : "Add gates to estimate.")}
           />
+          {isRobust && resultRevealed && <Sensitivity puzzle={puzzle} gates={displaySequence} epsilon={activeOverrotationEpsilon} />}
           {isSandbox ? <div className="sandboxTools">
             <section className="panelSection sandboxStatePanel" aria-label="Sandbox initial state">
                 <div className="sectionHeader">

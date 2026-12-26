@@ -1,3 +1,4 @@
+import { Measurement } from "./Experiments";
 import { Icon } from "./Icon";
 import { describeTurn, renderGateSymbol, renderMathLabel } from "./notation";
 import { formatAngles, formatState, type PuzzleResult, type Puzzle } from "./quantum";
@@ -14,7 +15,6 @@ type AnalysisProps = {
 
 export function Analysis({ puzzle, result, probes, unitary, step, expansion, show }: AnalysisProps) {
   const sandbox = puzzle.kind === "sandbox";
-  const probability = (1 + result.finalBloch[2]) / 2;
   const threshold = puzzle.successThreshold ?? .999;
   return (
     <section className="details">
@@ -50,15 +50,7 @@ export function Analysis({ puzzle, result, probes, unitary, step, expansion, sho
         )}
         {expansion && <div><dt>Fidelity expansion</dt><dd>{expansion}</dd></div>}
       </dl>
-      {!probes && (
-        <div className="probability" aria-label="Measurement probabilities in the Z basis">
-          <div className="row spread">
-            <span>P(|0⟩) &nbsp;{(probability * 100).toFixed(1)}%</span>
-            <span>P(|1⟩) &nbsp;{((1 - probability) * 100).toFixed(1)}%</span>
-          </div>
-          <div className="meter"><i style={{ width: 100 * probability + "%" }} /></div>
-        </div>
-      )}
+      {!probes && <Measurement sandbox={sandbox} vector={result.finalBloch} />}
     </section>
   );
 }

@@ -97,6 +97,7 @@
 .award { font-size: 15px; color: #ffe287; animation: arrive .45s ease-out; }
 .missionState .next { font-size: 15px; min-height: 41px; animation: arrive .4s ease-out; }
 .stage { position: relative; min-height: 0; }
+.loadingGlobe { display: grid; place-content: center; height: 100%; color: var(--cyan); }
 .sceneMount, .sceneMount canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sceneMount canvas { cursor: grab; touch-action: none; }
 .sceneMount canvas:active { cursor: grabbing; }
@@ -282,6 +283,21 @@
 .details .probe dd b { margin-left: 9px; font-family: "Space Grotesk", sans-serif; font-size: 13px; }
 .pass { color: #6cfac2; }
 .probability { --accent: var(--cyan); margin-top: 14px; font-size: 13px; font-weight: 600; color: var(--cyan); }
+.probability h3 { color: white; font-size: 16px; }
+.probability .switches button { padding: 6px 15px; }
+.probability > .row:first-child:has(h3) { margin-bottom: 12px; padding-top: 14px; border-top: 1px solid var(--line); }
+.samples { margin-top: 12px; }
+.samples button { font-size: 13px; padding: 0 12px; min-height: 36px; color: var(--ink); }
+.samples p, .sensitivity p { margin: 9px 0 0; color: var(--muted); font-size: 13px; font-weight: 400; }
+.shotDots { display: grid; grid-template-columns: repeat(20, 1fr); margin: 12px 0; gap: 5px; }
+.shotDots i { aspect-ratio: 1; border-radius: 50%; background: #b68cff; animation: pop .25s backwards; }
+.shotDots i.hit { background: var(--cyan); }
+.sensitivity { padding: 16px var(--gutter); font-size: 14px; border-bottom: 1px solid var(--line); }
+.sensitivity summary { cursor: pointer; color: var(--cyan); font-weight: 700; }
+.sensitivity[open] summary { margin-bottom: 14px; }
+.sensitivity svg { display: block; width: 100%; cursor: crosshair; margin-top: 5px; }
+.sensitivity .row { color: var(--muted); font-size: 13px; }
+.sensitivity b { color: var(--ink); }
 .probability span:last-child { color: #cfadff; }
 .probability .meter { background: #b68cff; margin-top: 6px; }
 .probability .meter i { transition: width .35s; }
