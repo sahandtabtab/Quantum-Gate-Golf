@@ -101,3 +101,38 @@ test("a muted phone shows each verdict by the sphere and keeps it legible after 
     await expect(label).toHaveCount(0);
   }
 });
+
+test("desktop Simple HUD centres the wire and reserves space above the gates for the result", async ({ page }) => {
+  await page.setViewportSize({ width: 1866, height: 893 });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Open Robust gate/ }).click();
+  await page.getByRole("button", { name: /Start Robust gate design Level 1/ }).click();
+  const gates = page.locator(".gateButton");
+  await expect(gates).toHaveCount(6);
+  await page.evaluate(() => document.fonts.ready);
+  const layout = () => page.evaluate(() => {
+    const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+    const centre = (selector: string) => box(selector).x + box(selector).width / 2;
+    return {
+      centre: centre(".stage"), wire: centre(".circuitBoard"), sceneEdge: box(".stage").right,
+      hintEdge: box(".hintBox").right, wireEdge: box(".editor").left,
+      wireTop: box(".editor").top, runBottom: box(".runActions").bottom,
+      gates: Array.from(document.querySelectorAll(".gateButton"), gate => gate.getBoundingClientRect().toJSON())
+    };
+  });
+  const before = await layout();
+  expect(before.wire).toBeCloseTo(before.centre, 1);
+  expect(before.hintEdge).toBeLessThan(before.wireEdge);
+  expect(before.gates[0].left).toBeGreaterThan(before.sceneEdge);
+  expect(new Set(before.gates.map(g => g.left)).size).toBe(1);
+  expect(before.gates.at(-1).bottom).toBeLessThan(before.wireTop);
+  expect(before.runBottom).toBeLessThanOrEqual(893);
+
+  await gates.first().click();
+  await page.getByRole("button", { name: "RUN", exact: true }).click();
+  await expect(page.getByText("Try again", { exact: true })).toBeVisible({ timeout: 10000 });
+  expect(await layout()).toEqual(before);
+  const feedback = (await page.locator(".shotFeedback").boundingBox())!;
+  expect(feedback.x).toBeCloseTo(before.gates[0].left, 1);
+  expect(feedback.y + feedback.height).toBeLessThan(before.gates[0].top);
+});
