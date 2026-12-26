@@ -15,7 +15,8 @@ test("switching HUD mid-shot keeps the playhead, canvas, draft and single award"
   await expect(details).toBeHidden();
   await expect(page.locator(".circuitPanel")).toBeVisible();
   const canvas = await page.locator(".stage canvas").elementHandle();
-  await expect(labels).toHaveCount(0);
+  await expect.poll(() => labels.evaluateAll(nodes => nodes.map(node => node.getAttribute("data-label")).sort()))
+    .toEqual(["x", "y", "|0⟩", "|1⟩"]);
   await button("H Hadamard").click();
   await button("RUN").click();
   await button("Pause run").click();
@@ -27,7 +28,7 @@ test("switching HUD mid-shot keeps the playhead, canvas, draft and single award"
   await expect(labels).toHaveCount(4);
   await page.keyboard.press("i");
   await expect(details).toBeHidden();
-  await expect(labels).toHaveCount(0);
+  await expect(labels).toHaveCount(4);
   await expect(slider).toHaveValue("0.5");
   await expect(page.locator(".wireGate")).toHaveText("H");
   expect(await canvas!.evaluate(node => node.isConnected)).toBe(true);
@@ -43,7 +44,9 @@ test("switching HUD mid-shot keeps the playhead, canvas, draft and single award"
   await expect(details).toBeVisible();
   await page.keyboard.press("f");
   await expect(page.locator(".circuitPanel")).toBeHidden();
+  await expect(labels).toHaveCount(0);
   await page.keyboard.press("Escape");
+  await expect(labels).toHaveCount(4);
   await expect(details).toBeVisible();
 });
 

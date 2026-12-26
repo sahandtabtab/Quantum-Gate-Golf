@@ -16,7 +16,7 @@ The home screen cycles through five live simulations. Use the arrows to choose o
 
 ### Display and sound
 
-In courses and Sandbox the **Simple** HUD keeps the sphere, objective and circuit in view. Use **Extended HUD** in the top bar or press **I** for labeled axes, state and probe readouts, and mode-specific tools. Switch during a shot to inspect the math. **F** enters presentation mode and hides the circuit too. Settings remembers the HUD you prefer.
+In courses and Sandbox the **Simple** HUD keeps the labeled Bloch sphere, objective and circuit in view. Use **Extended HUD** in the top bar or press **I** for state and probe readouts and mode-specific tools. Switch during a shot to inspect the math. **F** enters presentation mode and hides the circuit too. Settings remembers the HUD you prefer.
 
 The ambient score starts on the first interaction. The hum follows each gate and fades on pause. Use **Settings → Ambient music** and **Sound effects** to mix them separately. The speaker button mutes both.
 

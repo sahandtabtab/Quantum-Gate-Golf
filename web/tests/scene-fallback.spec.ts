@@ -16,6 +16,7 @@ test("campaign completion, review, replay and next level work with WebGL2 disabl
   await button(page, "Play now").click();
   const scene = page.getByTestId("bloch-scene");
   await expect(scene.locator(".fallbackArrow")).toHaveCount(1);
+  await expect(scene.locator("foreignObject [role=math]")).toHaveText(["|0⟩", "|1⟩", "x", "y"]);
   await button(page, "H Hadamard").click();
   await expect(scene.locator(".fallbackTrail")).toHaveCount(0);
   await button(page, "RUN").click();

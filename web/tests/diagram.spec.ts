@@ -51,7 +51,6 @@ test("switching themes keeps the diagram, gate draft and math readable", async (
   await button("Close dialog").click();
   await expect(page.locator(".game")).toHaveCSS("background-color",charcoal);
   await expect(page.locator(".wireGate [role=math]")).toHaveText("H");
-  await button("Extended HUD").click();
   await expect(labels).toHaveCount(4);
   await expect(button("RUN")).toBeEnabled();
 });

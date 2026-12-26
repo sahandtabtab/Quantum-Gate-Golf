@@ -967,7 +967,6 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
               ghostSequence={comparison}
               ghostVectors={ghostVectors}
               presentation={presenting}
-              equatorOnly={simpleHud && !options.detail}
               onProgress={setProgressStep}
               solved={solved}
               speed={options.speed}
