@@ -27,7 +27,9 @@ export function getAudioContext() {
       effects = context.createGain();
       effects.connect(context.destination);
     }
-    if (context.state === "suspended") void context.resume().catch(() => {});
+    if (context.state === "suspended" || context.state === "interrupted") {
+      void context.resume().catch(() => {});
+    }
     return context;
   } catch {
     return;
@@ -55,8 +57,7 @@ export function playClear() {
   }).catch(() => {});
 }
 
-// The music belongs to the app, not a level. Start once after interaction,
-// so navigation, scrubbing and volume changes never restart the phrase.
+// Keep one music loop across navigation, scrubbing, mute and volume changes.
 export function useSoundtrack({ sound, music, effects: volume }: Options) {
   const mix = useRef({ sound, music, volume });
   const update = useRef<() => void>(() => {});
@@ -71,10 +72,11 @@ export function useSoundtrack({ sound, music, effects: volume }: Options) {
       effects.gain.setTargetAtTime(audible ? mix.current.volume / 100 : 0, ctx.currentTime, .025);
       const amplitude = audible ? mix.current.music * .0022 : 0;
       if (level) level.gain.setTargetAtTime(amplitude, ctx.currentTime, amplitude ? .32 : .045);
-      if (amplitude && !loading && !source) {
+      if (amplitude && ctx.state === "running" && !loading && !source) {
         loading = true;
         load(ctx, score).then(buffer => {
-          if (!live) return;
+          loading = false;
+          if (!live || !mix.current.sound || !mix.current.music || document.hidden || ctx.state !== "running") return;
           source = ctx.createBufferSource();
           source.loop = true;
           source.buffer = buffer;
@@ -86,32 +88,44 @@ export function useSoundtrack({ sound, music, effects: volume }: Options) {
         }).catch(() => { loading = false; });
       }
     }
-    function unlock() {
-      if (!mix.current.sound) return;
-      const ctx = getAudioContext();
-      if (!ctx) return;
-      if (mix.current.volume) {
-        void load(ctx, hum).catch(() => {});
-        void load(ctx, arrival).catch(() => {});
+    // Try on mount and when the page returns. A browser may leave resume()
+    // pending until a trusted gesture, so listen for the actual state change.
+    function wake() {
+      const { sound, music, volume } = mix.current;
+      if (sound && (music || volume) && !document.hidden) {
+        const ctx = getAudioContext();
+        ctx?.addEventListener("statechange", sync);
+        if (ctx && volume) {
+          void load(ctx, hum).catch(() => {});
+          void load(ctx, arrival).catch(() => {});
+        }
       }
       sync();
     }
-    update.current = sync;
-    document.addEventListener("pointerdown", unlock);
-    document.addEventListener("keydown", unlock);
-    document.addEventListener("visibilitychange", sync);
+    function unlock() {
+      if (context?.state !== "running" || (!source && !loading && mix.current.music)) wake();
+    }
+
+    update.current = wake;
+    // Touch activation may come on release. Capture it even inside the 3D view.
+    const gestures = ["pointerdown", "pointerup", "touchend", "click", "keydown"];
+    for (const type of gestures) document.addEventListener(type, unlock, true);
+    document.addEventListener("visibilitychange", wake);
+    window.addEventListener("pageshow", wake);
+    window.addEventListener("focus", wake);
     return () => {
       live = false;
-      document.removeEventListener("pointerdown", unlock);
-      document.removeEventListener("keydown", unlock);
-      document.removeEventListener("visibilitychange", sync);
+      for (const type of gestures) document.removeEventListener(type, unlock, true);
+      document.removeEventListener("visibilitychange", wake);
+      window.removeEventListener("pageshow", wake);
+      window.removeEventListener("focus", wake);
+      context?.removeEventListener("statechange", sync);
       source?.stop();
       level?.disconnect();
     };
   }, []);
   useEffect(() => {
     mix.current = { sound, music, volume };
-    if (sound && !context && navigator.userActivation?.isActive) getAudioContext();
     update.current();
   }, [sound, music, volume]);
 }

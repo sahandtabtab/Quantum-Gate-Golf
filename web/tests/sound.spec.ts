@@ -1,19 +1,25 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 
-test("music survives navigation and a gate has a separate, shorter humming loop", async ({page}) => {
-  await page.addInitScript(()=>{
-    const start=AudioBufferSourceNode.prototype.start;
-    const loops:number[]=[];
-    AudioBufferSourceNode.prototype.start=function(...args) {
-      if(this.loop && this.buffer) loops.push(this.buffer.duration);
-      return start.apply(this,args);
+async function watchLoops(page: Page) {
+  await page.addInitScript(() => {
+    const start = AudioBufferSourceNode.prototype.start;
+    const loops: number[] = [];
+    AudioBufferSourceNode.prototype.start = function(...args) {
+      start.apply(this, args);
+      if (this.loop && this.buffer) loops.push(this.buffer.duration);
     };
-    Object.assign(window,{loops});
+    Object.assign(window, { loops });
   });
-  const loops=()=>page.evaluate(()=> (window as Window & {loops:number[]}).loops);
+  return () => page.evaluate(() => (window as Window & { loops: number[] }).loops);
+}
+
+test.use({ launchOptions: { args: ["--autoplay-policy=no-user-gesture-required"] } });
+
+test("music starts on opening and survives navigation alongside the separate gate hum", async ({page}) => {
+  const loops = await watchLoops(page);
   await page.goto("/");
   const button=(name:string)=>page.getByRole("button",{name,exact:true});
-  expect(await loops()).toEqual([]);
+  await expect.poll(loops).toHaveLength(1);
   await button("Settings").click();
   await expect(page.getByLabel("Ambient music")).toHaveValue("100");
   await expect(page.getByLabel("Sound effects")).toHaveValue("100");
@@ -35,6 +41,45 @@ test("music survives navigation and a gate has a separate, shorter humming loop"
   await expect(page.getByLabel("Ambient music")).toHaveValue("21");
   await expect(page.getByLabel("Sound effects")).toHaveValue("55");
   expect(await loops()).toEqual([]);
+  await button("Close dialog").click();
+  await button("Enable sound").click();
+  await expect.poll(loops).toHaveLength(1);
+});
+
+test("when autoplay is blocked the first click, tap or key starts the score", async ({ playwright, baseURL }) => {
+  const browser = await playwright.chromium.launch({ args: ["--autoplay-policy=document-user-activation-required"] });
+  try {
+    for (const gesture of ["click", "tap", "key"]) {
+      const page = await browser.newPage({ baseURL, hasTouch: true });
+      const loops = await watchLoops(page);
+      await page.goto("/");
+      await expect(page.getByRole("button", { name: "Play now" })).toBeVisible();
+      expect(await loops()).toEqual([]);
+      if (gesture === "click") await page.mouse.click(5, 5);
+      if (gesture === "tap") await page.touchscreen.tap(5, 5);
+      if (gesture === "key") await page.keyboard.press("Tab");
+      await expect.poll(loops, { message: gesture }).toHaveLength(1);
+      expect((await loops())[0]).toBeGreaterThan(30);
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+test("zero music stays silent at launch and during play", async ({ page }) => {
+  const loops = await watchLoops(page);
+  await page.addInitScript(() => {
+    localStorage.setItem("qubit-golf-options", JSON.stringify({ music: 0, effects: 100 }));
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Play now" }).click();
+  await page.getByRole("button", { name: "H Hadamard" }).click();
+  await page.getByRole("button", { name: "RUN", exact: true }).click();
+  await expect.poll(loops).toHaveLength(1);
+  expect((await loops())[0]).toBeLessThan(5);
+  await expect(page.getByRole("button", { name: "Next level" })).toBeVisible({ timeout: 10000 });
+  expect(await loops()).toHaveLength(1);
 });
 
 test("a clear plays one soft cue and turning off effects silences it independently of music", async ({page}) => {
