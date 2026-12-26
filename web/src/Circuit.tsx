@@ -230,20 +230,21 @@ function ChallengeLink({puzzle,gates,close}:{puzzle:Puzzle;gates:string[];close:
   const [copied,setCopied] = useState(false);
   const field = useRef<HTMLInputElement>(null);
   const hash = makeChallenge(puzzle,gates);
-  const url = location.href.split("#")[0]+hash;
+  const offline = location.protocol === "file:";
+  const url = (offline ? "" : location.href.split("#")[0]) + hash;
   return (
     <>
       <button className="quiet" disabled={!gates.length} aria-expanded={shown}
         onClick={()=>show(!shown)}>Create challenge</button>
       {shown && (hash ?
         <div className="challengeShare">
-          <p>Can a friend match this {puzzle.cases?.length===3?"rotation":"state"} in {gates.length} gate{gates.length===1?"":"s"}? The link includes the goal and limit. Your circuit stays private.</p>
-          <input ref={field} aria-label="Challenge link" readOnly onFocus={e=>e.target.select()} value={url}/>
+          <p>Can a friend match this {puzzle.cases?.length===3?"rotation":"state"} in {gates.length} gate{gates.length===1?"":"s"}? {offline ? "Append this code to the end of the game address to play on another device." : "The link includes the goal and limit. Your circuit stays private."}</p>
+          <input ref={field} aria-label={offline ? "Challenge code" : "Challenge link"} readOnly onFocus={e=>e.target.select()} value={url}/>
           <div className="row">
             <button className="primaryButton" onClick={async()=>{
               try { await navigator.clipboard.writeText(url); setCopied(true); }
               catch { field.current?.focus(); field.current?.select(); }
-            }}>{copied?"Copied":"Copy link"}</button>
+            }}>{copied ? "Copied" : offline ? "Copy code" : "Copy link"}</button>
             <button className="quiet" onClick={()=>{close();location.hash=hash;}}>Pass &amp; play</button>
           </div>
         </div> :

@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc -b && vite build",
+    "build:offline": "tsc -b && node scripts/offline.mjs",
+    "test:offline": "node scripts/check-offline.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "test:visual": "playwright test"
   },

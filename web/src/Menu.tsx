@@ -117,7 +117,7 @@ export default function Menu(props: MenuProps) {
       <header className="lobbyBar">
         {selected ? <button className="quiet" onClick={() => choose(null)}><Icon name="back" />Back to modes</button> :
           <div className="rank" aria-label="Player progress" title={`${RANK_XP - xpIntoRank} XP to next rank`}>
-            <img width="44" height="44" alt="" src={import.meta.env.BASE_URL+"icon.svg"} />
+            <img width="44" height="44" alt="" src={import.meta.env.VITE_GAME_ICON ?? import.meta.env.BASE_URL + "icon.svg"} />
             <div>
               <div className="row spread"><b>Rank {rank}</b><span>{availableXp} XP</span></div>
               <div className="meter" role="progressbar" aria-label="Rank progress" aria-valuenow={xpIntoRank} aria-valuemax={RANK_XP}>
