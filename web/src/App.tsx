@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import Scene from "./Scene";
 import {
@@ -10,6 +10,7 @@ import {
   fidelityExpansionForSequence,
   formatAngles,
   gateDescriptionForName,
+  gateRotation,
   isPuzzleSolved,
   puzzleCases,
   stateFromBloch,
@@ -28,8 +29,9 @@ import { loadOptions, storeOptions, Tools } from "./Tools";
 import { Icon } from "./Icon";
 import Rush, { resetRush } from "./Rush";
 import { Sensitivity } from "./Experiments";
-import { Circuit } from "./Circuit";
-import { Analysis, Review, lessonFor } from "./Analysis";
+import { Circuit, CircuitLibrary } from "./Circuit";
+import { resetLab } from "./Lab";
+import { Analysis, Review, lessonFor, reviewResult } from "./Analysis";
 import { describeTurn, gateFamily, gateSymbolText, plainMathText, renderGateSymbol, renderMathLabel } from "./notation";
 
 const GATE_ORDER = ["X", "Y", "Z", "H", "S", "T", "SDG", "TDG"];
@@ -44,12 +46,6 @@ const AUDIO_VOLUME_MULTIPLIER = 2;
 const DEFAULT_SANDBOX_THETA = "0";
 const DEFAULT_SANDBOX_PHI = "0";
 type SandboxProbeMode = "single" | "trio";
-const CELEBRATION_BITS = Array.from({ length: 18 }, (_, index) => ({
-  delay: `${(index % 6) * 70}ms`,
-  rotation: `${index * 37}deg`,
-  x: `${Math.cos((index / 18) * Math.PI * 2) * (70 + (index % 3) * 26)}px`,
-  y: `${Math.sin((index / 18) * Math.PI * 2) * (50 + (index % 4) * 18)}px`,
-}));
 const CERTIFICATE_CONFETTI = Array.from({ length: 96 }, (_, index) => ({
   color: ["#11d5ff", "#ff4f72", "#ffd391", "#79f0bf"][index % 4],
   delay: `${(index % 24) * 90}ms`,
@@ -104,6 +100,9 @@ export default function App() {
   const [displaySequence, setDisplaySequence] = useState<string[]>([]);
   const [replayNonce, setReplayNonce] = useState(0);
   const [reviewStep, setReviewStep] = useState<number | null>(null);
+  const [progressStep, setProgressStep] = useState(0);
+  const [comparison, compare] = useState<string[]>();
+  const [presenting, present] = useState(false);
   const [activeGate, setActiveGate] = useState(0);
   const [resetView, setResetView] = useState(0);
   const [isRunning, setIsRunning] = useState(false);
@@ -184,6 +183,9 @@ export default function App() {
     [activeOverrotationEpsilon, displaySequence, primaryCase],
   );
   const keyVectors = useMemo(() => states.map(blochVector), [states]);
+  const ghostVectors = useMemo(() => comparison && activePuzzleCases.map(probe =>
+    sequenceStates(comparison, probe.startState, activeOverrotationEpsilon).map(blochVector)),
+  [comparison, activePuzzleCases, activeOverrotationEpsilon]);
   const showProbeVectors = puzzleKind === "gate-design" || (isSandbox && sandboxProbeMode === "trio");
   const probeKeyVectors = useMemo(
     () => showProbeVectors
@@ -327,6 +329,8 @@ export default function App() {
 
   const clearRun = () => {
     setSequence([]);
+    compare(undefined);
+    present(false);
     setDisplaySequence([]);
     setReviewStep(null);
     setActiveGate(0);
@@ -373,6 +377,7 @@ export default function App() {
     setProgress({});
     setDaily(null);
     resetRush();
+    resetLab();
     setPuzzleId(PUZZLES[0]?.id ?? "plus_x");
     setView("levels");
     clearRun();
@@ -530,6 +535,7 @@ export default function App() {
     };
     setEarned(0);
     setDisplaySequence(runSequence);
+    setProgressStep(0);
     setReviewStep(null);
     setActiveGate(0);
     setIsRunning(true);
@@ -542,16 +548,19 @@ export default function App() {
   const replay = () => launch(displaySequence, true);
 
   useEffect(() => {
-    if (view === "levels" || view === "rush" || view === "complete" || isRunning) return;
+    if (view === "levels" || view === "rush" || view === "complete") return;
     const keyDown = (event: KeyboardEvent) => {
       if (event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
         document.querySelector("dialog[open]") || event.target instanceof HTMLInputElement) return;
+      if (event.key === "Escape") { present(false); return; }
+      if (event.key.toLowerCase() === "f") { present(!presenting); return; }
+      if (isRunning) return;
       const gate = visibleGateOrder[Number(event.key) - 1];
-      if (gate && !gateLimitReached) addGate(gate);
+      if (!presenting && gate && !gateLimitReached) addGate(gate);
       else if (event.key.toLowerCase() === "r") runCircuit();
-      else if (event.key === "Backspace" && sequence.length) undo();
-      else if (event.key === "ArrowLeft" && displaySequence.length) setReviewStep(Math.max(0, (reviewStep ?? displaySequence.length) - 1));
-      else if (event.key === "ArrowRight" && reviewStep !== null) setReviewStep(Math.min(displaySequence.length, reviewStep + 1));
+      else if (!presenting && event.key === "Backspace" && sequence.length) undo();
+      else if (event.key === "ArrowLeft" && displaySequence.length) setReviewStep(Math.max(0, Math.ceil(reviewStep ?? displaySequence.length) - 1));
+      else if (event.key === "ArrowRight" && reviewStep !== null) setReviewStep(Math.min(displaySequence.length, Math.floor(reviewStep) + 1));
       else return;
       event.preventDefault();
     };
@@ -573,7 +582,7 @@ export default function App() {
     }
   };
 
-  const readoutValue = (value: string) => (resultRevealed || reviewStep !== null ? value : "—");
+  const readoutValue = (value: string) => (resultRevealed || isRunning || reviewStep !== null ? value : "—");
 
   const setSandboxPreset = (thetaDegrees: string, phiDegrees: string) => {
     if (isRunning) {
@@ -618,6 +627,8 @@ export default function App() {
         options={options}
         change={setOptions}
         click={playClick}
+        win={playWin}
+        miss={playLoss}
         daily={daily}
         today={today}
         startRush={() => { playClick(); setView("rush"); }}
@@ -634,11 +645,10 @@ export default function App() {
   }
 
   const menu = () => { playClick(); setView("levels"); };
-  const step = reviewStep ?? displaySequence.length;
-  const showReview = Boolean(displaySequence.length) && (resultRevealed || isRunning || reviewStep !== null);
+  const step = isRunning && !resultRevealed ? progressStep : reviewStep ?? displaySequence.length;
+  const showReview = Boolean(displaySequence.length);
   const inspect = reviewStep !== null && reviewStep < displaySequence.length;
-  const viewing = inspect ? evaluatePuzzle(puzzle, displaySequence.slice(0, step), activeOverrotationEpsilon) :
-    isRunning && !resultRevealed ? evaluatePuzzle(puzzle, [], activeOverrotationEpsilon) : result;
+  const viewing = step < displaySequence.length ? reviewResult(puzzle, displaySequence, step, activeOverrotationEpsilon) : result;
   const isDesign = puzzleKind === "gate-design";
   const wonDaily = isDaily && daily?.day === today;
   const levelName = isDaily ? dayLabel(today) : isSandbox ? "Free play" : `Level ${twoDigits(puzzleIndex + 1)} / ${twoDigits(activeModePuzzles.length)}`;
@@ -646,42 +656,58 @@ export default function App() {
   const best = isDaily ? wonDaily ? daily : null : progress[puzzle.id];
   const caption = isSandbox ? "Sandbox" : isDaily ? "Daily shot" : modeTitle(activePuzzleMode);
 
+  const pin = () => compare(comparison ? undefined : displaySequence);
+  const focusTitle = presenting ? "Exit presentation" : "Presentation mode";
+  const library = (
+    <CircuitLibrary
+      key={puzzle.id} puzzle={puzzle} draft={sequence} running={isRunning} allowed={allowedGateSet}
+      start={isSandbox ? { theta: sandboxThetaDegrees, phi: sandboxPhiDegrees, mode: sandboxProbeMode } : undefined}
+      compare={compare}
+      restore={({ gates, start }) => {
+        if (isSandbox && start) {
+          setSandboxThetaDegrees(start.theta);
+          setSandboxPhiDegrees(start.phi);
+          setSandboxProbeMode(start.mode);
+        }
+        updateDraftSequence(() => gates);
+      }}
+    />
+  );
+
   return (
-    <div className={`game ${theme}`}>
+    <div className={`game ${theme}${presenting ? " presenting" : ""}`}>
       <header className="gameHeader">
         <div className="row">
           <button className="tool" onClick={menu} aria-label="Main menu" title="Main menu"><Icon name="back" /></button>
-          <span className="brand">QUBIT <b>GOLF</b></span>
+          <span className="brand">Qubit <b>Golf</b></span>
           <span className="courseLabel">{caption}</span>
-          <span className="levelNo">{levelName}</span>
+          <span className="shortLabel">{isSandbox || isDaily ? caption : isRobust ? "Robust" : isDesign ? "Unitary" : "Transfer"}</span>
         </div>
-        <Tools options={options} change={setOptions} compact />
+        <div className="row">
+          {library}
+          <Tools options={options} change={setOptions} compact />
+        </div>
       </header>
-      <div className="playArea">
-        <main className="sceneStage">
-          <div className="horizon landscape" aria-hidden="true" />
-          <section className="statusPanel" aria-label="Puzzle status">
-            <div>
-              <div className="goal">
-                <Icon name={isSandbox ? "flask" : "flag"} size={17} />
-                {isSandbox ? "Experiment" : "Objective"}
-                <span>{isRobust ? `Use exactly ${puzzle.gateLimit} gates` : `Gate limit: ${puzzle.gateLimit}`}</span>
-                {!isSandbox && <span>≥ {(puzzleSuccessThreshold * 100).toFixed(1)}%</span>}
-              </div>
-              <h1>{renderMathLabel(puzzle.title)}</h1>
-              {unitarySpec ? (
-                <p className="unitarySpec"><strong>Target unitary:</strong><span>{unitarySpec}</span></p>
-              ) : isRobust ? (
-                <p>|0⟩ → {puzzle.id === "robust_bit_flip" ? "|1⟩" : "|+x⟩"}</p>
-              ) : isDaily ? (
-                <p>Reach the coral target. New puzzle at midnight.</p>
-              ) : (
-                <p>{isSandbox ? "Try a circuit or create a custom rotation." : "Rotate |0⟩ onto the coral target."}</p>
-              )}
-              {isRobust && <p aria-label="Robust overrotation error" className="robustError">
-                <span>Fractional overrotation: ε = {activeOverrotationEpsilon}</span>
-              </p>}
-            </div>
+      <main className="playArea">
+        <section className="statusPanel" aria-label="Puzzle status">
+          <div className="objective">
+            <span className="levelNo">{levelName}</span>
+            <h1>{renderMathLabel(puzzle.title)}</h1>
+            {unitarySpec ? (
+              <p className="unitarySpec"><strong>Target unitary:</strong><span>{unitarySpec}</span></p>
+            ) : isRobust ? (
+              <p>|0⟩ → {puzzle.id === "robust_bit_flip" ? "|1⟩" : "|+x⟩"}</p>
+            ) : !isSandbox && (
+              <p>Rotate |0⟩ onto the target.{isDaily && " New puzzle at midnight."}</p>
+            )}
+            {isRobust && <p aria-label="Robust overrotation error" className="robustError">
+              <span>Fractional overrotation: ε = {activeOverrotationEpsilon}</span>
+            </p>}
+            {!isSandbox && <div className="goal">
+              <span>{isRobust ? `Use exactly ${puzzle.gateLimit} gates` : `Gate limit: ${puzzle.gateLimit}`}</span>
+              <span>≥ {(puzzleSuccessThreshold * 100).toFixed(1)}% fidelity</span>
+            </div>}
+          </div>
             <div className="missionState" aria-live="polite">
               <span className={`statusPill ${solved ? "solved" : isRunning ? "running" : resultRevealed && !isSandbox ? "failed" : ""}`}>
                 {solved && <Icon name="check" size={16} />}{statusText}
@@ -694,119 +720,8 @@ export default function App() {
                 </button>
               )}
             </div>
-          </section>
-          <div className="stage">
-            <Scene
-              keyVectors={keyVectors}
-              gateSequence={displaySequence}
-              gateErrorEpsilon={activeOverrotationEpsilon}
-              targetVector={isSandbox || puzzleKind === "gate-design" ? null : result.targetBloch}
-              probeKeyVectors={probeKeyVectors}
-              solved={solved}
-              speed={options.speed}
-              reviewStep={reviewStep}
-              resetView={resetView}
-              onGate={(index) => {
-                setActiveGate(index);
-                const turn = displaySequence[index];
-                playTone(330 + GATE_ORDER.concat(ROBUST_GATE_ORDER).indexOf(turn) * 22, .18, .012);
-              }}
-              replayNonce={replayNonce}
-              onAnimationNearEnd={revealRunResult}
-              onAnimationComplete={handleAnimationComplete}
-            />
-
-            {solved && celebrationNonce > 0 ? (
-              <div className="celebrationBurst" key={celebrationNonce} aria-hidden="true">
-                {CELEBRATION_BITS.map((bit, index) => (
-                  <span
-                    className="celebrationBit"
-                    key={index}
-                    style={
-                      {
-                        "--delay": bit.delay,
-                        "--rotation": bit.rotation,
-                        "--x": bit.x,
-                        "--y": bit.y,
-                      } as CSSProperties
-                    }
-                  />
-                ))}
-              </div>
-            ) : null}
-            <div className="legend">
-              {showProbeVectors ? activePuzzleCases.map((probe) => (
-                <span key={probe.label}><i className="dot" />{probe.startLabel}</span>
-              )) : (
-                <><span><i className="dot" />Qubit</span>{!isSandbox && <span><i className="dot goalDot" />Target</span>}</>
-              )}
-            </div>
-            <button className="tool centerView" aria-label="Center view" title="Center view" onClick={() => setResetView((n) => n + 1)}><Icon name="aim" /></button>
-          </div>
-          <section className="telemetry">
-            <div className="metrics" role="group" aria-label="Current result">
-              {isSandbox ? (
-                <>
-                  <div><small>Gates</small><b>{readoutValue(String(step))}</b></div>
-                  <div><small>Mode</small><b>{showProbeVectors ? "Unitary" : "Single"}</b></div>
-                </>
-              ) : (
-                <>
-                  <div><small>{inspect ? "Step fidelity" : isDesign ? "Gate fidelity" : "Fidelity"}</small><b>{readoutValue((viewing.fidelity * 100).toFixed(2) + "%")}</b></div>
-                  <div><small>{isDesign ? "Gates" : "Error"}</small><b>{readoutValue(isDesign ? step + "/" + puzzle.gateLimit : viewing.angularErrorDegrees.toFixed(1) + "°")}</b></div>
-                  <div><small>{inspect ? "Final score" : "Score"}</small><b>{readoutValue(String(result.score))}</b></div>
-                </>
-              )}
-            </div>
-            {showReview ? (
-              <Review gates={displaySequence} step={isRunning ? activeGate + 1 : step} running={isRunning} setStep={setReviewStep} epsilon={activeOverrotationEpsilon} />
-            ) : (
-              <div className="orbitHint"><Icon name="orbit" /> Drag to orbit</div>
-            )}
-          </section>
-        </main>
-        <aside className="deck">
-          <Circuit
-            draft={sequence} played={displaySequence} limit={puzzle.gateLimit} start={circuitStartLabel}
-            end={circuitEndLabel} running={isRunning} click={playClick}
-            active={isRunning ? activeGate : null}
-            edit={updateDraftSequence} undo={undo} reset={reset} run={runCircuit} replay={replay}
-          />
-          <section className="palette">
-            <div className="row spread">
-              <h2><Icon name="cube" />{isRobust ? "Pulses" : "Gates"}</h2>
-              <small>{gateLimitReached ? "Gate limit reached" : isDaily ? "Daily set" : puzzle.gateSetLabel}</small>
-            </div>
-            <div className="gateGrid" style={{ "--columns": [3, 5, 6].includes(visibleGateOrder.length) ? 3 : 4 } as CSSProperties}>
-              {visibleGateOrder.map((gateName, index) => {
-                const description = gateDescriptionForName(gateName);
-                return (
-                  <button
-                    key={gateName}
-                    aria-label={plainMathText(gateSymbolText(gateName)) + " " + description}
-                    title={description + " · " + describeTurn(gateName) + " (" + (index + 1) + ")"}
-                    className={"gateButton " + gateFamily(gateName)}
-                    onClick={() => addGate(gateName)}
-                    disabled={isRunning || gateLimitReached}
-                  >
-                    <span>{renderGateSymbol(gateName)}</span>
-                    <small>{isRobust ? describeTurn(gateName).split(" ")[0] : description}</small>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-          {resultRevealed && !isSandbox && <div role="status" className="coach"><Icon name="bulb" />{lessonFor(puzzle, result, displaySequence, solved)}</div>}
-          <Analysis
-            puzzle={puzzle}
-            result={viewing}
-            probes={showProbeVectors}
-            unitary={unitarySpec}
-            step={isRunning && !resultRevealed ? 0 : step}
-            show={resultRevealed || reviewStep !== null}
-            expansion={isRobust && (robustFidelityExpansion ? formatFidelityExpansion(robustFidelityExpansion) : "Add gates to estimate.")}
-          />
-          {isRobust && resultRevealed && <Sensitivity puzzle={puzzle} gates={displaySequence} epsilon={activeOverrotationEpsilon} />}
+          {resultRevealed && !isSandbox && <p role="status" className="coach">{lessonFor(puzzle, result, displaySequence, solved)}</p>}
+        </section>
           {isSandbox ? <div className="sandboxTools">
             <section className="panelSection sandboxStatePanel" aria-label="Sandbox initial state">
                 <div className="sectionHeader">
@@ -904,11 +819,150 @@ export default function App() {
               )}
             </section>
           )}
+        <section className="sceneStage" aria-label="Bloch sphere">
+          <div className="stage">
+            <Scene
+              keyVectors={keyVectors}
+              gateSequence={displaySequence}
+              gateErrorEpsilon={activeOverrotationEpsilon}
+              targetVector={isSandbox || puzzleKind === "gate-design" ? null : result.targetBloch}
+              probeKeyVectors={probeKeyVectors}
+              ghostSequence={comparison}
+              ghostVectors={ghostVectors}
+              presentation={presenting}
+              onProgress={turns => setProgressStep(Math.round(turns * 100) / 100)}
+              solved={solved}
+              speed={options.speed}
+              reviewStep={reviewStep}
+              resetView={resetView}
+              onGate={(index) => {
+                setActiveGate(index);
+                const turn = displaySequence[index];
+                playTone(330 + GATE_ORDER.concat(ROBUST_GATE_ORDER).indexOf(turn) * 22, .18, .012);
+              }}
+              replayNonce={replayNonce}
+              onAnimationNearEnd={revealRunResult}
+              onAnimationComplete={handleAnimationComplete}
+            />
+            {solved && celebrationNonce > 0 && <div className="celebrationBurst" key={celebrationNonce} aria-hidden="true" />}
+          </div>
+          <div className="stageFooter">
+            <div className="legend">
+              {showProbeVectors ? activePuzzleCases.map((probe) => (
+                <span key={probe.label}><i className="dot" />{probe.startLabel}</span>
+              )) : (
+                <><span><i className="dot" />Qubit</span>{!isSandbox && <span><i className="dot goalDot" />Target</span>}</>
+              )}
+            </div>
+            <div className="row viewTools">
+              {!presenting && !showReview && !comparison && <span className="orbitHint">Drag to orbit</span>}
+              {(showReview || comparison) && <button className="textButton pin" aria-pressed={!!comparison}
+                title={comparison ? "Remove comparison · " + comparison.map(gateSymbolText).join(" → ") : "Keep this path on the sphere for the next run"} onClick={pin}>
+                <Icon name={comparison ? "close" : "orbit"} size={17} />{comparison ? "Pinned" : "Pin path"}
+              </button>}
+              <button className="tool centerView" aria-label="Center view" title="Center view" onClick={() => setResetView((n) => n + 1)}><Icon name="aim" /></button>
+              <button className="tool focusView" aria-label={focusTitle} title={focusTitle + " (F)"} onClick={() => present(!presenting)}>
+                <svg viewBox="0 0 24 24" height="19" width="19" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                  <path d={presenting ? "M3 8h5V3m8 0v5h5M3 16h5v5m8 0v-5h5" : "M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5"} />
+                </svg>
+              </button>
+            </div>
+          </div>
+          {showReview && <Review gates={displaySequence} step={step} running={isRunning} setStep={setReviewStep} epsilon={activeOverrotationEpsilon} />}
+          {presenting && (showReview || sequence.length > 0) && (
+            <button className="quiet focusRun" disabled={isRunning} onClick={showReview ? replay : runCircuit}>
+              <Icon name={showReview ? "replay" : "play"} />{showReview ? "Replay" : "Run circuit"}
+            </button>
+          )}
+        </section>
+        <aside className="telemetry">
+            <div className="metrics" role="group" aria-label="Current result">
+              {isSandbox ? (
+                <>
+                  <div><small>Gates</small><b>{readoutValue(String(Math.ceil(step)))}</b></div>
+                  <div><small>Mode</small><b>{showProbeVectors ? "Unitary" : "Single"}</b></div>
+                </>
+              ) : (
+                <>
+                  <div><small>{inspect ? "Step fidelity" : isDesign ? "Gate fidelity" : "Fidelity"}</small><b>{readoutValue((viewing.fidelity * 100).toFixed(2) + "%")}</b></div>
+                  <div><small>{isDesign ? "Gates" : "Error"}</small><b>{readoutValue(isDesign ? Math.ceil(step) + "/" + puzzle.gateLimit : viewing.angularErrorDegrees.toFixed(1) + "°")}</b></div>
+                  <div><small>{inspect ? "Final score" : "Score"}</small><b>{resultRevealed || reviewStep !== null ? String(result.score) : "—"}</b></div>
+                </>
+              )}
+            </div>
+          <Analysis
+            puzzle={puzzle}
+            result={viewing}
+            probes={showProbeVectors}
+            unitary={unitarySpec}
+            step={step}
+            show={isRunning || resultRevealed || reviewStep !== null}
+            expansion={isRobust && (robustFidelityExpansion ? formatFidelityExpansion(robustFidelityExpansion) : "Add gates to estimate.")}
+          />
+          {isRobust && resultRevealed && <Sensitivity puzzle={puzzle} gates={displaySequence} epsilon={activeOverrotationEpsilon} />}
         </aside>
-      </div>
+        <Circuit
+          draft={sequence} played={displaySequence} limit={puzzle.gateLimit} start={circuitStartLabel}
+          end={circuitEndLabel} running={isRunning} click={playClick}
+          active={isRunning ? activeGate : null}
+          edit={updateDraftSequence} undo={undo} reset={reset} run={runCircuit} replay={replay}
+          palette={
+            <section className="palette">
+              <div className="row spread">
+                <h2><Icon name="cube" />{isRobust ? "Pulses" : "Gates"}</h2>
+                <small>{gateLimitReached ? "Gate limit reached" : isDaily ? "Daily set" : puzzle.gateSetLabel}</small>
+              </div>
+              <div className={`gateGrid${visibleGateOrder.length > 4 ? " many" : ""}`}
+                style={{ "--count": visibleGateOrder.length, "--wrap": Math.ceil(visibleGateOrder.length / 2) } as CSSProperties}>
+                {visibleGateOrder.map((gateName, index) => {
+                  const description = gateDescriptionForName(gateName);
+                  return (
+                    <button
+                      key={gateName}
+                      aria-label={plainMathText(gateSymbolText(gateName)) + " " + description}
+                      title={description + " · " + describeTurn(gateName) + " (" + (index + 1) + ")"}
+                      className={"gateButton " + gateFamily(gateName)}
+                      onClick={() => addGate(gateName)}
+                      disabled={isRunning || gateLimitReached}
+                    >
+                      <span>{renderGateSymbol(gateName)}</span>
+                      <GateDiagram gate={gateName} />
+                      <small>{isRobust ? describeTurn(gateName).split(" ")[0] : visibleGateOrder.length > 4
+                        ? describeTurn(gateName).replace("around +", "").replace("around x + z", "x+z") : description}</small>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          }
+        />
+      </main>
     </div>
   );
 }
+
+// Project a unit circle perpendicular to the gate's axis. The highlighted
+// segment is the signed rotation of a point on that circle.
+const GateDiagram = memo(function GateDiagram({ gate }: { gate: string }) {
+  const { axis: [x, y, z], angle } = gateRotation(gate);
+  const length = Math.hypot(x, z);
+  const u: Vec3 = length ? [z / length, 0, -x / length] : [1, 0, 0];
+  const v: Vec3 = [y * u[2], z * u[0] - x * u[2], -y * u[0]];
+  const project = (a: number, b: number, c: number) => [24 + 13 * a + 7 * b, 24 + 4 * a - 7 * b - 13 * c].map(n => n.toFixed(2)).join(",");
+  const at = (t: number) => {
+    const [a, b, c] = u.map((n, i) => n * Math.cos(t) + v[i] * Math.sin(t));
+    return project(a, b, c);
+  };
+  const path = (sweep: number) => "M" + Array.from({ length: 33 }, (_, i) => at(i * sweep / 32)).join("L");
+  return (
+    <svg viewBox="0 0 48 48" fill="none" aria-hidden="true" className="gateDiagram" stroke="currentColor">
+      <path d={path(2 * Math.PI)} opacity=".35" />
+      <path d={`M${project(-1.25 * x, -1.25 * y, -1.25 * z)}L${project(1.25 * x, 1.25 * y, 1.25 * z)}`} opacity=".7" />
+      <path d={path(angle)} strokeWidth="2" />
+      <path d={`M${at(angle)}h.01`} strokeWidth="5" strokeLinecap="round" />
+    </svg>
+  );
+});
 
 function CompletionScreen({
   availableXp,

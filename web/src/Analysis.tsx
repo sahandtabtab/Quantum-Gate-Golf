@@ -1,7 +1,7 @@
 import { Measurement } from "./Experiments";
 import { Icon } from "./Icon";
 import { describeTurn, renderGateSymbol, renderMathLabel } from "./notation";
-import { formatAngles, formatState, type PuzzleResult, type Puzzle } from "./quantum";
+import { customRotationGateName, evaluatePuzzle, formatAngles, formatState, gateRotation, type PuzzleResult, type Puzzle, type QubitState } from "./quantum";
 
 type AnalysisProps = {
   puzzle: Puzzle;
@@ -20,7 +20,7 @@ export function Analysis({ puzzle, result, probes, unitary, step, expansion, sho
     <section className="details">
       <div className="row spread">
         <h2><Icon name="pulse" />Readout</h2>
-        <small>{!step ? "Initial" : "After gate " + step}</small>
+        <small>{!step ? "Initial" : Number.isInteger(step) ? "After gate " + step : "During gate " + Math.ceil(step)}</small>
       </div>
       <dl>
         {unitary && (
@@ -45,14 +45,65 @@ export function Analysis({ puzzle, result, probes, unitary, step, expansion, sho
           <>
             {!sandbox && <div><dt>Target</dt><dd>{formatAngles(result.targetBloch)}</dd></div>}
             <div><dt>Current</dt><dd>{formatAngles(result.finalBloch)}</dd></div>
-            <div><dt>State</dt><dd>{formatState(result.finalState)}</dd></div>
+            <div className="stateKet"><dt>State</dt><dd>{formatState(result.finalState)}</dd></div>
           </>
         )}
         {expansion && <div><dt>Fidelity expansion</dt><dd>{expansion}</dd></div>}
       </dl>
-      {!probes && <Measurement sandbox={sandbox} vector={result.finalBloch} />}
+      {!probes && <>
+        {!puzzle.robust && <Amplitudes state={result.finalState} />}
+        <Measurement sandbox={sandbox} vector={result.finalBloch} />
+      </>}
     </section>
   );
+}
+
+function Amplitudes({ state }: { state: QubitState }) {
+  return (
+    <div className="amplitudes" title="On each complex plane the real axis points right and the imaginary axis points up. Squaring the length gives the Z measurement probability.">
+      {state.map(({ re, im }, i) => {
+        const length = Math.hypot(re, im);
+        const phase = Math.round(Math.atan2(im, re) * 180 / Math.PI);
+        return (
+          <div key={i} aria-label={`Amplitude of |${i}⟩. Magnitude ${length.toFixed(2)}. ` +
+            (length < 1e-6 ? "Phase undefined." : `Phase ${phase} degrees.`)}>
+            <svg viewBox="-25 -25 50 50" fill="none" stroke="currentColor" aria-hidden="true">
+              <circle r="20" opacity=".33" />
+              <path d="M-23 0h46M0-23v46" opacity=".33" />
+              <line x2={20 * re} y2={-20 * im} strokeWidth="2" />
+              <circle cx={20 * re} cy={-20 * im} r="2" fill="currentColor" />
+            </svg>
+            <div>|{i}⟩ phase<br /><strong>{length < 1e-6 ? "—" : phase + "°"}</strong></div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// The animation clock is expressed in completed gates plus the fraction
+// of this gate's physical rotation. Keep the sign and the entire pulse.
+function gatesAt(gates: string[], step: number) {
+  const index = Math.floor(step);
+  const prefix = gates.slice(0, index);
+  if (step > index && gates[index]) {
+    const { axis, angle } = gateRotation(gates[index]);
+    prefix.push(customRotationGateName(axis, angle * (step - index) * 180 / Math.PI));
+  }
+  return prefix;
+}
+
+export function reviewResult(puzzle: Puzzle, gates: string[], step: number, epsilon: number) {
+  const result = evaluatePuzzle(puzzle, gatesAt(gates, step), epsilon);
+  const gate = gates[Math.floor(step)];
+  if (Number.isInteger(step) || !["X", "Y", "Z", "H", "S", "T", "SDG", "TDG"].includes(gate)) return result;
+  // These standard gates use the convention U = exp(iθ/2) R(θ).
+  // Interpolate the global phase as well so the displayed amplitudes meet
+  // the gate matrix continuously. Bloch vectors and fidelities are invariant.
+  const phase = gateRotation(gate).angle * (step % 1) / 2;
+  const c = Math.cos(phase), s = Math.sin(phase);
+  const finalState = result.finalState.map(({ re, im }) => ({ re: c * re - s * im, im: s * re + c * im })) as QubitState;
+  return { ...result, finalState };
 }
 
 export function Review({ gates, step, running, setStep, epsilon }: {
@@ -62,15 +113,24 @@ export function Review({ gates, step, running, setStep, epsilon }: {
   setStep: (step: number) => void;
   epsilon: number;
 }) {
-  const turn = gates[step - 1];
+  const index = Math.ceil(step);
+  const turn = gates[index - 1];
+  const progress = step / gates.length * 100;
+  const portion = turn && step < index ? gatesAt(gates, step)[index - 1] : turn;
   return (
     <div className="review" aria-label="Shot review">
-      <button aria-label="Previous step" disabled={!step || running} onClick={() => setStep(step - 1)}><Icon name="left" /></button>
-      <div>
-        <small>{running ? "Playing" : "Review"} · {step}/{gates.length}</small>
-        {turn ? <span><b>{renderGateSymbol(turn)}</b> {describeTurn(turn, epsilon)}</span> : <span>Starting state</span>}
+      <div className="reviewLabel">
+        <small>{running ? "Playing" : "Review"} · {index}/{gates.length}</small>
+        {turn ? <span><b>{renderGateSymbol(turn)}</b> {describeTurn(portion, epsilon)}</span> : <span>Starting state</span>}
       </div>
-      <button aria-label="Next step" disabled={step === gates.length || running} onClick={() => setStep(step + 1)}><Icon name="right" /></button>
+      <button aria-label="Previous step" disabled={!step || running} onClick={() => setStep(index - 1)}><Icon name="left" /></button>
+      <div className="timeline" style={{ "--position": progress + "%", "--division": 100 / gates.length + "%" } as React.CSSProperties}>
+        <input type="range" min="0" max={gates.length} step=".01" disabled={running}
+          value={step} aria-label="Scrub last run"
+          aria-valuetext={step ? `Gate ${index}, ${Math.round((step - index + 1) * 100)} percent complete` : "Starting state"}
+          onChange={e => setStep(e.currentTarget.valueAsNumber)} />
+      </div>
+      <button aria-label="Next step" disabled={step === gates.length || running} onClick={() => setStep(Math.floor(step) + 1)}><Icon name="right" /></button>
     </div>
   );
 }

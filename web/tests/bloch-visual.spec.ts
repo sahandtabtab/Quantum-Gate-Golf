@@ -37,46 +37,24 @@ test("mobile Bloch scene renders nonblank WebGL pixels", async ({ page }) => {
   await openAndCheckScene(page, "mobile");
 });
 
-test("mobile main menu shows the graphic before the mode cards", async ({ page }) => {
+test("mobile menu has a single interactive 3D scene above the modes", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-
-  await expect(page.getByRole("heading", { name: /QUBIT GOLF/ })).toBeVisible();
-  const mobileGraphic = page.locator(".mobileMenuGraphic .quantumMenuGraphic");
-  const lowerGraphic = page.locator(".menuHeroSide > .quantumMenuGraphic");
-  const firstMode = page.getByRole("button", { name: /Open State-to-state transfer levels/ });
-
-  await expect(mobileGraphic).toBeVisible();
-  await expect(lowerGraphic).toBeHidden();
-
-  const spherePaint = await page.locator(".mobileMenuGraphic .menuBlochSphere").evaluate((element) => {
-    const style = window.getComputedStyle(element);
-    const beforeStyle = window.getComputedStyle(element, "::before");
-    const afterStyle = window.getComputedStyle(element, "::after");
-    const glow = element.querySelector(".sphereGlow");
-
-    return {
-      backgroundColor: style.backgroundColor,
-      backgroundImage: style.backgroundImage,
-      beforeBackgroundImage: beforeStyle.backgroundImage,
-      afterBackgroundImage: afterStyle.backgroundImage,
-      boxShadow: style.boxShadow,
-      glowDisplay: glow ? window.getComputedStyle(glow).display : "missing",
-    };
-  });
-  expect(spherePaint.backgroundColor).toBe("rgba(0, 0, 0, 0)");
-  expect(spherePaint.backgroundImage).toBe("none");
-  expect(spherePaint.beforeBackgroundImage).toBe("none");
-  expect(spherePaint.afterBackgroundImage).toBe("none");
-  expect(spherePaint.boxShadow).toBe("none");
-  expect(spherePaint.glowDisplay).toBe("none");
-
-  const graphicBox = await mobileGraphic.boundingBox();
-  const modeBox = await firstMode.boundingBox();
-  expect(graphicBox).not.toBeNull();
-  expect(modeBox).not.toBeNull();
-  expect(graphicBox!.y).toBeLessThan(modeBox!.y);
-  expect(graphicBox!.y).toBeLessThan(320);
+  const scene = page.locator(".resonator canvas");
+  await expect(scene).toBeVisible();
+  await expect(scene).toHaveCount(1);
+  const graphicBox = (await scene.boundingBox())!;
+  const modeBox = (await page.getByRole("button", { name: /Open State-to-state transfer levels/ }).boundingBox())!;
+  expect(graphicBox.height).toBeGreaterThan(200);
+  expect(graphicBox.y + graphicBox.height).toBeLessThan(modeBox.y);
+  expect(await scene.evaluate((canvas) => {
+    const rect = canvas.getBoundingClientRect();
+    return document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === canvas;
+  })).toBe(true);
+  const before = await scene.elementHandle();
+  await page.getByRole("button", { name: "Quantum lab" }).click();
+  await expect(page.getByRole("button", { name: "Open Spin echo" })).toBeVisible();
+  expect(await before!.evaluate((element) => element.isConnected)).toBe(true);
 });
 
 test("mobile circuit keeps long sequences compact without horizontal scrolling", async ({ page }) => {
@@ -352,7 +330,7 @@ test("robust sensitivity explores the last run without changing its live score",
   for (const name of ["Y90", "X180", "Y90"]) await clickGate(page, name);
   await page.getByRole("button", { name: "RUN" }).click();
   await page.getByText("Explore pulse error").click();
-  const slider = page.getByRole("slider");
+  const slider = page.locator(".sensitivity").getByRole("slider");
   await expect(page.locator(".sensitivity")).toContainText("99.940%");
   await slider.press("ArrowRight");
   await expect(slider).toHaveAttribute("aria-valuenow", "0.105");

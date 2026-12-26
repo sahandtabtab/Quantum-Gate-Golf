@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
-import { gateDescriptionForName, isCustomRotationGate } from "./quantum";
+import { gateDescriptionForName, gateForName, isCustomRotationGate, type Puzzle } from "./quantum";
 import { describeTurn, gateFamily, isPulseGate, plainMathText, renderGateSymbol, gateSymbolText } from "./notation";
 
 type CircuitProps = {
@@ -17,11 +17,12 @@ type CircuitProps = {
   run: () => void;
   replay: () => void;
   click: () => void;
+  palette: React.ReactNode;
 };
 
 const windowSize = 8;
 
-export function Circuit({ draft, played, limit, start, end, running, active, edit, undo, reset, run, replay, click }: CircuitProps) {
+export function Circuit({ draft, played, limit, start, end, running, active, edit, undo, reset, run, replay, click, palette }: CircuitProps) {
   const [selection, select] = useState<number | null>(null);
   const [dragged, drag] = useState<number | null>(null);
   const gates = running ? played : draft;
@@ -49,6 +50,7 @@ export function Circuit({ draft, played, limit, start, end, running, active, edi
 
   return (
     <section className="circuitPanel" aria-label="Draft quantum circuit">
+      <div className="editor">
       <div className="row spread">
         <h2><Icon name="circuit" />Circuit <small>{gates.length}/{limit}</small></h2>
         <div className="row">
@@ -61,7 +63,7 @@ export function Circuit({ draft, played, limit, start, end, running, active, edi
           <button className="pageWire" disabled={running} aria-label="Previous gates" onClick={() => select(offset - 1)}><Icon name="left" size={16} /></button>
         ) : <span className="ket">{start}</span>}
         <div className="circuitWire" aria-label="Current gate sequence">
-          {!gates.length && <span className="wireEmpty">Choose a gate below</span>}
+          {!gates.length && <span className="wireEmpty">Choose a gate</span>}
           {slice.map((gate, i) => {
             const index = i + offset;
             return (
@@ -108,6 +110,8 @@ export function Circuit({ draft, played, limit, start, end, running, active, edi
       ) : (
         <div className="editBar empty">{running && selected ? describeTurn(selected) : "Gates run from left to right"}</div>
       )}
+      </div>
+      {palette}
       <div className="runActions">
         <button className="primaryButton" aria-label="RUN" onClick={run} disabled={!draft.length || running} title="Run circuit (R)">
           <Icon name={running ? "pulse" : "play"} />{running ? `Gate ${focus + 1} / ${gates.length}` : "RUN"}
@@ -115,5 +119,100 @@ export function Circuit({ draft, played, limit, start, end, running, active, edi
         <button className="quiet" onClick={replay} disabled={!played.length || running} title="Replay the last run"><Icon name="replay" size={18} />Replay</button>
       </div>
     </section>
+  );
+}
+
+export type Preparation = { theta: string; phi: string; mode: "single" | "trio" };
+type SavedCircuit = { name: string; gates: string[]; start?: Preparation };
+const libraryKey = "qubit-golf-circuits:";
+
+type LibraryProps = {
+  puzzle: Puzzle;
+  draft: string[];
+  running: boolean;
+  start?: Preparation;
+  allowed: Set<string>;
+  restore: (saved: SavedCircuit) => void;
+  compare: (gates: string[]) => void;
+};
+
+// Keep entries with the puzzle they were made for, so loading a circuit
+// always respects that level's gate set and cap.
+function readCircuits({ puzzle, allowed, start }: LibraryProps): SavedCircuit[] {
+  try {
+    const entries: SavedCircuit[] = JSON.parse(localStorage.getItem(libraryKey + puzzle.id) ?? "[]");
+    return entries.filter((entry) =>
+      typeof entry?.name === "string" && Array.isArray(entry.gates) && entry.gates.length > 0 &&
+      entry.gates.length <= puzzle.gateLimit && entry.gates.every(gate =>
+        typeof gate === "string" && (allowed.has(gate) || (start && isCustomRotationGate(gate) && gateForName(gate)))) &&
+      (!start || (entry.start && ["single", "trio"].includes(entry.start.mode) &&
+        typeof entry.start.theta === "string" && typeof entry.start.phi === "string")));
+  } catch { return []; }
+}
+
+export function CircuitLibrary(props: LibraryProps) {
+  const { puzzle, draft, start, restore, compare, running } = props;
+  const [circuits, setCircuits] = useState(() => readCircuits(props));
+  const [name, setName] = useState("");
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  function store(next: SavedCircuit[]) {
+    setCircuits(next);
+    try {
+      localStorage.setItem(libraryKey + puzzle.id, JSON.stringify(next));
+      setError(false);
+    } catch { setError(true); }
+  }
+  function close() { dialog.current?.close(); }
+  return (
+    <>
+      <button className="tool libraryButton" disabled={running} title="Save and compare circuits" aria-label="Circuit library"
+        onClick={() => { setOpen(true); dialog.current?.showModal(); }}>
+        <svg viewBox="0 0 24 24" height="19" width="19" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
+          <path d="M5 3h14v18l-7-4.5L5 21z" />
+        </svg>
+      </button>
+      <dialog className="sheet library" ref={dialog} aria-label="Circuit library" onClose={() => setOpen(false)}
+        onClick={e => { if (e.target === e.currentTarget) close(); }}>
+        {open && <div className="sheetContent">
+          <div className="row spread">
+            <h2>Circuit library</h2>
+            <button className="tool" aria-label="Close library" onClick={close}><Icon name="close" /></button>
+          </div>
+          <p>Save drafts for {puzzle.title} on this device. Compare overlays a saved path on the sphere.</p>
+          <form onSubmit={event => {
+            event.preventDefault();
+            if (!draft.length) return;
+            store([{ name: name.trim() || "Circuit " + (circuits.length + 1), gates: draft, start }, ...circuits]);
+            setName("");
+          }}>
+            <input maxLength={42} value={name} onChange={event => setName(event.target.value)} aria-label="Circuit name" placeholder="Name this draft" />
+            <button className="primaryButton" disabled={!draft.length}>Save draft</button>
+          </form>
+          {error && <p role="alert">Storage unavailable. Changes will last until you leave this level.</p>}
+          {!circuits.length && <p>No saved circuits yet.</p>}
+          {circuits.map((entry, index) => (
+            <article key={index}>
+              <div className="row spread">
+                <strong>{entry.name}</strong>
+                <button aria-label={"Delete " + entry.name} className="textButton" onClick={() => store(circuits.filter((_, i) => index !== i))}><Icon name="close" size={16} /></button>
+              </div>
+              <div className="previewWire">
+                {entry.gates.map((gate, i) => <span className={gateFamily(gate)} key={i} title={describeTurn(gate)}>{renderGateSymbol(gate)}</span>)}
+              </div>
+              <div className="row spread">
+                {entry.start && <small>{entry.start.mode === "trio" ? "Three probes" : `θ ${entry.start.theta}°, ϕ ${entry.start.phi}°`}</small>}
+                <div className="row">
+                  <button className="quiet" onClick={() => { restore(entry); close(); }}>Load draft</button>
+                  <button className="quiet" onClick={() => { compare(entry.gates); close(); }}>Compare</button>
+                </div>
+              </div>
+            </article>
+          ))}
+          {start && circuits.length > 0 && <p>Load restores the saved input. Compare uses your current input.</p>}
+        </div>}
+      </dialog>
+    </>
   );
 }

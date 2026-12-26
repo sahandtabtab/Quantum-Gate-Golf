@@ -29,6 +29,7 @@ export default function Rush({ exit, click, win, miss, options, change }: RushPr
   const [phase, setPhase] = useState<Phase>("ready");
   const [shot, setShot] = useState(() => question(INITIAL_STATE));
   const [choice, setChoice] = useState("");
+  const [missed, setMissed] = useState("");
   const [score, setScore] = useState(0);
   const [attempts, setAttempts] = useState(0);
   const [hits, setHits] = useState(0);
@@ -46,6 +47,9 @@ export default function Rush({ exit, click, win, miss, options, change }: RushPr
     const start = blochVector(shot.start);
     return choice ? [start, blochVector(applyGate(shot.start, STANDARD_GATES[choice]))] : [start];
   }, [shot, choice]);
+  const comparison = useMemo(() => missed && choice === shot.answer ? [
+    [blochVector(shot.start), blochVector(applyGate(shot.start, STANDARD_GATES[missed]))],
+  ] : undefined, [choice, shot, missed]);
 
   function next(first = false) {
     const ms = first ? ROUND_MS : remaining;
@@ -62,6 +66,8 @@ export default function Rush({ exit, click, win, miss, options, change }: RushPr
       setRemaining(ROUND_MS);
     }
     setChoice("");
+    setMissed("");
+    setNonce((value) => value + 1);
     if (phase !== "ready") setShot(first ? question(INITIAL_STATE) : question(shot.end, shot.answer));
     setPhase("choose");
     deadline.current = performance.now() + ms;
@@ -116,6 +122,7 @@ export default function Rush({ exit, click, win, miss, options, change }: RushPr
     if (phase !== "turn") return;
     if (!correct) {
       miss();
+      setMissed(choice);
       setCombo(0);
       setRemaining((ms) => Math.max(0, ms - PENALTY_MS));
       setPhase("miss");
@@ -139,8 +146,8 @@ export default function Rush({ exit, click, win, miss, options, change }: RushPr
       <header className="gameHeader">
         <div className="row">
           <button className="tool" aria-label="Main menu" onClick={exit}><Icon name="back" /></button>
-          <span className="brand">QUBIT <b>GOLF</b></span>
-          <span className="rushName"><Icon name="bolt" />Gate Rush</span>
+          <span className="brand">Qubit <b>Golf</b></span>
+          <span className="courseLabel">Gate Rush</span>
         </div>
         <Tools options={options} change={change} compact onDialog={(open) => {
           if (!open && inGuide && phase === "choose") deadline.current = performance.now() + remaining;
@@ -148,7 +155,6 @@ export default function Rush({ exit, click, win, miss, options, change }: RushPr
         }} />
       </header>
       <section className="rushField sceneStage">
-        <div className="horizon landscape" aria-hidden="true" />
         <div className="rushBoard">
           <div><small>Score</small><strong>{score}</strong></div>
           <div className={remaining < 10000 ? "danger" : ""}><small>{(phase === "choose" && !inGuide) || !active ? "Time" : "Paused"}</small><strong>{Math.ceil(remaining / 1000)}s</strong></div>
@@ -160,6 +166,7 @@ export default function Rush({ exit, click, win, miss, options, change }: RushPr
           <div className="stage">
             <Scene
               keyVectors={vectors} gateSequence={sequence} targetVector={shot.target} gateErrorEpsilon={0}
+              ghostSequence={missed ? [missed] : undefined} ghostVectors={comparison}
               speed={phase === "demo" ? options.speed : 2.25 * options.speed} replayNonce={nonce} solved={phase === "hit"}
               resetView={reset} reviewStep={null} onGate={() => {}} onAnimationNearEnd={() => {}} onAnimationComplete={finishTurn}
             />
@@ -168,21 +175,23 @@ export default function Rush({ exit, click, win, miss, options, change }: RushPr
           <div className="rushPanel">
             {!active ? (
               <>
-                <p className="eyebrow">{phase === "ready" ? "60 second challenge" : hits + " targets hit"}</p>
+                <p className="levelNo">{phase === "ready" ? "60 second challenge" : hits + " of " + attempts + " targets hit"}</p>
                 <h1>{phase === "ready" ? "Gate Rush" : score + " points"}</h1>
-                <p>Pick one gate to send the <b>cyan arrow</b> to the <em>coral target</em>. Each choice runs immediately.</p>
-                <p>Hits earn 100 points. Keep a streak to earn up to 200 per hit. A miss costs 5 seconds. Only your decision time counts.</p>
+                {phase === "ready" ? <>
+                  <p>Pick one gate to send the <b>cyan arrow</b> to the <em>coral target</em>. Each choice runs immediately.</p>
+                  <p>Start at 100 points per hit. Build a streak to earn up to 200. Miss and lose 5 seconds. The timer pauses during each rotation.</p>
+                </> : <p>Personal best <b>{best}</b>. Try another round to sharpen your instincts.</p>}
                 <button className="primaryButton" onClick={() => next(true)}><Icon name="bolt" />{phase === "ready" ? "Start rush" : "Play again"}</button>
               </>
             ) : (
               <>
-                <p className="eyebrow">Shot {attempts + (phase === "choose" ? 1 : 0)}</p>
+                <p className="levelNo">Shot {attempts + (phase === "choose" ? 1 : 0)}</p>
                 <h1 aria-live="polite">{phase === "miss" ? "Miss · −5s" : phase === "hit" ? "+" + (100 + 25 * Math.min(4, combo - 1)) + " points!" : watching ? "Watch the turn" : "Which gate?"}</h1>
                 <div className="rushCoords">
                   <span><b>Start</b> ({coordinates(shot.start)})</span>
                   <span><em>Target</em> ({coordinates(shot.end)})</span>
                 </div>
-                <div className="gateGrid" aria-label="Choose and run a gate">
+                <div className="gateGrid many" aria-label="Choose and run a gate">
                   {shot.choices.map((gate, index) => (
                     <button key={gate} className={"gateButton " + gateFamily(gate)}
                       aria-label={"Run " + gate} aria-pressed={choice === gate} disabled={phase !== "choose"} onClick={() => pick(gate)}>
@@ -192,7 +201,8 @@ export default function Rush({ exit, click, win, miss, options, change }: RushPr
                 </div>
                 {phase === "miss" ? (
                   <>
-                    <p><b>{renderGateSymbol(shot.answer)}</b> rotates {describeTurn(shot.answer)} to reach this target.</p>
+                    <p><b>{renderGateSymbol(shot.answer)}</b> rotates {describeTurn(shot.answer)} to reach this target.
+                      {comparison && <> The dashed trail shows your <b>{renderGateSymbol(missed)}</b> turn.</>}</p>
                     <div className="row">
                       <button className="quiet" onClick={() => { setChoice(shot.answer); setNonce(nonce + 1); setPhase("demo"); }}>See why</button>
                       <button className="primaryButton" onClick={() => next()}>{remaining ? "Next shot" : "Results"}<Icon name="arrow" /></button>
