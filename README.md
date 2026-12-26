@@ -20,7 +20,9 @@ A quantum puzzle game about reaching a target in as few gates as possible. It ru
 | Unitary design | 10 | Match a rotation on the whole sphere. Reach 99.9% gate fidelity measured by half the absolute trace of V†U. |
 | Robust gate design | 3 | Use the specified number of pulses and reach 99.8% fidelity with 10% systematic overrotation. |
 
-Clear all 31 levels to earn the **Certified Quantum Engineer!** certificate. First clears earn XP. A hint costs 220 XP and appends a gate to the draft. **Settings** lets you switch between Minimal and Full visuals, set playback speed, mute sound, or reset progress. Records, settings and saved drafts stay in local browser storage. The main play buttons remember your course and lab separately. Progress reset preserves saved circuits.
+Clear all 31 levels to earn the **Certified Quantum Engineer!** certificate. First clears earn XP. **Gate hint** spends 220 XP to append one gate from a shortest solution that keeps your draft intact. If the draft already meets the goal or you need to edit a gate to finish within the limit, you keep your XP.
+
+**Settings** lets you switch between Minimal and Full visuals, set playback speed, mute sound, or reset progress. Records, settings and saved drafts stay in local browser storage. The main play buttons remember your course and lab separately. Progress reset preserves saved circuits.
 
 ## Quantum lab
 

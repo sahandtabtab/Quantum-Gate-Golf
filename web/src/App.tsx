@@ -1,6 +1,7 @@
 import type { PickMode } from "./Picking";
 import { forgetLevels, rememberLevel } from "./resume";
 import { useCircuitDraft } from "./useCircuitDraft";
+import { hintContinuation } from "./hints";
 import { readChallenge } from "./challenge";
 import { getAudioContext, useSignal } from "./signal";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
@@ -132,6 +133,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
   const [celebrationNonce, setCelebrationNonce] = useState(0);
   const [progress, setProgress] = useState<ProgressState>(() => loadProgress());
   const [earned, setEarned] = useState(0);
+  const [hintNotice, setHintNotice] = useState("");
   const [picking, pick] = useState<PickMode | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const axisRef = useRef<HTMLElement>(null);
@@ -250,6 +252,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
     [progress],
   );
   const availableXp = Math.max(0, totalXp - spentXp);
+  const canBuyHint = view === "play" && !isRunning && !gateLimitReached && !hintNotice && availableXp >= HINT_COST;
   const rank = Math.floor(totalXp / RANK_XP) + 1;
   const xpIntoRank = totalXp % RANK_XP;
   const nextLevel = activeModePuzzles[puzzleIndex + 1];
@@ -345,6 +348,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
 
   const clearRun = (keepHistory = false) => {
     pick(null);
+    setHintNotice("");
     if (keepHistory) wire.edit(() => []);
     else wire.clear();
     compare(undefined);
@@ -425,34 +429,16 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
     clearRun();
   };
 
-  const addHintGateToCircuit = (gateName: string) => {
-    if (sequence.length >= puzzle.gateLimit) {
-      return false;
-    }
-
-    if (!allowedGateSet.has(gateName)) {
-      return false;
-    }
-
-    updateDraftSequence((current) => [...current, gateName]);
-    return true;
-  };
-
   const buyGateHint = () => {
-    if (isSandbox || isRunning || puzzle.solution.length === 0) {
-      return;
-    }
-
-    if (availableXp < HINT_COST) {
-      return;
-    }
-
-    const hintGate = pickHintGate(puzzle, sequence);
-    if (!addHintGateToCircuit(hintGate)) {
+    if (!canBuyHint) return;
+    const continuation = hintContinuation(puzzle, sequence, activeOverrotationEpsilon);
+    if (!continuation?.length) {
+      setHintNotice(continuation ? "Try RUN. No XP spent." : "Edit a gate first. No XP spent.");
       return;
     }
 
     playClick();
+    updateDraftSequence(current => [...current, continuation[0]]);
     setProgress((current) => {
       const existing = current[puzzle.id];
       return {
@@ -469,6 +455,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
   };
 
   const markCircuitEdited = () => {
+    setHintNotice("");
     setResultRevealed(false);
     activeRunRef.current = null;
   };
@@ -560,6 +547,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
   const launch = (gates: string[], replaying: boolean) => {
     if (!gates.length || isRunning) return;
     playClick();
+    setHintNotice("");
     if (window.matchMedia("(max-width: 900px)").matches) window.scrollTo(0, 0);
     pick(null);
     const runSequence = [...gates];
@@ -901,9 +889,10 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
               ) : (
                 <div className="wallet">
                   <small>Rank {rank} · {availableXp} XP</small>
-                  <button className="textButton" onClick={buyGateHint} disabled={availableXp < HINT_COST || gateLimitReached || isRunning}>
+                  <button className="textButton" onClick={buyGateHint} disabled={!canBuyHint}>
                     <Icon name="bulb" size={16} />Gate hint · {HINT_COST} XP
                   </button>
+                  <span role="status">{hintNotice}</span>
                 </div>
               )}
             </section>
@@ -1150,18 +1139,4 @@ function degreesToRadians(value: number): number {
 
 function clampNumber(value: number, low: number, high: number): number {
   return Math.max(low, Math.min(high, value));
-}
-
-function pickHintGate(puzzle: Puzzle, sequence: string[]): string {
-  const solution = puzzle.solution;
-  if (solution.length === 0) {
-    return "H";
-  }
-
-  let prefixLength = 0;
-  while (prefixLength < sequence.length && sequence[prefixLength] === solution[prefixLength]) {
-    prefixLength += 1;
-  }
-
-  return solution[Math.min(prefixLength, solution.length - 1)] ?? solution[0];
 }
