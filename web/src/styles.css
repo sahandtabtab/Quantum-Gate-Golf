@@ -572,3 +572,10 @@
   .game *, .completionScreen * { animation: none !important; transition-duration: 0s !important; }
   .game .celebrationBurst { display: none; }
 }
+
+.libraryActions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+.libraryActions .challengeShare { width:100%; display:grid; gap:12px; padding:12px; background:#84cfff0a; border-radius:6px; }
+.libraryActions .challengeShare p { font-size:14px; margin:0; }
+.libraryActions .challengeShare input { width:100%; font:12px ui-monospace,Consolas,monospace; }
+.libraryActions .challengeShare .row { justify-content:flex-start; }
+.libraryActions .challengeShare .primaryButton { min-height:34px; padding-inline:12px; font-size:13px; }

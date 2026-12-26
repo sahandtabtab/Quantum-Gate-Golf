@@ -1,3 +1,4 @@
+import { readChallenge } from "./challenge";
 import { getAudioContext, useSignal } from "./signal";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
@@ -58,7 +59,7 @@ const CERTIFICATE_CONFETTI = Array.from({ length: 96 }, (_, index) => ({
   rotation: `${index * 31}deg`,
 }));
 
-type GameView = "rush" | "daily" | "levels" | "play" | "sandbox" | "complete";
+type GameView = "shared" | "rush" | "daily" | "levels" | "play" | "sandbox" | "complete";
 
 type ActiveRun = {
   token: number;
@@ -92,7 +93,9 @@ function successThresholdForPuzzle(puzzle: Puzzle): number {
 }
 
 export default function App() {
-  const [view, setView] = useState<GameView>("levels");
+  const [challenge, setChallenge] = useState(() => readChallenge(location.hash));
+  const [view, setView] = useState<GameView>(challenge ? "shared" : "levels");
+  const shared = view === "shared" ? challenge : null;
   const [options, setOptions] = useState(loadOptions);
   const [daily, setDaily] = useState(loadDaily);
   const [today, setToday] = useState(() => localDay());
@@ -167,7 +170,7 @@ export default function App() {
     targetState: sandboxCases[0]?.startState ?? sandboxInitialState,
     cases: sandboxCases,
   }), [sandboxCases, sandboxInitialState]);
-  const puzzle = isSandbox ? sandboxPuzzle : isDaily ? dailyLevel : PUZZLES.find((item) => item.id === puzzleId) ?? PUZZLES[0];
+  const puzzle = shared ? shared : isSandbox ? sandboxPuzzle : isDaily ? dailyLevel : PUZZLES.find((item) => item.id === puzzleId) ?? PUZZLES[0];
   const puzzleKind = puzzle.kind ?? "target";
   const isRobust = Boolean(puzzle.robust);
   const activeOverrotationEpsilon = isRobust ? FIXED_ROBUST_EPSILON : 0;
@@ -175,7 +178,7 @@ export default function App() {
   const activePuzzleCases = useMemo(() => puzzleCases(puzzle), [puzzle]);
   const primaryCase = activePuzzleCases[0];
   const activePuzzleMode = puzzleModeFor(puzzle);
-  const activeModePuzzles = isSandbox || isDaily ? [] : puzzlesForMode(activePuzzleMode);
+  const activeModePuzzles = isSandbox || isDaily || shared ? [] : puzzlesForMode(activePuzzleMode);
   const puzzleIndex = Math.max(0, activeModePuzzles.findIndex((item) => item.id === puzzle.id));
   const allowedGateSet = useMemo(() => new Set(puzzle.allowedGates ?? (isRobust ? ROBUST_GATE_ORDER : GATE_ORDER)), [isRobust, puzzle]);
   const gateLimitReached = sequence.length >= puzzle.gateLimit;
@@ -329,6 +332,22 @@ export default function App() {
     activeRunRef.current = null;
     setReplayNonce((current) => current + 1);
   };
+
+  // Challenge links work on a static host. Only explicit play in the campaign
+  // can award XP. A shared run never enters the progress ledger.
+  useEffect(() => {
+    const loadLink = () => {
+      const incoming = readChallenge(location.hash);
+      if (!incoming && view !== "shared") return;
+      clearRun();
+      setChallenge(incoming);
+      setView(incoming ? "shared" : "levels");
+      setResetView(value => value + 1);
+      window.scrollTo(0,0);
+    };
+    window.addEventListener("hashchange",loadLink);
+    return () => window.removeEventListener("hashchange",loadLink);
+  },[view]);
 
   const startPuzzle = (nextPuzzleId: string) => {
     playClick();
@@ -503,6 +522,7 @@ export default function App() {
       playWin();
     }
     setCelebrationNonce((current) => current + 1);
+    if (shared) return;
     if (isDaily) {
       setDaily((previous) => dailyWin(previous, today, activeRun.result.score, activeRun.sequence.length));
       return;
@@ -639,17 +659,21 @@ export default function App() {
     );
   }
 
-  const menu = () => { playClick(); setView("levels"); };
+  const menu = () => {
+    playClick();
+    if(shared) history.replaceState(null,"",location.href.split("#")[0]);
+    setView("levels");
+  };
   const step = isRunning && !resultRevealed ? progressStep : reviewStep ?? displaySequence.length;
   const showReview = Boolean(displaySequence.length);
   const inspect = reviewStep !== null && reviewStep < displaySequence.length;
   const viewing = step < displaySequence.length ? reviewResult(puzzle, displaySequence, step, activeOverrotationEpsilon) : result;
   const isDesign = puzzleKind === "gate-design";
   const wonDaily = isDaily && daily?.day === today;
-  const levelName = isDaily ? dayLabel(today) : isSandbox ? "Free play" : `Level ${twoDigits(puzzleIndex + 1)} / ${twoDigits(activeModePuzzles.length)}`;
+  const levelName = shared ? "Player challenge" : isDaily ? dayLabel(today) : isSandbox ? "Free play" : `Level ${twoDigits(puzzleIndex + 1)} / ${twoDigits(activeModePuzzles.length)}`;
   const theme = isSandbox ? "sandbox" : isDaily ? "daily" : activePuzzleMode;
   const best = isDaily ? wonDaily ? daily : null : progress[puzzle.id];
-  const caption = isSandbox ? "Sandbox" : isDaily ? "Daily shot" : modeTitle(activePuzzleMode);
+  const caption = shared ? "Shared shot" : isSandbox ? "Sandbox" : isDaily ? "Daily shot" : modeTitle(activePuzzleMode);
 
   const pin = () => compare(comparison ? undefined : displaySequence);
   const focusTitle = presenting ? "Exit presentation" : "Presentation mode";
@@ -676,7 +700,7 @@ export default function App() {
           <button className="tool" onClick={menu} aria-label="Main menu" title="Main menu"><Icon name="back" /></button>
           <span className="brand">Qubit <b>Golf</b></span>
           <span className="courseLabel">{caption}</span>
-          <span className="shortLabel">{isSandbox || isDaily ? caption : isRobust ? "Robust" : isDesign ? "Unitary" : "Transfer"}</span>
+          <span className="shortLabel">{isSandbox || isDaily || shared ? caption : isRobust ? "Robust" : isDesign ? "Unitary" : "Transfer"}</span>
         </div>
         <div className="row">
           {library}
@@ -693,7 +717,7 @@ export default function App() {
             ) : isRobust ? (
               <p>|0⟩ → {puzzle.id === "robust_bit_flip" ? "|1⟩" : "|+x⟩"}</p>
             ) : !isSandbox && (
-              <p>Rotate |0⟩ onto the target.{isDaily && " New puzzle at midnight."}</p>
+              <p>{shared ? "Start at "+formatAngles(blochVector(primaryCase.startState)) : "Rotate |0⟩ onto the target."}{isDaily && " New puzzle at midnight."}</p>
             )}
             {isRobust && <p aria-label="Robust overrotation error" className="robustError">
               <span>Fractional overrotation: ε = {activeOverrotationEpsilon}</span>
@@ -711,7 +735,7 @@ export default function App() {
               {solved && isDaily && <strong className="award">{daily?.streak} day streak</strong>}
               {solved && (
                 <button className="primaryButton next" onClick={() => nextLevel ? startPuzzle(nextLevel.id) : menu()}>
-                  {nextLevel ? "Next level" : "Courses"} <Icon name="arrow" size={17} />
+                  {shared ? "Main menu" : nextLevel ? "Next level" : "Courses"} <Icon name="arrow" size={17} />
                 </button>
               )}
             </div>
@@ -799,7 +823,12 @@ export default function App() {
                 </div>
                 <p className="sandboxStateReadout">{sandboxCustomRotationGate ? "Axis is normalized automatically." : "Choose a nonzero rotation axis."}</p>
               </section>
-          </div> : (
+          </div> : shared ? (
+            <section className="hintBox">
+              <div><small>Gate budget</small><strong>{puzzle.gateLimit}</strong></div>
+              <div><small>Saved progress</small><strong>Unranked</strong></div>
+            </section>
+          ) : (
             <section className="hintBox">
               <div><small>Personal best</small><strong>{best?.bestScore || "—"} {best?.bestGates ? `· ${best.bestGates} gate${best.bestGates === 1 ? "" : "s"}` : ""}</strong></div>
               {isDaily ? (

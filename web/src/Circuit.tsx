@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { ExportPython } from "./ExportPython";
+import { makeChallenge } from "./challenge";
 import { Icon } from "./Icon";
 import { gateDescriptionForName, gateForName, isCustomRotationGate, type Puzzle } from "./quantum";
 import { describeTurn, gateFamily, isPulseGate, plainMathText, renderGateSymbol, gateSymbolText } from "./notation";
@@ -190,6 +192,10 @@ export function CircuitLibrary(props: LibraryProps) {
             <input maxLength={42} value={name} onChange={event => setName(event.target.value)} aria-label="Circuit name" placeholder="Name this draft" />
             <button className="primaryButton" disabled={!draft.length}>Save draft</button>
           </form>
+          <div className="libraryActions">
+            <ExportPython puzzle={puzzle} gates={draft} />
+            {start && <ChallengeLink gates={draft} puzzle={puzzle} close={close} />}
+          </div>
           {error && <p role="alert">Storage unavailable. Changes will last until you leave this level.</p>}
           {!circuits.length && <p>No saved circuits yet.</p>}
           {circuits.map((entry, index) => (
@@ -213,6 +219,33 @@ export function CircuitLibrary(props: LibraryProps) {
           {start && circuits.length > 0 && <p>Load restores the saved input. Compare uses your current input.</p>}
         </div>}
       </dialog>
+    </>
+  );
+}
+
+function ChallengeLink({puzzle,gates,close}:{puzzle:Puzzle;gates:string[];close:()=>void}) {
+  const [shown,show] = useState(false);
+  const [copied,setCopied] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
+  const hash = makeChallenge(puzzle,gates);
+  const url = location.href.split("#")[0]+hash;
+  return (
+    <>
+      <button className="quiet" disabled={!gates.length} aria-expanded={shown}
+        onClick={()=>show(!shown)}>Create challenge</button>
+      {shown && (hash ?
+        <div className="challengeShare">
+          <p>Can a friend match this {puzzle.cases?.length===3?"rotation":"state"} in {gates.length} gate{gates.length===1?"":"s"}? The link includes the goal and limit. Your circuit stays private.</p>
+          <input ref={field} aria-label="Challenge link" readOnly onFocus={e=>e.target.select()} value={url}/>
+          <div className="row">
+            <button className="primaryButton" onClick={async()=>{
+              try { await navigator.clipboard.writeText(url); setCopied(true); }
+              catch { field.current?.focus(); field.current?.select(); }
+            }}>{copied?"Copied":"Copy link"}</button>
+            <button className="quiet" onClick={()=>{close();location.hash=hash;}}>Pass &amp; play</button>
+          </div>
+        </div> :
+        <p>Use standard gates for a challenge so the other player can reach the target with the same tools.</p>)}
     </>
   );
 }

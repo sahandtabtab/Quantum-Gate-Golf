@@ -874,7 +874,7 @@ function matrixDeterminant(matrix: Matrix2): Complex {
   return cSub(cMul(matrix[0][0], matrix[1][1]), cMul(matrix[0][1], matrix[1][0]));
 }
 
-function unitaryAxisAngle(matrix: Matrix2): { axis: Vec3; angleDegrees: number } {
+export function unitaryAxisAngle(matrix: Matrix2): { axis: Vec3; angleDegrees: number } {
   const determinant = matrixDeterminant(matrix);
   const determinantPhase = Math.atan2(determinant.im, determinant.re);
   const suMatrix = matrixScale(matrix, phase(-determinantPhase / 2));
