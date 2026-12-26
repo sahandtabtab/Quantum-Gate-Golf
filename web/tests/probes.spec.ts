@@ -59,6 +59,8 @@ function marker(page: Page) {
 
 test("one matching arrow does not solve Design X, and focus moves the target without running a gate", async ({ page }) => {
   await campaign(page, "Unitary design", 1);
+  // The pixel check below tracks the Dark theme’s gold point.
+  await button(page, "Switch to dark mode").click();
   const before = await progress(page);
   const guide = page.locator(".probeGuide");
   await probe(page, "|+x⟩").press("Enter");
@@ -126,7 +128,7 @@ test.describe("phone probe targets", () => {
   test.use({ viewport: { width: 320, height: 740 }, isMobile: true, hasTouch: true });
 
   test("a shared rotation keeps the selected trail, pin and review angle through graphics loss", async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem("qubit-golf-options", '{"speed":2,"extended":true,"sound":false}'));
+    await page.addInitScript(() => localStorage.setItem("qubit-golf-options", '{"speed":2,"extended":true,"sound":false,"board":"charcoal"}'));
     await page.goto("/Quantum-Gate-Golf/#shot-v1=4,u,1,0,0,135");
     const scene = page.getByTestId("bloch-scene");
     await probe(page, "|0⟩").tap();
