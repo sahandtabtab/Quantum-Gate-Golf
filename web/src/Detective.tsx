@@ -2,7 +2,7 @@ import { Tex, prose } from "./Tex";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
 import Scene from "./Scene";
-import type { Preferences } from "./Tools";
+import { ThemeToggle, type Preferences } from "./Tools";
 import type { Vec3 } from "./quantum";
 import {
   AXES, CASES, THRESHOLD, evidence, expectedGain, measure, mystery, positive, posterior, scoreCase,
@@ -259,6 +259,7 @@ export default function Detective({ exit, click, win, miss, options, change }: P
           <span className="courseLabel">State Detective</span>
         </div>
         <div className="row">
+          <ThemeToggle options={options} change={change} />
           <button className="tool" title="Rules and scoring" onClick={() => rules.current?.showModal()}><Icon name="guide" size={18} /> Rules</button>
           <button className="tool" aria-label={options.sound ? "Mute sound" : "Enable sound"} onClick={() => change({ ...options, sound: !options.sound })}>
             <Icon name={options.sound ? "sound" : "muted"} />

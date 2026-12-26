@@ -17,4 +17,4 @@ export const palettes = {
 
 export type Board = keyof typeof palettes;
 export type Ink = typeof palettes[Board];
-export const DiagramInk = createContext<Ink>(palettes.charcoal);
+export const DiagramInk = createContext<Ink>(palettes.light);

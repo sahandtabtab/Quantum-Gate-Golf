@@ -32,36 +32,43 @@ test("switching themes keeps the diagram, gate draft and math readable", async (
   await page.evaluate(()=>document.fonts.ready);
   expect(await page.evaluate(()=>Array.from(document.fonts)
     .some(f=>f.family==="KaTeX_Math" && f.status==="loaded"))).toBeTruthy();
-  await expect(page.locator("html")).toHaveAttribute("data-board","charcoal");
+  await expect(page.locator("html")).toHaveAttribute("data-board","light");
   await expect(button("Back to modes")).toHaveCSS("font-family",/CMU Serif/);
   expect(await page.evaluate(()=>Array.from(document.fonts)
     .some(f=>f.family.includes("CMU Serif") && f.status==="loaded"))).toBeTruthy();
-  const charcoal=await lobby.evaluate(el=>getComputedStyle(el).backgroundColor);
+  const light=await lobby.evaluate(el=>getComputedStyle(el).backgroundColor);
   const canvas=await lobby.locator("canvas").elementHandle();
-  await button("Switch to light mode").click();
-  await expect(lobby).not.toHaveCSS("background-color",charcoal);
+  await button("Switch to dark mode").click();
+  await expect(lobby).not.toHaveCSS("background-color",light);
+  const dark=await lobby.evaluate(el=>getComputedStyle(el).backgroundColor);
   expect(await canvas!.evaluate(el=>el.isConnected)).toBeTruthy();
   await page.reload();
-  await expect(button("Switch to charcoal")).toBeVisible();
-  await expect(page.locator("html")).toHaveCSS("color-scheme","light");
+  await expect(button("Switch to light mode")).toHaveText("Dark");
+  await expect(page.locator("html")).toHaveCSS("color-scheme","dark");
   await button("Play now").click();
   await button("H Hadamard").click();
+  const scene=await page.locator(".stage canvas").elementHandle();
+  await button("Switch to light mode").click();
+  await expect(page.locator(".game")).toHaveCSS("background-color",light);
   await button("Settings").click();
-  await button("Charcoal").click();
+  await expect(button("Light")).toHaveAttribute("aria-pressed","true");
+  await button("Dark").click();
   await button("Close dialog").click();
-  await expect(page.locator(".game")).toHaveCSS("background-color",charcoal);
+  await expect(button("Switch to light mode")).toHaveText("Dark");
+  await expect(page.locator(".game")).toHaveCSS("background-color",dark);
+  expect(await scene!.evaluate(el=>el.isConnected)).toBeTruthy();
   await expect(page.locator(".wireGate [role=math]")).toHaveText("H");
   await expect(labels).toHaveCount(4);
   await expect(button("RUN")).toBeEnabled();
 });
 
-test("retired chalkboard preferences migrate to Charcoal without resetting other options", async ({page})=>{
+test("retired chalkboard preferences fall back to Light without resetting other options", async ({page})=>{
   const options={board:"green", detail:true, speed:2, sound:false};
   await page.addInitScript(value=>localStorage.setItem("qubit-golf-options",JSON.stringify(value)),options);
   await page.goto("/");
-  await expect(page.locator("html")).toHaveAttribute("data-board","charcoal");
+  await expect(page.locator("html")).toHaveAttribute("data-board","light");
   await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem("qubit-golf-options")!)))
-    .toEqual({...options,board:"charcoal",extended:false,music:100,effects:100,audioVersion:2});
+    .toEqual({...options,board:"light",extended:false,music:100,effects:100,audioVersion:2});
 });
 
 for (const viewport of [{width:1852,height:880},{width:390,height:844}]) {

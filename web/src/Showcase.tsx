@@ -5,7 +5,7 @@ import { blochVector, sequenceStates, smoothstep, stateFromBloch } from "./quant
 import { Icon } from "./Icon";
 import { PAIR_SANDBOX, simulatePair } from "./pairs";
 import { View, PairScene } from "./Scene";
-import type { Preferences } from "./Tools";
+import { ThemeToggle, type Preferences } from "./Tools";
 import { useSignal } from "./signal";
 import "./showcase.css";
 
@@ -186,6 +186,7 @@ export default function Showcase({exit,experiment,sandbox,options,change,pair,in
         <button className="tool" onClick={exit} aria-label="Close showcase"><Icon name="back" /> Menu</button>
         <span>Qubit Golf &ensp; / &ensp; Showcase</span>
         <div className="row">
+          <ThemeToggle options={options} change={change} />
           <button className="tool" aria-label={options.sound?"Mute sound":"Enable sound"}
             onClick={()=>change({...options,sound:!options.sound})}>
             <Icon name={options.sound?"sound":"muted"}/>

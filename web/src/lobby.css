@@ -322,6 +322,13 @@ button, .row, .tools { display: inline-flex; align-items: center; justify-conten
   .courseCount { font-size: 9px; }
   .modeEntry small { max-width: 186px; }
 }
+@media(max-width:380px) {
+  .lobbyBar { margin-inline: -8px; }
+  .rank { gap: 6px; }
+  .rank img { width: 28px; height: 28px; }
+  .lobbyBar .tool { min-width: 35px; }
+  .lobbyBar .quiet { padding-inline: 7px; }
+}
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
 }
@@ -367,8 +374,13 @@ button, .row, .tools { display: inline-flex; align-items: center; justify-conten
   --coral: #9e3725;
 }
 :root[data-board="light"] .rank img { filter: invert(1) hue-rotate(180deg); }
-.boardToggle { margin-right: 18px; }
-.boardToggle span {
+@media (min-width: 761px) {
+  .tool.boardToggle { min-width: 76px; }
+  .lobbyBar .boardToggle { margin-right: 18px; }
+}
+.boardToggle::before {
+  content: "";
+  box-sizing: border-box;
   width: 17px;
   height: 17px;
   border-radius: 50%;

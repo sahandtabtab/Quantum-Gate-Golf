@@ -9,7 +9,7 @@ export const FullDetail = createContext(false);
 const KEY = "qubit-golf-options";
 
 export function loadOptions(): Options {
-  const defaults: Options = { board: 'charcoal', detail: false, extended: false, sound: true, music: 100, effects: 100, speed: 1 };
+  const defaults: Options = { board: 'light', detail: false, extended: false, sound: true, music: 100, effects: 100, speed: 1 };
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}");
     const volume = (n: unknown, fallback: number) => typeof n === "number" && n >= 0 && n <= 100 ? n : fallback;
@@ -18,7 +18,7 @@ export function loadOptions(): Options {
     const oldMix = saved.audioVersion === undefined && saved.music === 30 && saved.effects === 70;
     return { music: oldMix ? defaults.music : volume(saved.music, defaults.music),
       effects: oldMix ? defaults.effects : volume(saved.effects, defaults.effects),
-      board: saved.board === 'light' ? 'light' : 'charcoal', detail: saved.detail === true, extended: saved.extended === true, sound: saved.sound !== false, speed: [0.5, 1, 2].includes(saved.speed) ? saved.speed : 1 };
+      board: saved.board === "charcoal" ? "charcoal" : defaults.board, detail: saved.detail === true, extended: saved.extended === true, sound: saved.sound !== false, speed: [0.5, 1, 2].includes(saved.speed) ? saved.speed : 1 };
   } catch {
     return defaults;
   }
@@ -37,13 +37,23 @@ export type Preferences = {
   change: (options: Options) => void;
 };
 
+// Keep the existing storage key and palette for players who chose Dark.
+export function ThemeToggle({ options, change }: Preferences) {
+  const light = options.board === "light";
+  const label = light ? "Switch to dark mode" : "Switch to light mode";
+  return (
+    <button className="tool boardToggle" title={label} aria-label={label}
+      onClick={() => change({ ...options, board: light ? "charcoal" : "light" })}>
+      {light ? "Light" : "Dark"}
+    </button>
+  );
+}
+
 type Sheet = "guide" | "settings" | "gates" | "scoring";
 
 export function Tools({ options, change, reset, compact = false, lab = false, pairs = false, rush = false, onDialog }: Preferences & { reset?: () => void; compact?: boolean; lab?: boolean; pairs?: boolean; rush?: boolean; onDialog?: (open: boolean) => void }) {
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  const alternate = options.board === "light" ? "charcoal" : "light";
-  const switchLabel = "Switch to " + (alternate === "light" ? "light mode" : "charcoal");
   const mute = options.sound ? "Mute sound" : "Enable sound";
 
   useEffect(() => {
@@ -55,10 +65,7 @@ export function Tools({ options, change, reset, compact = false, lab = false, pa
 
   return (
     <div className="tools">
-      {!compact && <button className="tool boardToggle" title={switchLabel} aria-label={switchLabel}
-        onClick={()=>change({...options,board:alternate})}>
-        <span aria-hidden="true" />{options.board==="light"?"Light":"Charcoal"}
-      </button>}
+      <ThemeToggle options={options} change={change} />
       <button className={compact ? "tool" : "tool withLabel"} title="How to play" aria-label="Open guide" onClick={() => setSheet("guide")}>
         <Icon name="guide" />{!compact && <span>How to play</span>}
       </button>
@@ -95,7 +102,7 @@ export function Tools({ options, change, reset, compact = false, lab = false, pa
               ))}
               <div className="optionRow">Theme
                 <div className="switches">
-                  <button aria-pressed={options.board==="charcoal"} onClick={()=>change({...options,board:"charcoal"})}>Charcoal</button>
+                  <button aria-pressed={options.board==="charcoal"} onClick={()=>change({...options,board:"charcoal"})}>Dark</button>
                   <button aria-pressed={options.board==="light"} onClick={()=>change({...options,board:"light"})}>Light</button>
                 </div>
               </div>
