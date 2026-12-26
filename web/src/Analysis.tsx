@@ -1,7 +1,8 @@
+import { memo } from "react";
 import { Measurement } from "./Experiments";
 import { Icon } from "./Icon";
 import { describeTurn, renderGateSymbol } from "./notation";
-import { customRotationGateName, evaluatePuzzle, formatAngles, formatState, gateRotation, type PuzzleResult, type Puzzle, type QubitState } from "./quantum";
+import { customRotationGateName, evaluatePuzzle, formatAngles, formatState, gateRotation, type FidelityPoint, type PuzzleResult, type Puzzle, type QubitState } from "./quantum";
 
 type AnalysisProps = {
   puzzle: Puzzle;
@@ -158,7 +159,21 @@ export function reviewResult(puzzle: Puzzle, gates: string[], step: number, epsi
   return { ...result, finalState };
 }
 
-export function Review({ gates, step, running, paused, togglePause, setStep, epsilon }: {
+const FidelityCurve = memo(function FidelityCurve({ points }: { points: FidelityPoint[] }) {
+  const length = points.at(-1)!.step;
+  const path = points.map(({ step, fidelity }) => `${step},${1 - fidelity}`).join(" ");
+  return (
+    <svg viewBox={`0 0 ${length} 1`} preserveAspectRatio="none">
+      <polygon points={`0,1 ${path} ${length},1`} fill="currentColor" opacity=".1" />
+      <polyline points={path} stroke="currentColor" strokeWidth="1.7" vectorEffect="non-scaling-stroke" fill="none" />
+    </svg>
+  );
+});
+
+const percent = (f: number) => (100 * f).toFixed(2) + "%";
+const shortPercent = (f: number) => Number((100 * f).toFixed(2)) + "%";
+
+export function Review({ gates, step, running, paused, togglePause, setStep, epsilon, metric, points, peak }: {
   gates: string[];
   step: number;
   running: boolean;
@@ -166,6 +181,9 @@ export function Review({ gates, step, running, paused, togglePause, setStep, eps
   togglePause?: () => void;
   setStep: (step: number) => void;
   epsilon: number;
+  metric?: { label: string; value: number };
+  points?: FidelityPoint[];
+  peak?: FidelityPoint;
 }) {
   const index = Math.ceil(step);
   const turn = gates[index - 1];
@@ -173,10 +191,12 @@ export function Review({ gates, step, running, paused, togglePause, setStep, eps
   const fraction = step - index + 1;
   const action = !paused ? "Pause" : step === gates.length ? "Finish" : "Resume";
   const finishing = running && !togglePause;
+  const atPeak = step === peak?.step;
+  const position = step ? `Gate ${index}, ${Math.round(fraction * 100)} percent complete` : "Starting state";
   const description = turn ? <span><b>{renderGateSymbol(turn)}</b> {describeTurn(turn, epsilon, fraction)}</span>
     : <span>Starting state</span>;
   return (
-    <div className="review" aria-label="Shot review">
+    <div className={metric ? "review scoredReview" : "review"} aria-label="Shot review">
       {running ? (
         <button className="reviewLabel" onClick={togglePause} disabled={finishing}
           aria-label={action + " run"} aria-keyshortcuts="P" title={action + " run (P)"}>
@@ -189,21 +209,57 @@ export function Review({ gates, step, running, paused, togglePause, setStep, eps
           {description}
         </div>
       )}
+      {metric && <div className="reviewValue"><small>{metric.label}</small><strong>{percent(metric.value)}</strong></div>}
       <button aria-label="Previous step" disabled={!step || finishing} onClick={() => setStep(index - 1)}><Icon name="left" /></button>
-      <div className="timeline" style={{ "--position": progress + "%", "--division": 100 / gates.length + "%" } as React.CSSProperties}>
-        <input type="range" min="0" max={gates.length} step=".01" disabled={running && !paused}
+      <div className={points ? "timeline plotted" : "timeline"} style={{ "--position": progress + "%", "--division": 100 / gates.length + "%" } as React.CSSProperties}>
+        {points && metric && <div className="fidelityCurve" aria-hidden="true">
+          <FidelityCurve points={points} />
+          {peak && <i className="peakMark" style={{ left: peak.step / gates.length * 100 + "%", top: (1 - peak.fidelity) * 100 + "%" }} />}
+          <i className="curveCursor" style={{ top: (1 - metric.value) * 100 + "%" }} />
+        </div>}
+        <input type="range" min="0" max={gates.length} step={points ? "any" : ".01"} disabled={running && !paused}
           value={step} aria-label="Scrub last run"
-          aria-valuetext={step ? `Gate ${index}, ${Math.round(fraction * 100)} percent complete` : "Starting state"}
+          aria-valuetext={metric ? `${position}, ${metric.label} ${percent(metric.value)}` : position}
+          onKeyDown={event => {
+            // Keep hundredth-gate keyboard steps while allowing an exact peak between ticks.
+            if (!points || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+            event.preventDefault();
+            const delta = event.key === "ArrowLeft" || event.key === "ArrowDown" ? -1 : 1;
+            setStep(Math.max(0, Math.min(gates.length, Math.round(step * 100 + delta) / 100)));
+          }}
           onChange={e => setStep(e.currentTarget.valueAsNumber)} />
       </div>
       <button aria-label="Next step" disabled={step === gates.length || finishing} onClick={() => setStep(Math.floor(step) + 1)}><Icon name="right" /></button>
+      {peak && points && <button className="jumpFidelity"
+        aria-label={atPeak ? "Return to finish" : "Show peak fidelity"}
+        onClick={event => {
+          setStep(atPeak ? gates.length : peak.step);
+          event.currentTarget.closest(".sceneStage")?.scrollIntoView({ block: "nearest" });
+        }}>
+        <small>{atPeak ? "Finish" : "Peak"}</small>
+        {percent(atPeak ? points.at(-1)!.fidelity : peak.fidelity)}
+      </button>}
     </div>
   );
 }
 
 // The coach explains the player's shot, without revealing the reference circuit.
-export function lessonFor(puzzle: Puzzle, result: PuzzleResult, gates: string[], solved: boolean) {
+export function lessonFor(puzzle: Puzzle, result: PuzzleResult, gates: string[], solved: boolean, peak?: FidelityPoint, epsilon = 0) {
   const { finalBloch: [x, y, z], targetBloch, cases } = result;
+  if (peak && !solved && peak.fidelity >= (puzzle.successThreshold ?? .999)) {
+    const index = Math.floor(peak.step);
+    const best = shortPercent(peak.fidelity);
+    const end = shortPercent(result.fidelity);
+    const rule = puzzle.robust && gates.length < puzzle.gateLimit ? ` Use all ${puzzle.gateLimit} pulses.` : "";
+    if (!Number.isInteger(peak.step)) {
+      const at = describeTurn(gates[index], epsilon, peak.step - index);
+      const angle = Number((gateRotation(gates[index]).angle * (1 + epsilon) * 180 / Math.PI).toFixed(2));
+      const finish = index === gates.length - 1 ? `The full ${angle}° turn ended at ${end}.` : `The circuit finished at ${end}.`;
+      return `Gate ${index + 1} reached ${best} fidelity at ${at}. ${finish}${rule}`;
+    }
+    const when = index ? `after gate ${index}` : "at the start";
+    return `Fidelity was ${best} ${when}. The circuit finished at ${end}.${rule}`;
+  }
   if (puzzle.robust) {
     if (gates.length < puzzle.gateLimit) return "Use all " + puzzle.gateLimit + " pulses. Each turn overshoots by 10%.";
     if (!solved) return "Try changing the pulse axes. A turn about −x reverses the direction of an x pulse.";
@@ -213,11 +269,11 @@ export function lessonFor(puzzle: Puzzle, result: PuzzleResult, gates: string[],
       : "Your circuit also meets the target with ideal pulses. Try ε = −0.1.";
   }
   if (puzzle.kind === "gate-design") {
-    if (solved) return "All three probes agree with the target rotation up to global phase.";
+    if (solved) return "All three probes finished on target up to global phase.";
     const weakest = cases.reduce((a, b) => a.fidelity < b.fidelity ? a : b);
     const aligned = cases.find(probe => probe.fidelity > 1 - 1e-10);
-    if (aligned) return `${aligned.startLabel} matches its target. Inspect ${weakest.startLabel} to see why the whole rotation misses.`;
-    return `The ${weakest.startLabel} probe is furthest off. One matching arrow alone can hide a phase error.`;
+    if (aligned) return `At the finish, ${aligned.startLabel} matches its target. Inspect ${weakest.startLabel} to see why the whole rotation misses.`;
+    return `The ${weakest.startLabel} probe finished furthest off. One matching arrow alone can hide a phase error.`;
   }
   if (solved) {
     if (puzzle.id === "plus_x") return "H put the qubit on the equator. Measuring in the Z basis now gives 0 or 1 with equal probability.";
@@ -225,11 +281,12 @@ export function lessonFor(puzzle: Puzzle, result: PuzzleResult, gates: string[],
     if (Math.abs(z) < 1e-6) return "All equator states give a 50/50 Z measurement. Their relative phases distinguish them.";
     return "The state matches the target up to a global phase, which doesn't move the arrow.";
   }
-  if (Math.abs(z - 1) < 1e-6) return "You’re back at the north pole. Rotating around z there cannot change the direction of the arrow.";
-  if (Math.abs(z + 1) < 1e-6) return "You reached |1⟩. The equator is halfway between the poles.";
+  if (puzzle.id === "plus_x" && gates[0] === "X") return "X turns around the target axis. The x component stays at zero, so fidelity stays at 50%.";
+  if (Math.abs(z - 1) < 1e-6) return "The shot ended at the north pole. A rotation around z leaves that arrow in place.";
+  if (Math.abs(z + 1) < 1e-6) return "The shot ended at |1⟩. The equator is halfway between the poles.";
   if (Math.abs(z - targetBloch[2]) < 1e-6) {
     const angle = Math.atan2(x * targetBloch[1] - y * targetBloch[0], x * targetBloch[0] + y * targetBloch[1]);
-    return `Right tilt! The target is ${Math.round(angle * 180 / Math.PI)}° away around z. Phase gates change this angle.`;
+    return `The final tilt is right. The target is ${Math.round(angle * 180 / Math.PI)}° around z from the finish. Phase gates change this angle.`;
   }
-  return "Your tilt is off. A z rotation preserves height, so look for a turn around a different axis.";
+  return "The final tilt is off. A z rotation preserves height, so look for a turn around a different axis.";
 }

@@ -16,6 +16,7 @@ import {
   directionLabel,
   evaluatePuzzle,
   fidelityExpansionForSequence,
+  fidelityTrace,
   formatAngles,
   gateDescriptionForName,
   gateRotation,
@@ -229,6 +230,12 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
     [activeOverrotationEpsilon, activePuzzleCases, displaySequence, showProbeVectors],
   );
   const result = useMemo(() => evaluatePuzzle(puzzle, displaySequence, activeOverrotationEpsilon), [activeOverrotationEpsilon, puzzle, displaySequence]);
+  const scoredShot = view === "play" || isDaily || !!shared;
+  const trace = useMemo(() => scoredShot && displaySequence.length
+    ? fidelityTrace(puzzle, displaySequence, activeOverrotationEpsilon) : undefined,
+  [scoredShot, puzzle, displaySequence, activeOverrotationEpsilon]);
+  const earlierPeak = trace && Math.round(trace.peak.fidelity * 10000) > Math.round(result.fidelity * 10000)
+    ? trace.peak : undefined;
   const robustFidelityExpansion = useMemo(() => isRobust && sequence.length > 0 ? fidelityExpansionForSequence(puzzle, sequence) : null, [isRobust, puzzle, sequence]);
   const unitarySpec = useMemo(() => unitarySpecForPuzzle(puzzle), [puzzle]);
   const solved = !isSandbox && resultRevealed && isPuzzleSolved(puzzle, result.fidelity, displaySequence.length);
@@ -815,7 +822,9 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
                 </button>
               )}
             </div>
-          {resultRevealed && !isSandbox && <p role="status" className="coach">{lessonFor(puzzle, result, displaySequence, solved)}</p>}
+          {resultRevealed && !isSandbox && <p role="status" className="coach">
+            {lessonFor(puzzle, result, displaySequence, solved, earlierPeak, activeOverrotationEpsilon)}
+          </p>}
         </section>
           {isSandbox ? <div className="sandboxTools">
             <section className="panelSection sandboxStatePanel" aria-label="Sandbox initial state">
@@ -987,6 +996,8 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
           )}
           {showReview && <Review gates={displaySequence} step={step} running={isRunning}
             paused={paused} togglePause={resultRevealed ? undefined : togglePause}
+            metric={isSandbox ? undefined : { label: isDesign ? "Gate fidelity" : "Fidelity", value: viewing.fidelity }}
+            points={isRunning ? undefined : trace?.points} peak={earlierPeak}
             setStep={seek} epsilon={activeOverrotationEpsilon} />}
           {presenting && (showReview || sequence.length > 0) && (
             <button className="quiet focusRun" disabled={isRunning} onClick={showReview ? replay : runCircuit}>

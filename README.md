@@ -71,6 +71,10 @@ Select a gate to move or remove it, or drag to reorder. On a full wire, select t
 
 Choose **Pause** below the sphere to inspect a single-qubit run. Drag the slider through a rotation or use the arrows to stop at a gate boundary. Try pausing halfway through H on the first level. The arrow has turned 90° around the diagonal axis and fidelity is 75%. **Resume** continues from the selected angle. If you scrub to the end, choose **Finish** to score the shot.
 
+After a scored shot, the slider plots fidelity from 0% at the bottom to 100% at the top. Each interval spans one gate. Drag across the curve to follow the arrow. In Unitary design the curve tracks the whole gate even when you select one probe.
+
+Try H then Z on **Find |+y⟩**. Choose **Peak** to see the arrow meet the target 90° into Z. Choose **Finish** to see where the full 180° turn left it, at 50% fidelity. **Peak** appears when the shot reached a higher fidelity earlier. Only the finish counts toward your score.
+
 In Sandbox, run X from |0⟩, select **Pin path**, append Z and run again. **Compare paths** shows a 100% state match and a 0% gate match. Both circuits send |0⟩ to the south pole. Select |+x⟩ to see the difference. X leaves that input in place and the extra Z sends it to |−x⟩.
 
 In the comparison, the coral rings mark the pinned output. The slider moves the cyan arrow through the last run. **State match** compares the two outputs for one input. **Gate match** uses the same trace overlap as Unitary design. Both ignore global phase. Robust comparisons apply the same overrotation to both paths. Closing the comparison leaves the main playhead, draft and score untouched.

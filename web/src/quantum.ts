@@ -617,6 +617,52 @@ function gateFidelity(implemented: Matrix2, target: Matrix2) {
   return clamp(cAbs(overlap) / 2, 0, 1);
 }
 
+export type FidelityPoint = { step: number; fidelity: number };
+
+// Scored shots have either one state target or one operation target. Use
+// the same overlaps as RUN, including for a focused unitary probe.
+export function fidelityTrace(puzzle: Puzzle, gates: string[], epsilon: number) {
+  const target = puzzle.kind === "gate-design" ? sequenceMatrix(puzzle.targetOperation ?? puzzle.solution) : null;
+  const { startState, targetState } = puzzleCases(puzzle)[0];
+  const match = (matrix: Matrix2) => target ? gateFidelity(matrix, target) : fidelity(applyMatrix(startState, matrix), targetState);
+  const power = (value: number) => target ? value * value : value;
+  let prefix = identityMatrix();
+  const points: FidelityPoint[] = [{ step: 0, fidelity: match(prefix) }];
+  let peak = points[0];
+  for (const [i, name] of gates.entries()) {
+    const { axis, angle } = gateRotation(name);
+    const sweep = angle * (puzzle.robust ? 1 + epsilon : 1);
+    const turn = (radians: number) => matrixMultiply(rotationMatrix(axis, radians), prefix);
+
+    // State fidelity (or the square of trace fidelity) along a turn is
+    // a + b cos(θ) + c sin(θ). Three evaluations locate its extrema, even
+    // between slider ticks. Include minima too, where |Tr| can have a cusp.
+    const start = power(points.at(-1)!.fidelity);
+    const opposite = power(match(turn(Math.PI)));
+    const b = (start - opposite) / 2;
+    const c = power(match(turn(Math.sign(sweep) * Math.PI / 2))) - (start + opposite) / 2;
+    const fractions = Array.from({ length: 32 }, (_, j) => (j + 1) / 32);
+    if (sweep && Math.hypot(b, c) > EPSILON) {
+      const first = (Math.atan2(c, b) + Math.PI) % Math.PI;
+      // One revolution contains both extrema. Repeated turns tie the first.
+      for (const theta of [first, first + Math.PI]) {
+        const fraction = theta / Math.abs(sweep);
+        if (fraction > EPSILON && fraction < 1 && !fractions.some(t => Math.abs(t - fraction) < EPSILON)) {
+          fractions.push(fraction);
+        }
+      }
+      fractions.sort((a, b) => a - b);
+    }
+    for (const fraction of fractions) {
+      const point = { step: i + fraction, fidelity: match(turn(sweep * fraction)) };
+      points.push(point);
+      if (point.fidelity > peak.fidelity + EPSILON) peak = point;
+    }
+    prefix = turn(sweep);
+  }
+  return { points, peak };
+}
+
 // A pin is another physical circuit. Both paths experience the same pulse
 // error, whereas the campaign always scores against an ideal target.
 export function compareCircuits(sequence: string[], pinned: string[], epsilon = 0) {
