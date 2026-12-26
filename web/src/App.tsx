@@ -21,6 +21,13 @@ import {
 } from "./quantum";
 import type { Puzzle, PuzzleCase, PuzzleResult, Vec3 } from "./quantum";
 
+import {
+  HINT_COST, RANK_XP, completedCountForMode, isPuzzleUnlocked, loadProgress, modeTitle,
+  nextPuzzleForMode, numberOrZero, puzzleModeFor, puzzlesForMode, recordWin,
+  runCompletesWholeGame, saveProgress, unlockedIndexForMode, xpForPuzzle,
+  type ProgressState, type PuzzleMode,
+} from "./campaign";
+
 const GATE_ORDER = ["X", "Y", "Z", "H", "S", "T", "SDG", "TDG"];
 const ROBUST_GATE_ORDER = ["X45", "Y45", "X90", "Y90", "XM90", "YM90", "X180", "Y180", "XM180", "YM180", "XM360"];
 const FIXED_ROBUST_EPSILON = 0.1;
@@ -28,9 +35,6 @@ const DEFAULT_SANDBOX_ROTATION_AXIS_X = "1";
 const DEFAULT_SANDBOX_ROTATION_AXIS_Y = "0";
 const DEFAULT_SANDBOX_ROTATION_AXIS_Z = "0";
 const DEFAULT_SANDBOX_ROTATION_ANGLE = "90";
-const PROGRESS_STORAGE_KEY = "quantum-gate-golf-progress-v1";
-const RANK_XP = 250;
-const HINT_COST = 220;
 const AUDIO_VOLUME_MULTIPLIER = 2;
 const SUBSCRIPT_PATTERN = /_\{([^}]+)\}|_([^_\s{}()[\],;]+)/g;
 
@@ -94,16 +98,6 @@ const CERTIFICATE_CONFETTI = Array.from({ length: 96 }, (_, index) => ({
 
 type GameView = "levels" | "play" | "sandbox" | "complete";
 
-type LevelRecord = {
-  solved: boolean;
-  bestScore: number;
-  bestGates: number;
-  xpAwarded: number;
-  xpSpent: number;
-};
-
-type ProgressState = Record<string, LevelRecord>;
-
 type ActiveRun = {
   token: number;
   puzzle: Puzzle;
@@ -111,47 +105,6 @@ type ActiveRun = {
   result: PuzzleResult;
   completesWholeGame: boolean;
 };
-
-type PuzzleMode = "state-transfer" | "unitary-design" | "robust-gate-design";
-
-function puzzleModeFor(puzzle: Puzzle): PuzzleMode {
-  if (puzzle.robust) {
-    return "robust-gate-design";
-  }
-
-  return puzzle.kind === "gate-design" ? "unitary-design" : "state-transfer";
-}
-
-function puzzlesForMode(mode: PuzzleMode): Puzzle[] {
-  return PUZZLES.filter((item) => puzzleModeFor(item) === mode);
-}
-
-function completedCountForMode(mode: PuzzleMode, progress: ProgressState): number {
-  return puzzlesForMode(mode).filter((item) => progress[item.id]?.solved).length;
-}
-
-function unlockedIndexForMode(mode: PuzzleMode, progress: ProgressState): number {
-  const modePuzzles = puzzlesForMode(mode);
-  const firstUnsolved = modePuzzles.findIndex((item) => !progress[item.id]?.solved);
-  return firstUnsolved === -1 ? modePuzzles.length - 1 : firstUnsolved;
-}
-
-function nextPuzzleForMode(mode: PuzzleMode, progress: ProgressState): Puzzle {
-  const modePuzzles = puzzlesForMode(mode);
-  return modePuzzles.find((item) => !progress[item.id]?.solved) ?? modePuzzles[0];
-}
-
-function modeTitle(mode: PuzzleMode): string {
-  if (mode === "state-transfer") {
-    return "State-to-state transfer";
-  }
-
-  if (mode === "unitary-design") {
-    return "Unitary design";
-  }
-
-  return "Robust gate design";
-}
 
 function modeCopy(mode: PuzzleMode): string {
   if (mode === "state-transfer") {
@@ -211,26 +164,6 @@ function formatFidelityExpansion(expansion: { constant: number; linear: number; 
 
 function successThresholdForPuzzle(puzzle: Puzzle): number {
   return puzzle.successThreshold ?? 0.999;
-}
-
-function isPuzzleUnlocked(puzzleId: string, progress: ProgressState): boolean {
-  const selectedPuzzle = PUZZLES.find((item) => item.id === puzzleId);
-  if (!selectedPuzzle) {
-    return false;
-  }
-
-  const mode = puzzleModeFor(selectedPuzzle);
-  const modePuzzles = puzzlesForMode(mode);
-  const modeIndex = modePuzzles.findIndex((item) => item.id === puzzleId);
-  return modeIndex >= 0 && modeIndex <= unlockedIndexForMode(mode, progress);
-}
-
-function allLevelsSolvedAfterRun(progress: ProgressState, solvedPuzzleId: string): boolean {
-  return PUZZLES.every((item) => item.id === solvedPuzzleId || progress[item.id]?.solved);
-}
-
-function runCompletesWholeGame(progress: ProgressState, solvedPuzzleId: string): boolean {
-  return !progress[solvedPuzzleId]?.solved && allLevelsSolvedAfterRun(progress, solvedPuzzleId);
 }
 
 export default function App() {
@@ -696,25 +629,11 @@ export default function App() {
       playWin();
     }
     setCelebrationNonce((current) => current + 1);
-    setProgress((current) => {
-      const existing = current[activeRun.puzzle.id];
-      const bestGates = Math.min(existing?.bestGates ?? Number.POSITIVE_INFINITY, activeRun.sequence.length);
-      const bestScore = Math.max(existing?.bestScore ?? 0, activeRun.result.score);
-      const xpAwarded = existing?.xpAwarded ?? xpForPuzzle(activeRun.puzzle, activeRun.sequence.length);
-
-      return {
-        ...current,
-        [activeRun.puzzle.id]: {
-          solved: true,
-          bestScore,
-          bestGates,
-          xpAwarded,
-          xpSpent: existing?.xpSpent ?? 0,
-        },
-      };
-    });
+    setProgress((current) => ({
+      ...current,
+      [activeRun.puzzle.id]: recordWin(current[activeRun.puzzle.id], activeRun.puzzle, activeRun.sequence.length, activeRun.result.score),
+    }));
   };
-
 
   const runCircuit = () => {
     if (sequence.length === 0 || isRunning) {
@@ -1521,70 +1440,3 @@ function pickHintGate(puzzle: Puzzle, sequence: string[]): string {
 
   return solution[Math.min(prefixLength, solution.length - 1)] ?? solution[0];
 }
-function xpForPuzzle(puzzle: Puzzle, gateCount: number): number {
-  const efficiencyBonus = Math.max(0, puzzle.gateLimit - gateCount) * 12;
-  return 80 + puzzle.gateLimit * 35 + efficiencyBonus;
-}
-
-function loadProgress(): ProgressState {
-  if (typeof window === "undefined") {
-    return {};
-  }
-
-  try {
-    const rawProgress = window.localStorage.getItem(PROGRESS_STORAGE_KEY);
-    if (!rawProgress) {
-      return {};
-    }
-
-    const parsed = JSON.parse(rawProgress) as ProgressState;
-    return sanitizeProgress(parsed);
-  } catch {
-    return {};
-  }
-}
-
-function saveProgress(progress: ProgressState) {
-  if (typeof window === "undefined") {
-    return;
-  }
-
-  window.localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(progress));
-}
-
-function sanitizeProgress(progress: ProgressState): ProgressState {
-  const validIds = new Set(PUZZLES.map((item) => item.id));
-  const sanitized: ProgressState = {};
-
-  for (const [id, record] of Object.entries(progress)) {
-    if (!validIds.has(id) || !record) {
-      continue;
-    }
-
-    const solved = Boolean(record.solved);
-    const xpSpent = Math.max(0, numberOrZero(record.xpSpent));
-
-    if (!solved && xpSpent === 0) {
-      continue;
-    }
-
-    sanitized[id] = {
-      solved,
-      bestScore: solved ? numberOrZero(record.bestScore) : 0,
-      bestGates: solved ? Math.max(1, numberOrZero(record.bestGates)) : 0,
-      xpAwarded: solved ? numberOrZero(record.xpAwarded) : 0,
-      xpSpent,
-    };
-  }
-
-  return sanitized;
-}
-
-function numberOrZero(value: number): number {
-  return Number.isFinite(value) ? value : 0;
-}
-
-
-
-
-
