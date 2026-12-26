@@ -166,6 +166,10 @@ function ExperimentView({ experiment, navigation, extended, sound, speed, inDial
   const playhead = useRef(0);
   const run = useMemo(() => simulateExperiment(experiment, played), [experiment, played]);
   const frame = useMemo(() => run.at(progress), [run, progress]);
+  // Only the response curve previews edits. The sphere and time trace
+  // always belong to the last run, including when replaying an older draft.
+  const response = useMemo(() => control && experiment.noise
+    ? simulateExperiment(experiment, gates).final : null, [control, experiment, gates]);
   useSignal(sound && playing && !inDialog, interference ? .75 : frame.coherence,
     interference ? 2*frame.probability-1 : frame.mean[0]);
   const dirty = played.length !== gates.length || gates.some((gate, i) => gate !== played[i]);
@@ -301,7 +305,7 @@ function ExperimentView({ experiment, navigation, extended, sound, speed, inDial
         <Scope experiment={experiment} run={run} frame={frame} played={played} progress={progress}
           scrub={(value) => { setPlaying(false); seek(value); }} />
       </div>
-      <div className="labConsole">
+      <div className={response ? "labConsole labRobust" : "labConsole"}>
         <div className="labBrief">
           {navigation}
           <h1>{experiment.title}</h1>
@@ -364,7 +368,7 @@ function ExperimentView({ experiment, navigation, extended, sound, speed, inDial
             </div>
           )}
         </section>
-        {!control && <Probe experiment={experiment} frame={frame} scan={scan} onScan={setScan} />}
+        {(!control || response) && <Probe experiment={experiment} frame={response ?? frame} scan={scan} onScan={setScan} />}
         <div className="labResponse">
           <div className="labPanelRow">
             <span aria-live="polite" data-outcome={result ? outcome : undefined}>
@@ -460,11 +464,10 @@ function Probe({ experiment, frame, scan, onScan }: {
   const cloud = vectors.length > 1;
   const phase = mode === "interference";
   const limit = cloud ? vectors.length - 1 : 360;
-  const index = scan ?? limit / 2;
-  const offset = index * 2 / limit - 1;
-  const unit = mode === "echo" ? offset.toFixed(3) + "π/τ" : (20 * offset).toFixed(1) + "%";
-  const parameter = cloud ? noise === "amplitude" ? "Amplitude error" : "Initial detuning" : phase ? "Reference phase" : "Axis from +z to +x";
-  const value = cloud ? unit : (index - 180) + "°";
+  const draft = mode === "control";
+  const parameter = cloud
+    ? noise === "amplitude" ? "Amplitude error" : noise === "rabi" ? "Rabi error" : draft ? "Resonance offset" : "Initial detuning"
+    : phase ? "Reference phase" : "Axis from +z to +x";
   const quantity = cloud ? "Fidelity" : phase ? "Bright" : "P(+)";
   const samples = useMemo(() => {
     if (cloud) {
@@ -478,27 +481,37 @@ function Probe({ experiment, frame, scan, onScan }: {
       return (1 + mean[2] * Math.cos(angle) + mean[0] * Math.sin(angle)) / 2;
     });
   }, [vectors, mean, overlap, phase, cloud, target]);
-  const points = samples.map((v, i) => `${i},${(100 * (1 - v)).toFixed(2)}`).join(" ");
+  const minimum = draft ? Math.min(...samples) : 0;
+  const index = scan ?? (draft ? samples.indexOf(minimum) : limit / 2);
+  const offset = index * 2 / limit - 1;
+  const unit = mode === "echo" ? offset.toFixed(3) + "π/τ" : (20 * offset).toFixed(1) + "%";
+  const value = cloud ? unit : (index - 180) + "°";
+  // Magnify the final few percent for robust waveforms, keeping the
+  // dashed pass mark and every member of the ensemble on the plot.
+  const floor = draft ? [99, 95, 90, 75, 50].find(n => n / 100 <= Math.min(minimum, experiment.threshold - .002)) ?? 0 : 0;
+  const y = (v: number) => 100 * (1 - v) / (1 - floor / 100);
+  const points = samples.map((v, i) => `${i},${y(v).toFixed(2)}`).join(" ");
 
   return (
     <section className="labProbe" aria-label={parameter + " scan"}>
       <div className="labPanelRow">
         <span>{parameter} <b><Tex>{value}</Tex></b> {scan !== undefined && <button aria-label="Reset scan" onClick={() => onScan(undefined)}><Icon name="close" size={13} /></button>}</span>
-        <span>{quantity==="P(+)"?<Tex>{quantity}</Tex>:quantity} <b>{percent(samples[index])}</b></span>
+        <span>{draft ? "Draft fidelity" : quantity==="P(+)"?<Tex>{quantity}</Tex>:quantity} <b>{percent(samples[index])}</b></span>
       </div>
       <div className="labScan">
         <svg viewBox={`0 0 ${limit} 100`} preserveAspectRatio="none" aria-hidden="true">
           <path d={`M0 0 H${limit} M0 50 H${limit} M0 100 H${limit} M${limit / 2} 0 v100`}
             stroke="var(--line)" vectorEffect="non-scaling-stroke" />
+          {draft && <path d={`M0 ${y(experiment.threshold)} H${limit}`} stroke="var(--labGold)" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />}
           <polyline points={points} stroke="var(--cyan)" fill="none" vectorEffect="non-scaling-stroke" strokeWidth={1.5} />
         </svg>
-        <i style={{ left: 100 * index / limit + "%" }}><i style={{ top: 100 * (1 - samples[index]) + "%" }} /></i>
+        <i style={{ left: 100 * index / limit + "%" }}><i style={{ top: y(samples[index]) + "%" }} /></i>
         <input type="range" aria-label={parameter} aria-valuetext={`${value}, ${quantity} ${percent(samples[index])}`}
           min={0} max={limit} value={index} onChange={(event) => onScan(event.currentTarget.valueAsNumber)} onDoubleClick={() => onScan(undefined)} />
       </div>
       <div className="labPanelRow labEndpoints" aria-hidden="true">
         <span><Tex>{cloud ? mode === "echo" ? "−π/τ" : "−20%" : "−180°"}</Tex></span>
-        <span>{cloud ? `${vectors.length} spins` : phase ? <>Scored at <Tex>{experiment.metric === "Phase match" ? "+90°" : "0°"}</Tex></> : "Measurement preview"}</span>
+        <span>{draft ? <>{floor}% to 100% · dashed goal</> : cloud ? `${vectors.length} spins` : phase ? <>Scored at <Tex>{experiment.metric === "Phase match" ? "+90°" : "0°"}</Tex></> : "Measurement preview"}</span>
         <span><Tex>{cloud ? mode === "echo" ? "+π/τ" : "+20%" : "+180°"}</Tex></span>
       </div>
     </section>

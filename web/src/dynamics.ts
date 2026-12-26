@@ -16,7 +16,7 @@ export type Experiment = {
   allowedGates: string[];
   preset: string[];
   solution: string[];
-  noise?: "amplitude" | "detuning" | "static" | "drift" | "decay";
+  noise?: "amplitude" | "rabi" | "detuning" | "static" | "drift" | "decay";
   waits?: number;
   storage?: number;
   exact?: boolean;
@@ -218,6 +218,22 @@ export const EXPERIMENTS: Experiment[] = [
     noise: "amplitude", threshold: .99, preset: [...hold(2, 0, 0), ...hold(4, 1, 0), ...hold(2, 0, 0)],
     solution: [...hold(2, 0, 1), ...hold(4, 1, 0), ...hold(2, 0, 1)],
   },
+  {
+    ...CONTROL, id: "control-rabi", title: "Rabi inhomogeneity",
+    mission: "Reach +x across a ±20% spread in transverse drive strength. The z field stays calibrated.",
+    lesson: "A simple quarter turn leaves slow spins short and fast spins past the equator. Try bracketing a y turn with opposite x drives, then finish along y. Flatten the fidelity curve across the full range.",
+    target: EAST, noise: "rabi", metric: "Worst fidelity", threshold: .998,
+    preset: [...hold(2, 0, 0), ...hold(2, 0, 1), ...hold(4, 0, 0)],
+    solution: [...hold(1, 0, 0), ...hold(1, 1, 0), ...hold(2, 0, 1), ...hold(2, -1, 0), ...hold(1, 0, 1), ...hold(1, 0, 0)],
+  },
+  {
+    ...CONTROL, ...INVERSION, id: "control-offset", title: "Resonance offsets",
+    mission: "Invert all spins despite static offsets along z of ±20% of the full drive, even during idle slices.",
+    lesson: "Each spin has its own tilted rotation axis. Try two equal x turns around a longer y turn. Extending the middle turn past 180° can bring both ends of the frequency range back to the south pole.",
+    gateLimit: 10, noise: "detuning", threshold: .999,
+    preset: [...hold(2, 1, 0), ...hold(4, 0, 1), ...hold(2, 1, 0), ...hold(2, 0, 0)],
+    solution: [...hold(2, 1, 0), ...hold(6, 0, 1), ...hold(2, 1, 0)],
+  },
 ];
 
 type Drive = { axis: Vec3; rate: number };
@@ -249,7 +265,11 @@ function pulseDrives(name: string, noise: Experiment["noise"], offsets: number[]
     field = [sign * axis[0], sign * axis[1], sign * axis[2]];
   }
   return offsets.map((offset): Drive => {
-    const [x, y] = field;
+    // Rabi inhomogeneity scales only the transverse field. A static
+    // resonance offset adds to the longitudinal field, even between pulses.
+    const transverse = noise === "rabi" ? 1 + .2 * offset : 1;
+    const x = transverse * field[0];
+    const y = transverse * field[1];
     const z = field[2] + (noise === "detuning" ? .2 * offset : 0);
     const scale = noise === "amplitude" ? 1 + .2 * offset : 1;
     const norm = Math.hypot(x, y, z);

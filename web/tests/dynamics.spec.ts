@@ -197,3 +197,29 @@ test("perfect scores still require valid gates, elapsed waits, storage, and puls
     expect(run.solved, id).toBe(false);
   }
 });
+
+test("Rabi spread scales x and y together but leaves the longitudinal drive calibrated", () => {
+  const exp = experiment("control-rabi");
+  const result = simulateExperiment(exp, [waveformGate(.5, -.75, 1)]).final;
+  expect(result.vectors).toHaveLength(401);
+  for (const i of [0, 100, 200, 400]) {
+    const scale = .8 + i / 1000;
+    const ideal = simulateExperiment(experiment("control-tip"), [waveformGate(.5 * scale, -.75 * scale, 1)]);
+    vectorNear(result.vectors[i], ideal.final.mean);
+  }
+  expect(simulateExperiment(exp, exp.preset).final.score).toBeCloseTo((1 + Math.cos(Math.PI / 10)) / 2, 10);
+});
+
+test("resonance offsets persist during zero-drive slices and add to the programmed z field", () => {
+  const exp = experiment("control-offset");
+  const drive = waveformGate(1, 0, 0);
+  const result = simulateExperiment(exp, [drive, waveformGate(0, 0, 0), waveformGate(0, 0, .25)]).final;
+  for (const i of [0, 200, 400]) {
+    const dz = (i - 200) / 1000;
+    const ideal = simulateExperiment(experiment("control-tip"), [
+      waveformGate(1, 0, dz), waveformGate(0, 0, dz), waveformGate(0, 0, .25 + dz),
+    ]);
+    vectorNear(result.vectors[i], ideal.final.mean);
+  }
+  expect(simulateExperiment(exp, exp.solution).final.score).toBeCloseTo(.999663894, 8);
+});

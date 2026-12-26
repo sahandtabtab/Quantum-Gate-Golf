@@ -162,3 +162,29 @@ test("a mobile waveform can be painted, undone as one stroke and solved with key
   await expect(page.getByTestId("bloch-scene").locator("canvas")).toBeInViewport({ ratio: .95 });
   expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test("robust waveform drafts preview the worst spin and require a run to advance", async ({ page }) => {
+  await openLab(page, "Pulse control");
+  await page.getByRole("button", { name: /^Experiment 4,/ }).click();
+  const response = page.getByRole("slider", { name: "Rabi error" });
+  await expect(response).toHaveAttribute("aria-valuetext", /Fidelity 97.55%/);
+  const field = (axis: string, slice: number) => page.getByRole("slider", { name: axis + " drive, slice " + slice, exact: true });
+  await field("x", 2).press("End");
+  await field("x", 5).press("Home");
+  await field("x", 6).press("Home");
+  await field("y", 7).press("End");
+  await expect(response).toHaveAttribute("aria-valuetext", /Fidelity 99.82%/);
+  await expect(button(page, "Next")).toHaveCount(0);
+  await button(page, "Run").click();
+  await expect(page.getByText("Solved · 99.82%")).toBeVisible({ timeout: 10000 });
+  await button(page, "Next").click();
+  await expect(page.getByRole("heading", { name: "Resonance offsets" })).toBeVisible();
+  for (const i of [7, 8]) {
+    await field("x", i).press("Delete");
+    await field("y", i).press("End");
+    await field("x", i + 2).press("End");
+  }
+  await expect(page.getByRole("slider", { name: "Resonance offset" })).toHaveAttribute("aria-valuetext", /Fidelity 99.97%/);
+  await button(page, "Run").click();
+  await expect(page.getByText("Solved · 99.97%")).toBeVisible({ timeout: 10000 });
+});
