@@ -20,9 +20,9 @@ async function startRush(page: Page) {
   await page.goto("/");
   await page.getByRole("button", { name: "Gate Rush" }).click();
   await page.getByRole("button", { name: "Start rush" }).click();
-  const target = await page.locator(".rushCoords span").last().innerText();
+  const target = await page.locator(".rushCoords [role=math]").last().getAttribute("aria-label");
   // From north, only H reaches +x. X and Y are equivalent ways to reach south.
-  return target.includes("1, 0, 0") ? /^Run H$/ : /^Run [XY]$/;
+  return target?.includes("1, 0, 0") ? /^Run H$/ : /^Run [XY]$/;
 }
 
 test("Gate Rush awards a correct answer, ends on time and saves the best score", async ({ page }) => {

@@ -32,7 +32,7 @@ test("robust pulse axes stay legible on narrow wires and tablet layouts", async 
   await page.getByRole("button", { name: /Start Robust gate design Level 3/ }).click();
   await page.keyboard.press("5");
   await page.keyboard.press("5");
-  await expect(page.locator(".details")).toContainText("3.142|ε| + O(ε2)");
+  await expect(page.locator(".details")).toContainText("3.142|ε| + O(ε²)");
   await button(page, "Reset").click();
   for (let i = 0; i < 6; i++) await page.keyboard.press("4");
   const labels = page.getByLabel("Current gate sequence").locator(".pulse span");

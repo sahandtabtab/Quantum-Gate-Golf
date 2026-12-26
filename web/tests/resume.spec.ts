@@ -6,7 +6,8 @@ test("the primary campaign action follows the last course without changing level
   await page.goto("/");
   await button(page, "Open Unitary design levels").click();
   await button(page, /Start Unitary design Level 1:/).click();
-  const title = await page.locator(".objective h1").innerText();
+  const title = await page.locator(".objective h1").textContent() ?? "";
+  expect(title).toBe("Design X gate");
   await page.reload();
   await button(page, "Play now").click();
   await expect(page.locator(".objective h1")).toHaveText(title);

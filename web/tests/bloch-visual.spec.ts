@@ -138,9 +138,7 @@ test("sandbox can animate unitary probe trio", async ({ page }) => {
   await clickGate(page, "H");
   await page.getByRole("button", { name: "RUN" }).click();
   await expect(page.getByText("3 probe outputs")).toBeVisible({ timeout: 6000 });
-  await expect(page.getByText("|0⟩ probe")).toBeVisible();
-  await expect(page.getByText("|+x⟩ probe")).toBeVisible();
-  await expect(page.getByText("|+y⟩ probe")).toBeVisible();
+  await expect(page.locator(".details .probe dt")).toHaveText(["|0⟩ probe","|+x⟩ probe","|+y⟩ probe"]);
 });
 
 test("unitary design readout uses unitary metrics instead of state metrics", async ({ page }) => {
@@ -190,7 +188,7 @@ test("robust gate design exposes controls without noisy helper text", async ({ p
   await expect(page.getByText("Fidelity expansion")).toBeVisible();
   await expect(page.getByText("Add gates to estimate.")).toBeVisible();
   await clickGate(page, "Y90");
-  await expect(page.getByText(/F\(\u03b5\) = .*\+ O\(\u03b5[23]\)/)).toBeVisible();
+  await expect(page.getByRole("math",{name:/F\(ε\) = .*\+ O\(ε[²³]\)/})).toBeVisible();
   await expect(page.getByText(/O\(\u03b5\^[23]\)/)).not.toBeVisible();
   await expect(page.getByText(/F\(\u03b5\).*\u2248/)).not.toBeVisible();
 });
@@ -208,7 +206,7 @@ test("gate edits wait for RUN before revealing a result", async ({ page }) => {
   await expect(puzzleStatus.getByText("Running")).toBeVisible();
 });
 
-test("solving a level shows late celebration and next-level action", async ({ page }) => {
+test("solving a level shows the earned XP and next-level action", async ({ page }) => {
   test.setTimeout(45000);
   await page.setViewportSize({ width: 1280, height: 840 });
   await startFirstLevel(page);
@@ -218,7 +216,7 @@ test("solving a level shows late celebration and next-level action", async ({ pa
   await page.getByRole("button", { name: "RUN" }).click();
 
   await expect(page.getByText("Solved").first()).toBeVisible({ timeout: 5000 });
-  await expect(page.locator(".celebrationBurst")).toBeVisible();
+  await expect(page.locator(".missionState .award")).toHaveText(/^\+\d+ XP$/);
   await expect(page.getByRole("button", { name: "Next level" })).toBeVisible({ timeout: 10000 });
 });
 

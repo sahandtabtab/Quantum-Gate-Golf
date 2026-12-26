@@ -154,13 +154,13 @@ test.describe("phone comparisons", () => {
     await expect(selected).toContainText("|+x⟩");
     await panel.locator("canvas").dispatchEvent("webglcontextlost");
     await expect(panel.locator(".fallbackTrail")).toHaveCount(2);
-    const ring = panel.locator(".fallbackMarker circle").first();
+    const point = panel.locator(".fallbackMarker");
     const tip = panel.locator(".fallbackArrow circle");
-    expect(Number(await ring.getAttribute("cx"))).toBeGreaterThan(0);
-    expect(Number(await tip.getAttribute("cx"))).toBeLessThan(0);
+    expect(Number(await point.getAttribute("cx"))).toBeLessThan(0);
+    expect(Number(await tip.getAttribute("cx"))).toBeGreaterThan(0);
     await panel.getByRole("button", { name: /\|0⟩/ }).tap();
     await expect(selected).toContainText("100%");
-    expect(await tip.getAttribute("cy")).toBe(await ring.getAttribute("cy"));
+    expect(await tip.getAttribute("cy")).toBe(await point.getAttribute("cy"));
     for (const [width, height] of [[320, 568], [568, 320], [390, 844]]) {
       await page.setViewportSize({ width, height });
       await expect.poll(() => panel.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);

@@ -34,7 +34,7 @@ async function campaign(page: Page, course: string, level: number) {
   await button(page, new RegExp(`Start ${course} Level ${level}:`)).click();
 }
 
-// The coral rings should move on the actual WebGL canvas even when no
+// The gold point should move on the actual WebGL canvas even when no
 // animation is running. Use broad regions in the default orbit.
 function marker(page: Page) {
   return page.getByTestId("bloch-scene").locator("canvas").evaluate((canvas: HTMLCanvasElement) => {
@@ -44,7 +44,7 @@ function marker(page: Page) {
     gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
     let count = 0, x = 0, y = 0;
     for (let i = 0; i < pixels.length; i += 4) {
-      if (pixels[i] > 200 && pixels[i + 1] < 145 && pixels[i + 2] < 170) {
+      if (pixels[i] > 200 && pixels[i + 1] > 190 && pixels[i + 2] < 126) {
         x += (i / 4) % width;
         y += Math.floor(i / 4 / width);
         count++;
@@ -52,21 +52,22 @@ function marker(page: Page) {
     }
     if (count < 10) return null;
     if (y / count < height / 4) return "south";
-    return x / count > width / 2 ? "right" : "left";
+    if (x / count >= width / 2) return "right";
+    return y / count < height / 2 ? "lower left" : "upper left";
   });
 }
 
-test("one matching arrow does not solve Design X, and focus moves the rings without running a gate", async ({ page }) => {
+test("one matching arrow does not solve Design X, and focus moves the target without running a gate", async ({ page }) => {
   await campaign(page, "Unitary design", 1);
   const before = await progress(page);
   const guide = page.locator(".probeGuide");
   await probe(page, "|+x⟩").press("Enter");
-  await expect.poll(() => marker(page)).toBe("right");
+  await expect.poll(() => marker(page)).toBe("lower left");
   await probe(page, "|0⟩").click();
   await expect.poll(() => marker(page)).toBe("south");
   await button(page, "Z Phase flip").click();
   await probe(page, "|+y⟩").click();
-  await expect.poll(() => marker(page)).toBe("left");
+  await expect.poll(() => marker(page)).toBe("upper left");
   await expect(guide).toHaveText("Target |−y⟩");
   await expect(button(page, "Replay")).toBeDisabled();
   await button(page, "RUN").click();
@@ -147,16 +148,16 @@ test.describe("phone probe targets", () => {
     await scene.locator("canvas").dispatchEvent("webglcontextlost");
     await expect(scene.locator(".fallbackArrow")).toHaveCount(3);
     await expect(scene.locator(".fallbackTrail")).toHaveCount(2);
-    const ring = scene.locator(".fallbackMarker circle").first();
-    await expect(ring).toBeVisible();
-    expect(Number(await ring.getAttribute("cy"))).toBeGreaterThan(0);
+    const point = scene.locator(".fallbackMarker");
+    await expect(point).toBeVisible();
+    expect(Number(await point.getAttribute("cy"))).toBeGreaterThan(0);
     await probe(page, "|+y⟩").tap();
     await expect(page.locator(".probeGuide")).toContainText("Target (0, -0.71, 0.71)");
-    expect(Number(await ring.getAttribute("cy"))).toBeLessThan(0);
-    await expect(scene.locator(".fallbackTrail").last()).toHaveAttribute("stroke", "#ce9eff");
+    expect(Number(await point.getAttribute("cy"))).toBeLessThan(0);
+    await expect(scene.locator(".fallbackTrail").last()).toHaveAttribute("stroke", "#d3a9fc");
     await probe(page, "|+y⟩").tap();
     await expect(scene.locator(".fallbackTrail")).toHaveCount(6);
-    await expect(ring).toHaveCount(0);
+    await expect(point).toHaveCount(0);
     await expect(slider).toHaveValue("1.5");
     expect((await slider.boundingBox())!.y).toBeCloseTo(start.y, 0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);

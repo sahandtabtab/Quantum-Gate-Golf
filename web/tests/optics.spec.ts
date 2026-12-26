@@ -40,15 +40,15 @@ test("picking in world space respects the Bloch frame and never runs the draft",
   await globe.click();
   const axis=page.getByLabel("Rotation axis",{exact:true}).locator("input");
   const coords=await axis.evaluateAll(items=>items.map(item=>(item as HTMLInputElement).valueAsNumber));
-  const len=Math.hypot(3.2,2.25,4.2);
-  [3.2/len,-4.2/len,2.25/len].forEach((v,i)=>expect(coords[i]).toBeCloseTo(v,1));
+  const len=Math.hypot(5,3.45,2.55);
+  [5/len,3.45/len,2.55/len].forEach((v,i)=>expect(coords[i]).toBeCloseTo(v,1));
   await button("Add rotation").click();
   await button("Pick initial state on sphere").click();
   await globe.click();
   await expect(button("RUN")).toBeEnabled();
   await expect(button("Replay")).toBeDisabled();
   const theta=await page.getByLabel("Sandbox initial state").locator("input").first().inputValue();
-  expect(Number(theta)).toBeCloseTo(Math.acos(2.25/len)*180/Math.PI,0);
+  expect(Number(theta)).toBeCloseTo(Math.acos(2.55/len)*180/Math.PI,0);
   await button("Pick rotation axis on sphere").click();
   const box=(await globe.boundingBox())!;
   await page.mouse.move(box.x+box.width/2,box.y+box.height/2);

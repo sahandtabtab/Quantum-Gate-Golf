@@ -104,7 +104,7 @@ test("X, Z, Z on one copy changes the next X odds while fresh samples, the draft
   await expect(rows).toHaveCount(1);
   await expect(dialog).toContainText("P(|0⟩) 50.0%");
   await action("Measure Z").click();
-  const z = await rows.last().getByRole("cell").nth(1).innerText();
+  const z = await rows.last().getByRole("math").getAttribute("aria-label") ?? "";
   expect(["|0⟩", "|1⟩"]).toContain(z);
   await expect(rows.last().getByRole("cell")).toHaveText(["2 · Z", z, "50.0%"]);
   await action("Measure Z").click();
