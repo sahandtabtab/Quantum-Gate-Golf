@@ -1,3 +1,4 @@
+import { reordered, useGateDrag } from "./useGateDrag";
 import { Tex, prose } from "./Tex";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import {
@@ -109,7 +110,7 @@ export default function Lab({ initialMode, initialId, exit, options, change, ...
         </nav>
         <Tools compact lab options={options} change={change} onDialog={setDialog} />
       </header>
-      <ExperimentView key={experiment.id} experiment={experiment} speed={options.speed} sound={options.sound}
+      <ExperimentView key={experiment.id} extended={options.extended} experiment={experiment} speed={options.speed} sound={options.sound}
         click={sounds.click} inDialog={inDialog} onFinish={record} onNext={next ? () => choose(next) : exit}
         last={!next} best={records[experiment.id]?.score}
         navigation={
@@ -130,6 +131,7 @@ export default function Lab({ initialMode, initialId, exit, options, change, ...
 }
 
 type ExperimentProps = {
+  extended: boolean;
   experiment: Experiment;
   navigation: React.ReactNode;
   speed: number;
@@ -144,7 +146,7 @@ type ExperimentProps = {
 type Draft = { gates: string[]; selected: number };
 type Edit = (gates: string[], selected: number, checkpoint?: boolean) => void;
 
-function ExperimentView({ experiment, navigation, sound, speed, inDialog, click, onFinish, onNext, last, best }: ExperimentProps) {
+function ExperimentView({ experiment, navigation, extended, sound, speed, inDialog, click, onFinish, onNext, last, best }: ExperimentProps) {
   const { mode, preset, gateLimit, allowedGates } = experiment;
   const control = mode === "control";
   const [draft, setDraft] = useState<Draft>({ gates: preset, selected: 0 });
@@ -168,7 +170,6 @@ function ExperimentView({ experiment, navigation, sound, speed, inDialog, click,
   const paused = !playing && played.length > 0 && progress < 1;
   const result = finished && !playing && !dirty;
   const full = gates.length === gateLimit;
-  const selectedGate = inspectedGate || gates[selected];
 
   function seek(t: number) {
     playhead.current = t;
@@ -237,13 +238,12 @@ function ExperimentView({ experiment, navigation, sound, speed, inDialog, click,
     seek(0);
   }
 
-  function move(offset: number) {
-    const next = [...gates];
-    const to = selected + offset;
-    [next[to], next[selected]] = [next[selected], next[to]];
+  function move(from: number, to: number) {
     click();
-    edit(next, to);
+    edit(reordered(gates, from, to), to);
   }
+  const sort = useGateDrag(gates, playing || control, move);
+  const selectedGate = sort.preview ? gates[sort.preview.from] : inspectedGate || gates[selected];
 
   function remove() {
     const next = [...gates];
@@ -320,13 +320,15 @@ function ExperimentView({ experiment, navigation, sound, speed, inDialog, click,
           {control ? (
             <Waveform gates={gates} selected={selected} disabled={playing} edit={edit} />
           ) : (
-            <div className="labWire" style={{ gridTemplateColumns: `repeat(${gateLimit}, minmax(0, 1fr))` }}>
-              {Array.from({ length: gateLimit }, (_, i) => gates[i] ? (
-                <button key={i} aria-label={`Select pulse ${i + 1}, ${gateInfo(gates[i]).description}`}
-                  aria-pressed={i === selected} disabled={playing} onClick={() => setDraft({ gates, selected: i })}>
+            <div {...sort.row} className="labWire" style={{ gridTemplateColumns: `repeat(${gateLimit}, minmax(0, 1fr))` }}>
+              {sort.indices.map(i => (
+                <button key={i} {...sort.gate(i)} aria-label={`Select pulse ${i + 1}, ${gateInfo(gates[i]).description}`}
+                  aria-pressed={i === (sort.preview?.from ?? selected)} disabled={playing} onClick={() => setDraft({ gates, selected: i })}>
                   <GateLabel gate={gates[i]} />
                 </button>
-              ) : <span key={i}>{numberLabel(i)}</span>)}
+              ))}
+              {Array.from({ length: gateLimit - gates.length }, (_, i) =>
+                <span key={i}>{numberLabel(gates.length + i)}</span>)}
             </div>
           )}
           <div className="labPanelRow labSelection">
@@ -334,11 +336,14 @@ function ExperimentView({ experiment, navigation, sound, speed, inDialog, click,
               <span>Slice {numberLabel(selected)} · <Tex>Δt = 0.25</Tex></span>
               <button className="labRepeat" disabled={playing} onClick={() => { click(); edit(Array(gateLimit).fill(gates[selected]), selected); }}
                 title="Copy this slice to every position">Fill all</button>
-            </> : <span>{full && !playing && <strong>Replace {numberLabel(selected)} · </strong>}
+            </> : <span>{sort.preview ? <strong>Position {numberLabel(sort.preview.to)} · </strong>
+              : full && !playing && <strong>Replace {numberLabel(selected)} · </strong>}
               {selectedGate ? prose(gateInfo(selectedGate).description) : "Choose a pulse to begin"}</span>}
             <div className="labEditTools">
-              <button aria-label="Move left" title="Move left" disabled={playing || selected <= 0} onClick={() => move(-1)}><Icon name="left" size={17} /></button>
-              <button aria-label="Move right" title="Move right" disabled={playing || selected >= gates.length - 1} onClick={() => move(1)}><Icon name="right" size={17} /></button>
+              {(control || extended) && <>
+                <button aria-label="Move left" title="Move left" disabled={playing || selected <= 0} onClick={() => move(selected, selected - 1)}><Icon name="left" size={17} /></button>
+                <button aria-label="Move right" title="Move right" disabled={playing || selected >= gates.length - 1} onClick={() => move(selected, selected + 1)}><Icon name="right" size={17} /></button>
+              </>}
               <button aria-label={control ? "Zero selected slice" : "Remove pulse"} title={control ? "Zero slice" : "Remove pulse"}
                 disabled={playing || !gates.length} onClick={remove}><Icon name="close" size={17} /></button>
             </div>

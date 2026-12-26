@@ -19,7 +19,8 @@ test("a spin echo refocuses the edges of the ensemble and survives draft edits a
   const spin = page.getByRole("slider", { name: "Initial detuning" });
   await expect(time).toBeDisabled();
   await button(page, "Add πₓ").click();
-  await button(page, "Move left").click();
+  const pulses = page.locator(".labWire button");
+  await pulses.last().dragTo(pulses.nth(1));
   await expect(button(page, "Next")).toHaveCount(0);
   await button(page, "Run").click();
   await expect(page.getByText("Solved · 100.00%")).toBeVisible({ timeout: 10000 });

@@ -77,7 +77,7 @@ Each correlation E is the probability of agreeing minus the probability of disag
 
 ## Study and share a shot
 
-Select a gate to move or remove it, or drag to reorder. On a full wire, select the gate you want to replace and choose a new one. After a miss the last gate is ready to replace. Undo and Redo restore previous edits, including a cleared draft. The arrows at the ends of a long wire move between groups of eight gates. **Replay** uses the last run, including after you edit the draft. **Reset** clears the wire and its trail.
+Drag a gate along the wire to reorder it. The other gates slide aside to show the new position. Release to commit, or press **Esc** or drop away from the wire to cancel. Select a gate to remove it. Extended HUD also offers left and right buttons. On a full wire, select the gate you want to replace and choose a new one. After a miss the last gate is ready to replace. Undo and Redo restore previous edits, including a cleared draft. The arrows at the ends of a long wire move between groups of eight gates. Hold a gate over an arrow to drag it onto the next page. **Replay** uses the last run, including after you edit the draft. **Reset** clears the wire and its trail.
 
 Choose **Pause** below the sphere to inspect a single-qubit run. Drag the slider through a rotation or use the arrows to stop at a gate boundary. Try pausing halfway through H on the first level. The arrow has turned 90° around the diagonal axis and fidelity is 75%. **Resume** continues from the selected angle. If you scrub to the end, choose **Finish** to score the shot.
 
@@ -123,6 +123,7 @@ The table shows the last three outcomes and their probabilities just before each
 | P | Pause or resume a single-qubit run, or finish at the endpoint |
 | Backspace or Ctrl/Cmd + Z | Undo a circuit edit |
 | Ctrl/Cmd + Shift + Z | Redo a circuit edit |
+| Alt + ← / → | Move the focused gate one position |
 | ← / → | Pause and step between gates, or fine-tune a focused slider |
 | I | Toggle Simple and Extended HUD |
 | F / Esc | Toggle or exit presentation |

@@ -141,7 +141,8 @@ test("reordering and replacing a full circuit leave the played sequence availabl
   await button(page, "Use wire B").click();
   await button(page, "Add B→A").click();
   await button(page, "Add H on B").click();
-  await button(page, "Move left").click();
+  const columns = page.locator(".pairWires button");
+  await columns.last().dragTo(columns.first());
   await button(page, "Run").click();
   await expect(button(page, "Next")).toBeVisible({ timeout: 10000 });
   await button(page, "Previous gate").click();

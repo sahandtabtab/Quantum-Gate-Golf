@@ -1,3 +1,4 @@
+import { reordered, useGateDrag } from "./useGateDrag";
 import { Tex, prose } from "./Tex";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { rememberLevel } from "./resume";
@@ -310,6 +311,7 @@ function Amplitudes({ frame, bases, sample, measure, restore, playing }: Readout
 }
 
 type EditorProps = {
+  extended: boolean;
   wire: Wire;
   setWire: (wire: Wire) => void;
   puzzle: PairPuzzle;
@@ -346,7 +348,7 @@ function GateColumn({ gate }: { gate: PairGate }) {
   );
 }
 
-function Editor({ wire, setWire, puzzle, draft, playing, activeStep, select, edit, reset, undo, canUndo, canClear }: EditorProps) {
+function Editor({ extended, wire, setWire, puzzle, draft, playing, activeStep, select, edit, reset, undo, canUndo, canClear }: EditorProps) {
   const [preview, setPreview] = useState<PairGate>();
   const { gates, selected } = draft;
   const { gateLimit, allowedGates } = puzzle;
@@ -354,7 +356,6 @@ function Editor({ wire, setWire, puzzle, draft, playing, activeStep, select, edi
   const singles = allowedGates.filter((gate) => pairGateInfo(gate).qubits.length === 1);
   const symbols = [...new Set(singles.map((gate) => pairGateInfo(gate).symbol))];
   const joint = allowedGates.filter((gate) => pairGateInfo(gate).qubits.length === 2);
-  const inspecting = preview ?? gates[playing ? activeStep : selected];
 
   function add(gate: PairGate) {
     if (full) edit(gates.map((item, i) => i === selected ? gate : item), selected);
@@ -362,12 +363,11 @@ function Editor({ wire, setWire, puzzle, draft, playing, activeStep, select, edi
     setPreview(undefined);
   }
 
-  function move(delta: number) {
-    const next = [...gates];
-    const to = selected + delta;
-    [next[to], next[selected]] = [next[selected], next[to]];
-    edit(next, to);
+  function move(from: number, to: number) {
+    edit(reordered(gates, from, to), to);
   }
+  const sort = useGateDrag(gates, playing, move);
+  const inspecting = sort.preview ? gates[sort.preview.from] : preview ?? gates[playing ? activeStep : selected];
 
   function choice(gate: PairGate) {
     const info = pairGateInfo(gate);
@@ -389,20 +389,25 @@ function Editor({ wire, setWire, puzzle, draft, playing, activeStep, select, edi
           <button title="Clear circuit" aria-label="Clear circuit" disabled={playing || !canClear} onClick={reset}><Icon name="reset" size={17} /></button>
         </div>
       </div>
-      <div className="pairWires" role="group" aria-label="Gate sequence">
+      <div {...sort.row} className="pairWires" role="group" aria-label="Gate sequence">
         <div className="pairEnds"><span>A</span><span>B</span></div>
-        {Array.from({ length: gateLimit }, (_, i) => gates[i] ? (
-          <button key={i} aria-label={`Select gate ${i + 1}, ${gateLabel(gates[i])}`}
-            aria-pressed={i === selected && !playing} className={activeStep === i ? "pairLiveGate" : ""}
+        {sort.indices.map(i => (
+          <button key={i} {...sort.gate(i)} aria-label={`Select gate ${i + 1}, ${gateLabel(gates[i])}`}
+            aria-pressed={i === (sort.preview?.from ?? selected) && !playing} className={activeStep === i ? "pairLiveGate" : ""}
             disabled={playing} onClick={() => select(i)}><GateColumn gate={gates[i]} /></button>
-        ) : <span className="pairSlot" key={i}>{number(i)}</span>)}
+        ))}
+        {Array.from({ length: gateLimit - gates.length }, (_, i) =>
+          <span className="pairSlot" key={i}>{number(gates.length + i)}</span>)}
       </div>
       <div className="labPanelRow labSelection">
-        <span>{full && !playing && <strong>Replace {number(selected)} · </strong>}
+        <span>{sort.preview ? <strong>Position {number(sort.preview.to)} · </strong>
+          : full && !playing && <strong>Replace {number(selected)} · </strong>}
           {inspecting ? prose(pairGateInfo(inspecting).description) : "Gates run from left to right"}</span>
         <div className="labEditTools">
-          <button disabled={playing || !selected} onClick={() => move(-1)} aria-label="Move left" title="Move left"><Icon name="left" size={18} /></button>
-          <button disabled={playing || selected >= gates.length - 1} onClick={() => move(1)} aria-label="Move right" title="Move right"><Icon name="right" size={18} /></button>
+          {extended && <>
+            <button disabled={playing || !selected} onClick={() => move(selected, selected - 1)} aria-label="Move left" title="Move left"><Icon name="left" size={18} /></button>
+            <button disabled={playing || selected >= gates.length - 1} onClick={() => move(selected, selected + 1)} aria-label="Move right" title="Move right"><Icon name="right" size={18} /></button>
+          </>}
           <button disabled={playing || !gates.length} onClick={() => edit(gates.filter((_, i) => i !== selected), selected)}
             aria-label="Remove gate" title="Remove gate"><Icon name="close" size={17} /></button>
         </div>
@@ -600,7 +605,7 @@ function Session({ puzzle, index, best, dialog, options, click, finish, advance 
             <button disabled={playing || source === puzzle} onClick={() => prepare(puzzle)}>Reset to <Tex>|00⟩</Tex></button>
           </div>}
         </section>
-        <Editor wire={wire} setWire={setWire} draft={draft} puzzle={puzzle} playing={playing} activeStep={dirty || sample || progress === 1 ? -1 : frame.gateIndex}
+        <Editor extended={options.extended} wire={wire} setWire={setWire} draft={draft} puzzle={puzzle} playing={playing} activeStep={dirty || sample || progress === 1 ? -1 : frame.gateIndex}
           canClear={draft.gates.length > 0 || played.length > 0}
           select={(selected) => setDraft({ ...draft, selected })} edit={edit} reset={reset} undo={undo} canUndo={!!history.length} />
         <div className="pairCompare" role="group" aria-label="Matching detector axes">

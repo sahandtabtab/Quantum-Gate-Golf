@@ -95,7 +95,7 @@ export function Tools({ options, change, reset, compact = false, lab = false, pa
                   <button aria-pressed={options.board==="light"} onClick={()=>change({...options,board:"light"})}>Light</button>
                 </div>
               </div>
-              {!lab && !pairs && !rush && <div className="optionRow">HUD
+              {!rush && <div className="optionRow">HUD
                 <div className="switches">
                   <button aria-pressed={!options.extended} onClick={() => change({ ...options, extended: false })}>Simple</button>
                   <button aria-pressed={options.extended} onClick={() => change({ ...options, extended: true })}>Extended</button>
@@ -125,14 +125,14 @@ export function Tools({ options, change, reset, compact = false, lab = false, pa
               </div>
               {sheet === "guide" && lab && (
                 <>
-                  <Lesson icon="flask" title="Start with the preset">Run the example, then change one pulse. A full sequence replaces the selected pulse. In Pulse control, paint the field strength by dragging across the samples.</Lesson>
+                  <Lesson icon="flask" title="Start with the preset">Run the example, then drag a pulse to change the order. A full sequence replaces the selected pulse. In Pulse control, paint the field strength by dragging across the samples.</Lesson>
                   <Lesson icon="orbit" title="Read the sphere">Cyan tracks the state or ensemble mean. The spokes sample the spread of 401 spins. Amber marks negative offsets and violet marks positive offsets. In Interference the left bar is the dark port and the right bar is the bright port.</Lesson>
                   <Lesson icon="pulse" title="Inspect a moment">Pause or scrub the timeline. Drag the smaller graph to highlight a spin or preview a measurement axis or reference phase. This preview leaves the score unchanged.</Lesson>
                 </>
               )}
               {sheet === "guide" && pairs && (
                 <>
-                  <Lesson icon="circuit" title="Build two wires">Choose A or B for a single-qubit gate. A dot marks a control. Select a gate to move it or remove it. When the circuit is full, choosing a gate replaces the selection.</Lesson>
+                  <Lesson icon="circuit" title="Build two wires">Choose A or B for a single-qubit gate. A dot marks a control. Drag a gate to reorder the circuit. Select it to remove it. When the circuit is full, choosing a gate replaces the selection.</Lesson>
                   <Lesson icon="orbit" title="Read the pair">Each globe shows the local state of one qubit. As the pair becomes entangled, the local arrows shrink. Concurrence ranges from 0 for a product state to 1 for a maximally entangled pair.</Lesson>
                     <Lesson icon="target" title="Compare target">Two pairs can look identical on the spheres. Compare their predicted outcomes, then try the suggested detector axes to see where the probabilities differ most. In XY, A measures X and B measures Y.</Lesson>
                   <Lesson icon="pulse" title="Test a prediction">Select X, Y or Z for each detector. Measure one qubit on a copy, then check what you can predict about the other. Restore the copy to try again.</Lesson>
@@ -148,7 +148,7 @@ export function Tools({ options, change, reset, compact = false, lab = false, pa
                     The cyan arrow shows your qubit. It starts at |0⟩, the north pole. In state transfer, aim for the gold point. Drag to orbit. The dashed half of the equator is behind the sphere’s center. A gold dashed line shows the active rotation axis.
                   </Lesson>
                   <Lesson icon="circuit" title="Build from left to right">
-                    Each gate rotates the arrow. Add gates within the limit, then press RUN. Order matters! Try swapping two gates and compare the paths.
+                    Each gate rotates the arrow. Add gates within the limit, then press RUN. Drag a gate along the wire to reorder it, then compare the paths.
                   </Lesson>
                   <Lesson icon="replay" title="Learn from each shot">
                     Pause and drag the slider to inspect a turn. Open Extended HUD for the math, pulse error analysis or Sandbox measurements. Resume there or choose Finish at the end. After a scored shot, the curve shows fidelity from 0% to 100%. If it peaked earlier, tap Peak to see where. Only the finish counts.
@@ -156,7 +156,7 @@ export function Tools({ options, change, reset, compact = false, lab = false, pa
                   <Lesson icon="orbit" title="Compare and share">
                     Pin a path, run a second circuit and choose Compare paths to try both on different inputs. The bookmark saves drafts and exports Python. In Sandbox it also creates challenges. Use the crosshair by a Sandbox input to pick a point on the sphere.
                   </Lesson>
-                  <p className="keys">Use 1–8 to add gates, R to run, P to pause or resume, Backspace to undo, ← or → to step, I for the extended HUD and F for presentation mode.</p>
+                  <p className="keys">Use 1–8 to add gates, R to run, P to pause or resume, Backspace to undo, ← or → to step, Alt + ← or → to move a focused gate, I for the extended HUD and F for presentation mode.</p>
                   <p>θ measures tilt from north. ϕ measures the angle around the equator from +x toward +y. At the poles, any ϕ gives the same point.</p>
                 </>
               )}

@@ -62,7 +62,7 @@ test("fallback follows spin echo, two-qubit measurement and Bell detector axes",
   await noGraphics(page);
   await button(page, "Open Spin echo").click();
   await button(page, "Add πₓ").click();
-  await button(page, "Move left").click();
+  await page.locator(".labWire button").last().press("Alt+ArrowLeft");
   await button(page, "Run").click();
   await expect(button(page, "Next")).toBeVisible({ timeout: 10000 });
   await expect(page.locator(".fallbackTrail")).toHaveCount(1);
