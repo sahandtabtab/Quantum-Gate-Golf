@@ -82,7 +82,10 @@ test.describe("touch", () => {
     await expect(gates.last()).toHaveAccessibleName("Gate 16: H");
     await expect(gates.last()).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator("[data-carried]")).toHaveCount(0);
-    await expect.poll(async () => (await center(gates.last())).x).toBeGreaterThan(250);
+    // Read the next contact point after the tile has landed on this page.
+    await gates.last().evaluate(async node => {
+      await Promise.all(node.getAnimations().map(animation => animation.finished));
+    });
     await touch("touchStart", await center(gates.last()));
     await touch("touchMove", await center(gates.first()));
     await expect(gates.first()).toHaveAccessibleName("Gate 16: H");

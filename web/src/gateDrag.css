@@ -6,6 +6,7 @@ button[data-movable] {
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
+button[data-movable][aria-pressed=true] { z-index: 1; }
 button[data-movable]:active:not(:disabled) { transform: none; cursor: grabbing; }
 .labWire { position: relative; }
 [data-reordering] { z-index: 3; cursor: grabbing; }

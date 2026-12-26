@@ -160,16 +160,17 @@ export function useGateDrag(
   function down(event: PointerEvent<HTMLButtonElement>, from: number) {
     if (!movable || !event.isPrimary || event.button !== 0 || grab.current) return;
     const box = event.currentTarget.getBoundingClientRect();
+    const row = wire.current!;
+    const bounds = row.getBoundingClientRect();
     const { clientX: x, clientY: y, pointerId: id } = event;
     event.currentTarget.setPointerCapture(id);
     grab.current = {
       id, from, to: from, startX: x, startY: y, x, y, active: false,
       anchorX: x - box.left - box.width / 2, anchorY: y - box.top - box.height / 2,
-      homeX: 0, homeY: 0, page: offset, edge: 0, bounds: wire.current!.getBoundingClientRect(),
-      centers: buttons(wire.current!).map(node => {
-        const rect = node.getBoundingClientRect();
-        return rect.left + rect.width / 2;
-      }),
+      homeX: 0, homeY: 0, page: offset, edge: 0, bounds,
+      // A quick second grab can interrupt a slide. Keep the grip on the
+      // visible tile, but test destinations against untransformed slots.
+      centers: buttons(row).map(node => bounds.left + node.offsetLeft + node.offsetWidth / 2),
     };
   }
 
