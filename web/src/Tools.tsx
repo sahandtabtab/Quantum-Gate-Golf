@@ -51,7 +51,17 @@ export function ThemeToggle({ options, change }: Preferences) {
 
 type Sheet = "guide" | "settings" | "gates" | "scoring";
 
-export function Tools({ options, change, reset, compact = false, lab = false, pairs = false, rush = false, onDialog }: Preferences & { reset?: () => void; compact?: boolean; lab?: boolean; pairs?: boolean; rush?: boolean; onDialog?: (open: boolean) => void }) {
+type ToolProps = Preferences & {
+  reset?: () => void;
+  compact?: boolean;
+  lab?: boolean;
+  guide?: { title: string; content: React.ReactNode };
+  pairs?: boolean;
+  rush?: boolean;
+  onDialog?: (open: boolean) => void;
+};
+
+export function Tools({ options, change, reset, compact = false, lab, guide, pairs, rush, onDialog }: ToolProps) {
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const mute = options.sound ? "Mute sound" : "Enable sound";
@@ -75,11 +85,11 @@ export function Tools({ options, change, reset, compact = false, lab = false, pa
       <button className="tool" aria-label="Settings" title="Settings" onClick={() => setSheet("settings")}>
         <Icon name="settings" />
       </button>
-      <dialog ref={dialog} className="sheet" aria-labelledby="sheet-title" onClose={() => { setSheet(null); onDialog?.(false); }}
+      <dialog ref={dialog} className={guide && sheet === "guide" ? "sheet labBook" : "sheet"} aria-labelledby="sheet-title" onClose={() => { setSheet(null); onDialog?.(false); }}
         onClick={(e) => { if (e.target === e.currentTarget) dialog.current?.close(); }}>
         <div className="sheetContent">
           <div className="row spread">
-            <h2 id="sheet-title">{sheet === "settings" ? "Settings" : "How to play"}</h2>
+            <h2 id="sheet-title">{sheet === "settings" ? "Settings" : guide?.title ?? "How to play"}</h2>
             <button className="tool" aria-label="Close dialog" onClick={() => dialog.current?.close()}><Icon name="close" /></button>
           </div>
           {sheet === "settings" ? (
@@ -127,7 +137,7 @@ export function Tools({ options, change, reset, compact = false, lab = false, pa
                 <button className="quiet danger" onClick={() => { dialog.current?.close(); reset(); }}>Reset progress</button>
               </div>}
             </>
-          ) : (
+          ) : guide && sheet === "guide" ? guide.content : (
             <>
               <div className="switches">
                 <button aria-pressed={sheet === "guide"} onClick={() => setSheet("guide")}>Basics</button>

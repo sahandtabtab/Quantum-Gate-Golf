@@ -7,15 +7,15 @@ import "./interference.css";
 const views = {
   paths: {
     title: "Interferometer",
-    caption: "The sphere tracks the spin on path B as your pulses rotate it. On path A the spin stays at |0⟩.",
-    detail: "The first splitter sends equal amplitudes down A and B. The second adds them at Bright and subtracts them at Dark. Even if both spins point the same way, their amplitudes can have opposite signs. That difference is invisible on the sphere but shows up at the outputs.",
+    caption: "The spin on A stays at |0⟩. Your pulses rotate it on B.",
+    detail: "The first splitter sends equal amplitudes down A and B. The second adds them at “Bright” and subtracts them at “Dark”. Two spin states can point the same way and have opposite signs. Conditional spin hides that sign. Switch to Path qubit to see how it changes interference.",
   },
   slits: {
     title: "Double slit",
     dark: "Make the center of the screen dark.",
     bright: "Restore a bright central fringe with exactly four pulses.",
     quarter: "Shift the pattern a quarter fringe to the right at full contrast.",
-    caption: "Your pulses act at slit B. Bright samples the center and Dark samples half a fringe away. Drag the stripes to preview a phase shift.",
+    caption: "Your pulses act at slit B. “Bright” samples the center and “Dark” samples half a fringe away. Drag the stripes to preview a phase shift.",
     detail: "For two ideal narrow slits, each point on the screen adds a different phase. The strip shows intensity relative to the maximum. The two marks sample phases 0° and 180°. When the two spin states are orthogonal, they identify the slit and the fringes vanish.",
   },
   magnet: {
@@ -23,7 +23,7 @@ const views = {
     dark: "Make the path spin point along -x when the paths rejoin.",
     bright: "Return the path spin to +x with exactly four pulses.",
     quarter: "Bring the path spin to +y as the packets rejoin.",
-    caption: "A second spin labels the paths. A magnetic gradient separates them so your pulses U act only on the lower one. The label gives +x (Bright) or -x (Dark).",
+    caption: "A second spin labels the paths. A magnetic gradient separates them so your pulses U act only on the lower one. The label gives +x (“Bright”) or -x (“Dark”).",
     detail: "The path spin starts along +x. The magnetic field gradient G reverses to slow the packets, then the final segment matches their velocities as they reunite. In this ideal closed loop, changing the reference phase rotates the readout axis in the equatorial plane.",
   },
   ramsey: {
@@ -31,15 +31,15 @@ const views = {
     dark: "Make the probe point down after its second pulse.",
     bright: "Bring the probe back up using exactly four pulses on the target spin.",
     quarter: "Point the probe along +y just before the readout pulse.",
-    caption: "A quarter turn prepares the probe. Your sequence changes its phase and contrast. A second turn reads out Bright (up) or Dark (down).",
-    detail: "The probe controls your sequence on the spin below. The first two disks show its equatorial components. The last shows the probe from the side after subtracting the reference phase and rotating back. Up means Bright and down means Dark.",
+    caption: "A quarter turn prepares the probe. Your sequence changes its phase and contrast. A second turn reads out “Bright” (up) or “Dark” (down).",
+    detail: "The probe controls your sequence on the spin below. The first two disks show its equatorial components. The last shows the probe from the side after subtracting the reference phase and rotating back. Up means “Bright” and down means “Dark”.",
   },
   circuit: {
     title: "Circuit",
     dark: "Make the top qubit read |1⟩ with certainty.",
     bright: "Make the top qubit read |0⟩ using exactly four pulses.",
     quarter: "Give the |1⟩ branch a phase of +π/2 and return the bottom spin to |0⟩.",
-    caption: "The top qubit controls your sequence U on the bottom spin. After the last Hadamard, |0⟩ means Bright and |1⟩ means Dark.",
+    caption: "The top qubit controls your sequence U on the bottom spin. After the last Hadamard, |0⟩ means “Bright” and |1⟩ means “Dark”.",
     detail: "In this Hadamard test the first H creates two branches. Only the |1⟩ branch applies U. A minus sign on that branch changes the control qubit from |+⟩ to |−⟩. The reference phase is subtracted just before the second H.",
   },
 };
@@ -54,12 +54,10 @@ export function viewMission(experiment: Experiment, view: Perspective) {
 }
 
 export function InterferenceGoal() {
-  return (
-    <p className="interferenceGoal">
-      Use pulses to control how often you see Bright or Dark. The two paths interfere like waves,
-      adding in phase and cancelling when half a cycle apart.
-    </p>
-  );
+  return <div className="interferenceGoal">
+    <strong>Design a pulse sequence to control quantum interference.</strong>
+    <p>A quantum system is prepared in a superposition of two paths. Pulses on one path change the overlap and relative phase of the spin states. These determine the “Bright” and “Dark” probabilities when the paths recombine.</p>
+  </div>;
 }
 
 export function ViewGuide({ view, detail = false }: { view: Perspective; detail?: boolean }) {
@@ -222,19 +220,21 @@ export function Interferometer({ frame, scan = 180, onScan, view, changeView }: 
   return <figure className="labInterferometer" aria-label={view === "paths" ? "Two-path interferometer" : views[view].title}>
     <figcaption>
       <InterferenceGoal />
-      <p>Choose a physical setup or a circuit view of the same interference. Your pulses carry over.</p>
+      <p>Choose a physical setup or the equivalent quantum circuit to explore the same interference.</p>
     </figcaption>
-    <ViewSwitch view={view} changeView={changeView} />
-    <div className="labSchematic">
-      {view === "paths" && <Paths degrees={degrees} />}
-      {view === "slits" && <Slits overlap={overlap} degrees={degrees} onScan={onScan} />}
-      {view === "magnet" && <Magnet />}
-      {view === "ramsey" && <Ramsey overlap={overlap} degrees={degrees} />}
-      {view === "circuit" && <Circuit degrees={degrees} />}
-      <div className="experimentPorts">
-        <Port name="Bright" fraction={bright} />
-        <Port name="Dark" fraction={1 - bright} />
-        {degrees !== 0 && <small>Preview <Tex>{degrees + "°"}</Tex></small>}
+    <div className="apparatus">
+      <ViewSwitch view={view} changeView={changeView} />
+      <div className="labSchematic">
+        {view === "paths" && <Paths degrees={degrees} />}
+        {view === "slits" && <Slits overlap={overlap} degrees={degrees} onScan={onScan} />}
+        {view === "magnet" && <Magnet />}
+        {view === "ramsey" && <Ramsey overlap={overlap} degrees={degrees} />}
+        {view === "circuit" && <Circuit degrees={degrees} />}
+        <div className="experimentPorts">
+          <Port name="Bright" fraction={bright} />
+          <Port name="Dark" fraction={1 - bright} />
+          {degrees !== 0 && <small>Preview <Tex>{degrees + "°"}</Tex></small>}
+        </div>
       </div>
     </div>
   </figure>;

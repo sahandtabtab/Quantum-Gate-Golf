@@ -9,6 +9,8 @@ import { rememberLevel } from "./resume";
 import { Icon } from "./Icon";
 import { frameLabRun, ResultCue } from "./ResultCue";
 import { LabScene } from "./Scene";
+import { InterferenceGuide } from "./InterferenceGuide";
+import { StatePanel, type StateView } from "./StatePanel";
 import { Tools, type Preferences } from "./Tools";
 import { useSignal } from "./signal";
 import "./lab.css";
@@ -65,6 +67,7 @@ function experiments(mode: ExperimentMode) {
 export default function Lab({ initialMode, initialId, exit, options, change, ...sounds }: LabProps) {
   const [records, setRecords] = useState(labProgress);
   const [view, changeView] = useState<Perspective>("paths");
+  const [stateView, setStateView] = useState<StateView>("Conditional spin");
   const [inDialog, setDialog] = useState(false);
   function resume(mode: ExperimentMode) {
     const levels = experiments(mode);
@@ -104,9 +107,10 @@ export default function Lab({ initialMode, initialId, exit, options, change, ...
             }}>{name}</button>
           ))}
         </nav>
-        <Tools compact lab options={options} change={change} onDialog={setDialog} />
+        <Tools compact lab guide={experiment.mode === "interference" ? { title: "Interference", content: <InterferenceGuide /> } : undefined}
+          options={options} change={change} onDialog={setDialog} />
       </header>
-      <ExperimentView key={experiment.id} view={view} changeView={changeView} extended={options.extended} experiment={experiment} speed={options.speed} sound={options.sound}
+      <ExperimentView key={experiment.id} stateView={stateView} setStateView={setStateView} view={view} changeView={changeView} extended={options.extended} experiment={experiment} speed={options.speed} sound={options.sound}
         click={sounds.click} inDialog={inDialog} onFinish={record} onNext={next ? () => choose(next) : exit}
         last={!next} best={records[experiment.id]?.score}
         navigation={
@@ -127,6 +131,8 @@ export default function Lab({ initialMode, initialId, exit, options, change, ...
 }
 
 type ExperimentProps = {
+  stateView: StateView;
+  setStateView: (value: StateView) => void;
   view: Perspective;
   changeView: (view: Perspective) => void;
   extended: boolean;
@@ -144,7 +150,7 @@ type ExperimentProps = {
 type Draft = { gates: string[]; selected: number };
 type Edit = (gates: string[], selected: number, checkpoint?: boolean) => void;
 
-function ExperimentView({ experiment, view, changeView, navigation, extended, sound, speed, inDialog, click, onFinish, onNext, last, best }: ExperimentProps) {
+function ExperimentView({ experiment, stateView, setStateView, view, changeView, navigation, extended, sound, speed, inDialog, click, onFinish, onNext, last, best }: ExperimentProps) {
   const { mode, preset, gateLimit, allowedGates } = experiment;
   const control = mode === "control";
   const interference = mode === "interference";
@@ -287,18 +293,28 @@ function ExperimentView({ experiment, view, changeView, navigation, extended, so
     </div>
   );
 
+  const controls = <>
+    <Instrument experiment={experiment} frame={frame} />
+    <button className="labOrbit" aria-label="Reset view" title="Reset view" onClick={() => setResetView((v) => v + 1)}>
+      <Icon name="orbit" size={23} />
+    </button>
+  </>;
+  const cue = finished && <ResultCue outcome={outcome} hidden={!result || progress < 1} />;
+
   return (
     <section className="labBench">
       <div className={interference ? "labStage labInterference" : "labStage"} ref={stage}>
-        {interference && <Interferometer frame={frame} scan={scan} onScan={setScan} view={view} changeView={changeView} />}
-        <div className="labViewport">
-          <LabScene scan={interference ? undefined : scan} run={run} progress={progress} mode={mode} target={experiment.target} resetView={resetView} />
-          {finished && <ResultCue outcome={outcome} hidden={!result || progress < 1} />}
-        </div>
-        <Instrument experiment={experiment} frame={frame} />
-        <button className="labOrbit" aria-label="Reset view" title="Reset view" onClick={() => setResetView((v) => v + 1)}>
-          <Icon name="orbit" size={23} />
-        </button>
+        {interference ? <>
+          <Interferometer frame={frame} scan={scan} onScan={setScan} view={view} changeView={changeView} />
+          <StatePanel run={run} progress={progress} frame={frame} target={experiment.target} resetView={resetView}
+            view={stateView} changeView={setStateView} controls={controls}>{cue}</StatePanel>
+        </> : <>
+          <div className="labViewport">
+            <LabScene scan={scan} run={run} progress={progress} mode={mode} target={experiment.target} resetView={resetView} />
+            {cue}
+          </div>
+          {controls}
+        </>}
         <Scope experiment={experiment} run={run} frame={frame} played={played} progress={progress}
           scrub={(value) => { setPlaying(false); seek(value); }} />
       </div>

@@ -188,19 +188,19 @@ const challenges: Experiment[] = [
   },
   {
     ...INTERFEROMETER, id: "phase-dark", title: "The hidden sign", metric: "Dark port",
-    mission: "Make the waves add at Dark and cancel at Bright.",
-    lesson: "A full 360° turn brings the arrow back to the start but gives the spin state a minus sign. When the paths recombine, the two amplitudes cancel at the bright port and add at the dark port.",
+    mission: "Send all output to “Dark”. Can you reverse the interference pattern while returning the spin to its starting direction?",
+    lesson: "A full 360° turn brings the arrow back to the start but gives the spin state a minus sign. When the paths recombine, the two amplitudes cancel at “Bright” and add at “Dark”.",
     gateLimit: 2, allowedGates: HALF_PULSES, preset: ["X180"], solution: ["X180", "X180"],
   },
   {
     ...INTERFEROMETER, id: "phase-quadrature", title: "Quarter phase", metric: "Phase match",
     mission: "Return the spin on path B to |0⟩ with a phase of +π/2 relative to path A.",
-    lesson: "At zero reference phase, both +π/2 and −π/2 split the output equally. Set the reference to +90° to see which one gives a bright port probability of 100%.",
+    lesson: "At zero reference phase, both +π/2 and −π/2 split the output equally. Set the reference to +90° to see which one gives a “Bright” probability of 100%.",
     gateLimit: 2, allowedGates: HALF_PULSES, preset: ["Y180", "X180"], solution: ["X180", "Y180"],
   },
   {
     ...INTERFEROMETER, id: "phase-bright", title: "Double cover", metric: "Bright port",
-    mission: "Restore the bright port using exactly four physical pulses.",
+    mission: "Restore the “Bright” output using exactly four pulses.",
     lesson: "Two full rotations around one axis restore the original spinor. Four half-turns around alternating axes can give the opposite sign.",
     gateLimit: 4, exact: true, allowedGates: ["X90", "Y90", "X180", "Y180"],
     preset: ["X180", "Y180", "X180", "Y180"], solution: ["X180", "X180", "X180", "X180"],

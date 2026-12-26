@@ -94,7 +94,7 @@ test("the interferometer tracks the played spin, while changing the reference on
   const diagram = page.getByRole("figure", { name: "Two-path interferometer" });
   const ports = diagram.locator(".labPort");
   const phase = page.getByRole("slider", { name: "Reference phase" });
-  await expect(diagram.getByText(/Use pulses to control how often/)).toBeVisible();
+  await expect(diagram.getByText(/Design a pulse sequence to control quantum interference/)).toBeVisible();
   await expect(diagram.getByText(/Choose a physical setup/)).toBeVisible();
   await expect(diagram).toContainText("A Reference");
   await expect(diagram).toContainText("B Your pulses");
@@ -276,4 +276,87 @@ test("Interference follows the two-qubit lab and leads into Ensemble", async ({ 
   await button(page, "Run").click();
   await button(page, "Next").click();
   await expect(page.getByRole("heading", { name: "Collective inversion" })).toBeVisible();
+});
+
+test("sphere views, joint amplitudes and the readout share one spinor while scrubbing", async ({ page }) => {
+  await openLab(page, "Interference");
+  const time = page.getByRole("slider", { name: "Scrub the last run" });
+  const coefficients = page.locator(".jointValues dd");
+  const value = page.locator(".stateCaption b");
+  await expect(button(page, "Conditional spin")).toHaveAttribute("aria-pressed", "true");
+  const width = await page.locator(".labInterference").evaluate(el => el.clientWidth);
+  const intro = (await page.locator("figcaption .interferenceGoal").boundingBox())!;
+  expect(intro.width).toBeGreaterThan(width * .9);
+  await button(page, "Both qubits").click();
+  await expect(page.getByTestId("pair-scene").locator("canvas")).toBeVisible();
+  await button(page, "Amplitudes").click();
+  await expect(coefficients).toHaveText(["0.71", "0.00", "0.71", "0.00"]);
+  await button(page, "Add πₓ").click();
+  await expect(value).toHaveText("0.000");
+  await button(page, "Run").click();
+  await expect(button(page, "Next")).toBeVisible({ timeout: 10000 });
+  await expect(coefficients).toHaveText(["0.71", "0.00", "-0.71", "0.00"]);
+  await button(page, "Previous step").click();
+  await expect(coefficients).toHaveText(["0.71", "0.00", "0.00", "-0.71i"]);
+  await expect(value).toHaveText("1.000");
+  await button(page, "Path qubit").click();
+  await expect(value).toHaveText("0.000");
+  await expect(time).toHaveValue("0.5");
+  await button(page, "Circuit").click();
+  await time.fill("0.25");
+  await expect(value).toHaveText("0.707");
+  await button(page, "Both qubits").click();
+  await button(page, "Amplitudes").click();
+  await expect(coefficients).toHaveText(["0.71", "0.00", "0.50", "-0.50i"]);
+  await page.getByRole("slider", { name: "Reference phase" }).press("End");
+  await expect(coefficients).toHaveText(["0.71", "0.00", "0.50", "-0.50i"]);
+  await expect(page.locator(".labPort").first()).toHaveText("Bright 14.64%");
+  await button(page, "Conditional spin").click();
+  await expect(time).toHaveValue("0.25");
+  await expect(button(page, "Circuit")).toHaveAttribute("aria-pressed", "true");
+});
+
+test("the contextual guide pauses a run and maps one four-dimensional state to the five setups", async ({ page }) => {
+  await openLab(page, "Interference");
+  const time = page.getByRole("slider", { name: "Scrub the last run" });
+  await button(page, "Add πₓ").click();
+  await button(page, "Run").click();
+  await button(page, "Open guide").click();
+  const book = page.getByRole("dialog", { name: "Interference" });
+  const panel = book.getByRole("tabpanel");
+  await expect(panel).toContainText("Try the preset");
+  const t = await time.inputValue();
+  await book.getByRole("tab", { name: "Physical realizations" }).click();
+  await expect(panel.locator("h3")).toHaveText(["Interferometer", "Double slit", "Stern–Gerlach", "Ramsey", "Circuit"]);
+  await page.keyboard.press("ArrowRight");
+  await expect(panel).toContainText("four dimensions");
+  await expect(panel).toContainText("V² + C² = 1");
+  await expect(panel.locator("h3")).toHaveCount(7);
+  await expect(time).toHaveValue(t);
+  await page.keyboard.press("Escape");
+  await expect(button(page, "Next")).toBeVisible({ timeout: 10000 });
+});
+
+test("the phone guide and both reduced states work without WebGL", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => Object.defineProperty(window, "WebGL2RenderingContext", { value: undefined }));
+  await page.goto("/");
+  await button(page, "Open Interference").click();
+  await button(page, "Open guide").click();
+  for (const name of ["How to play", "Physical realizations", "Theory"]) {
+    await page.getByRole("tab", { name }).click();
+    expect(await page.getByRole("tabpanel").evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
+  await button(page, "Close dialog").click();
+  await button(page, "Both qubits").click();
+  await button(page, "Amplitudes").click();
+  const scene = page.getByTestId("pair-scene");
+  await expect(scene.locator(".fallbackArrow")).toHaveCount(2);
+  await expect(scene.locator(".fallbackDetector")).toHaveCount(0);
+  await expect(scene.locator("text")).toHaveText(["Path", "Spin"]);
+  await button(page, "Run").click();
+  await expect(page.getByText("Try again · 50.00%")).toBeVisible({ timeout: 10000 });
+  await expect(scene).toBeInViewport({ ratio: .99 });
+  await expect(page.locator(".stateCaption b")).toHaveText("1.000");
+  expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(320);
 });

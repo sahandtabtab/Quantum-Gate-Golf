@@ -2,23 +2,99 @@
    diagram so switching views never resizes or resets the sphere. */
 .labInterference { grid-template-rows: auto minmax(0, 1fr) auto; }
 .labInterferometer {
-  margin: 0 auto;
-  width: min(620px, 100% - 196px);
-  padding-top: clamp(8px, 1.7vh, 20px);
-  container-type: inline-size;
+  margin: 0;
+  padding: clamp(10px, 1.5vh, 20px) var(--labInset) 0;
 }
+.apparatus { container-type: inline-size; width: min(620px, 100%); margin: auto; }
 .labBrief .interferenceGoal { display: none; }
 .labInterferometer figcaption {
   text-align: center;
-  text-wrap: balance;
   font-size: 14px;
   line-height: 1.4;
   color: var(--muted);
 }
-.labInterferometer .interferenceGoal {
-  color: var(--ink);
-  font-size: 15px;
-  margin-bottom: 6px;
+.interferenceGoal { color: var(--ink); font-size: 15px; margin-bottom: 6px; }
+.interferenceGoal strong { display: block; font-size: 17px; margin-bottom: 4px; }
+.spinPanel {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  container-type: inline-size;
+}
+.spinPanel .labViewport { flex: 1; min-height: 0; }
+.spinPanel .labOrbit, .spinPanel .labPhase { top: 12px; }
+.spinPanel .pairMount { --pair-tag-top: 0%; }
+.spinPanel[data-pair=true] .resultCue svg { right: 50%; translate: 50% 0; }
+.spinPanel[data-pair=true] .stateCaption span:first-child { text-wrap: pretty; }
+.stateSwitch, .stateCaption, .jointFormula, .jointValues {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 3cqw, 30px);
+}
+.stateSwitch { font-size: 14px; color: var(--muted); }
+.stateSwitch button {
+  min-height: 35px;
+  border-bottom: 1px solid transparent;
+  white-space: nowrap;
+}
+.stateSwitch button:is([aria-pressed=true], :hover) { color: var(--cyan); border-color: currentColor; }
+.stateCaption {
+  padding: 2px 12px clamp(8px, 1.3vh, 18px);
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+  gap: 16px;
+}
+.stateCaption > .tex { font-size: 16px; color: var(--ink); }
+.stateCaption b { display: inline-block; min-width: 2.8em; color: var(--cyan); font-weight: 500; }
+.jointFormula { font-size: 16px; min-height: 42px; }
+.jointFormula button { color: var(--cyan); font-size: 13px; gap: 4px; min-height: 36px; }
+.jointFormula [aria-expanded=true] svg { transform: rotate(90deg); }
+.jointValues { margin: 0; font-size: 14px; gap: 0; padding-bottom: 5px; }
+.jointValues div { width: min(23%, 132px); text-align: center; }
+.jointValues dd { margin: 3px 0 0; color: var(--cyan); }
+.jointValues div + div { border-left: 1px solid var(--line); }
+@container (min-width: 800px) {
+  .jointState { display: flex; align-items: center; justify-content: center; min-height: 54px; }
+  .jointFormula { gap: 12px; }
+  .jointValues { width: min(100% - 500px, 430px); padding: 0; }
+}
+@container (max-width: 799px) {
+  .spinPanel[data-pair=true] .stateCaption { flex-direction: column; gap: 4px; font-size: 13px; }
+}
+@container (max-width: 580px) {
+  .stateCaption { flex-direction: column; gap: 4px; font-size: 13px; }
+  .spinPanel .labOrbit, .spinPanel .labPhase { top: 47px; }
+  .spinPanel[data-pair=true] .labOrbit { top: 10px; right: 3px; }
+  .spinPanel[data-pair=true] .labPhase { display: none; }
+}
+@container (max-width: 430px) {
+  .stateSwitch { font-size: clamp(12px, 3.6cqw, 14px); gap: 3.5cqw; }
+  .jointFormula { font-size: clamp(12px, 3.6cqw, 15px); gap: 6px; }
+  .jointFormula button { font-size: 12px; gap: 0; }
+  .jointValues { font-size: 12px; }
+  .spinPanel[data-pair=true] .labOrbit { right: 0; top: 78px; width: 32px; }
+  .jointValues { margin-inline: 26px; }
+}
+@media (min-width: 861px) {
+  .labInterference {
+    align-self: start;
+    height: auto;
+    min-height: max(640px, 100svh - var(--labBar));
+    grid-template-rows: auto minmax(min-content, 1fr) auto;
+  }
+  .spinPanel .labViewport { min-height: 188px; }
+  .labInterference .labPlot { --plotHeight: clamp(40px, 6.5vh, 96px); }
+  .labInterference .labScopeHead { margin-bottom: 7px; }
+}
+@media (min-width: 861px) and (max-height: 810px) {
+  .labInterferometer figcaption, .labInterferometer .interferenceGoal { font-size: 14px; line-height: 1.28; }
+  .labInterference .labSchematic { --row: 76px; margin-top: 3px; }
+  .labInterference .labScope { padding-top: 5px; }
+  .labInterference .labScopeHead { margin-bottom: 4px; }
+  .labInterference .labPlotLabels { height: 26px; }
 }
 .viewSwitch, .compactSwitch {
   display: flex;
@@ -181,12 +257,13 @@
   .labInterference + .labConsole .labWire > *, .labInterference + .labConsole .labPalette button { min-height: 38px; }
   .labInterference + .labConsole .labTransport button { min-height: 44px; }
 }
-@media (max-width: 1100px) {
-  .labInterference .labPhase, .labInterference .labOrbit { grid-row: 2; }
-  .labInterferometer { width: min(565px, 100% - 2 * var(--labInset)); }
-}
+
 @media (max-width: 860px) {
-  .labInterference .labViewport { height: clamp(180px, 100svh - 570px, 41svh); }
+  .spinPanel[data-pair=true] .labViewport { height: clamp(180px, 65vw, 35svh); }
+  .spinPanel .labViewport { flex: none; height: clamp(180px, 100svh - 555px, 37svh); }
+  .labBrief .interferenceGoal strong { font-size: 16px; }
+  .labInterferometer figcaption { text-wrap: balance; }
+  .labInterference .labScopeHead { margin-bottom: 6px; }
   .labBrief .interferenceGoal { display: block; margin-bottom: 12px; color: var(--ink); }
   .labInterferometer .interferenceGoal { display: none; }
   .labInterferometer { padding-top: 0; }
@@ -206,4 +283,46 @@
   .controlLink { margin-inline: .65em; }
   .slitExperiment { gap: .3em; }
   .aperture > span { left: 56%; }
+}
+
+/* Keep the chapter switch in reach while reading the longer derivation. */
+.sheet.labBook {
+  width: min(670px, 94vw);
+  max-height: 92svh;
+}
+.labBook .sheetContent {
+  display: flex;
+  flex-direction: column;
+  height: min(760px, 91svh);
+  padding-bottom: 0;
+}
+.interferenceTopics {
+  display: flex;
+  gap: clamp(14px, 4vw, 32px);
+  border-bottom: 1px solid var(--line);
+  margin-top: 12px;
+}
+.interferenceTopics button {
+  border-bottom: 2px solid transparent;
+  padding: 8px 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+.interferenceTopics button:is(:hover, [aria-selected=true]) { border-color: currentColor; color: var(--cyan); }
+.interferenceChapter {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 22px 12px 26px 0;
+  scrollbar-width: thin;
+  text-wrap: pretty;
+}
+.interferenceChapter h3 { margin-top: 22px; font-weight: 600; font-size: 18px; }
+.interferenceChapter > :first-child { margin-top: 0; }
+.interferenceChapter > div { text-align: center; margin: 15px auto; font-size: 18px; color: var(--cyan); }
+@media (max-width: 520px) {
+  .labBook .sheetContent { padding: 12px 14px 0; }
+  .interferenceTopics { justify-content: space-between; margin-top: 4px; gap: 6px; }
+  .interferenceTopics button { font-size: clamp(12px, 3.7vw, 15px); }
+  .interferenceChapter { padding-right: 4px; }
+  .interferenceChapter > div { font-size: clamp(15px, 4.5vw, 18px); }
 }
