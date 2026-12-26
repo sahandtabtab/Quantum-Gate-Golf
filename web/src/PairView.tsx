@@ -15,6 +15,7 @@ export type PairProps = {
   orbit?: boolean;
   target: PairState | null;
   bases: [Basis,Basis];
+  measurementAxes?: [Vec3, Vec3];
 };
 
 const distance = 1.59;
@@ -35,9 +36,9 @@ function link(texture:T.Texture) {
   geometry.setAttribute("position",new T.Float32BufferAttribute(vertices,3));
   const material=new T.ShaderMaterial({
     transparent:true, depthWrite:false, blending:T.AdditiveBlending,
-    uniforms:{time:{value:0},amount:{value:0},scale:{value:1},dist:{value:distance}},
+    uniforms:{time:{value:0},amount:{value:0},scale:{value:1},dist:{value:distance},detail:{value:0}},
     vertexShader:`
-      uniform float time,amount,scale,dist;
+      uniform float time,amount,scale,dist,detail;
       varying vec4 light;
       void main() {
         float t=position.x, f=position.y;
@@ -48,11 +49,22 @@ function link(texture:T.Texture) {
         float angle=a+f*.7;
         vec3 p=vec3(dist*(2.*t-1.),h*cos(angle),h*sin(angle));
         p.y+=amount*.066*curve*sin(wave*2.+time+t*12.56);
+        float size=1.2+f*f*3.3;
+        float alpha=(.16+.42*cos(angle)*cos(angle))*(.29+.71*curve);
+        if (detail<.5) {
+          // Counter-rotating, tapered filaments leave the detector axes visible.
+          float phase=9.42478*t+wave+.52*sin(time);
+          float ribbon=amount*curve*(.117+.036*cos(time*1.3+6.283*t)+.038*f*f*f);
+          p.y=ribbon*sin(phase);
+          p.z=ribbon*cos(phase);
+          alpha=(.09+.19*pow(abs(cos(wave)),6.))*(.52+.48*curve);
+          size=1.46+f*f*1.4;
+        }
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
-        gl_PointSize=scale*(1.2+pow(abs(f),2.)*3.3);
+        gl_PointSize=scale*size;
         vec3 tint=mix(vec3(.07,.79,1.),vec3(1.,.55,.16),smoothstep(.13,.87,t));
         tint=mix(tint,vec3(.69,.34,1.),pow(curve,5.));
-        light=vec4(tint,amount*(.16+.42*cos(angle)*cos(angle))*(.29+.71*curve));
+        light=vec4(tint,amount*alpha);
       }`,
     fragmentShader:`
       varying vec4 light;
@@ -69,12 +81,13 @@ function link(texture:T.Texture) {
   group.add(points,flare);
   return {
     group,
-    update(amount:number, seconds:number, scale:number) {
+    update(amount:number, seconds:number, scale:number, full:boolean) {
       group.visible=amount>1e-5;
       material.uniforms.time.value=seconds;
       material.uniforms.amount.value=amount;
       material.uniforms.scale.value=scale;
-      flare.material.opacity=.58*amount;
+      material.uniforms.detail.value=full ? 1 : 0;
+      flare.material.opacity=(full ? .58 : .32)*amount;
     }
   };
 }
@@ -94,7 +107,8 @@ function qubit(index:number,texture:T.Texture) {
   const ring=new T.Mesh(new T.TorusGeometry(.054,.005,6,36),new T.MeshBasicMaterial({color}));
   ring.rotation.x=Math.PI/2;
   ring.position.y=1;
-  measurement.add(pole,halo,ring);
+  const ray=line([new T.Vector3(),UP],color,.9);
+  measurement.add(pole,halo,ring,ray);
   const light=glow(texture,color,.8);
   const mist=glow(texture,color,3.6,.18);
   root.add(crystal(false),dial(false),local.root,grid,drive,marker,light,mist,trace,measurement);
@@ -109,7 +123,10 @@ function qubit(index:number,texture:T.Texture) {
       if(goal) marker.position.copy(world(goal));
       drive.visible=!!axis&&p.progress>0&&p.progress<1;
       if(axis) drive.quaternion.setFromUnitVectors(UP,world(axis).normalize());
-      measurement.quaternion.setFromUnitVectors(UP,world(directions[p.bases[index]]));
+      measurement.quaternion.setFromUnitVectors(UP,world(p.measurementAxes?.[index] ?? directions[p.bases[index]]));
+      ray.visible=!!p.measurementAxes;
+      halo.scale.setScalar(p.measurementAxes ? .93 : .49);
+      ring.scale.setScalar(p.measurementAxes ? 1.6 : 1);
       light.material.opacity=.31+.57*strength;
       mist.material.opacity=.11+.19*strength;
       if(p.run!==last) {
@@ -196,7 +213,7 @@ export default function PairView(props:PairProps) {
       if(p.resetView!==prev?.resetView) controls.reset();
       if(!prev||p.target!==prev.target) reference=p.target ? pairFrame(p.target) : null;
       const changed=p.run!==prev?.run || p.progress!==prev.progress || p.resetView!==prev.resetView ||
-        p.target!==prev.target || p.bases[0]!==prev.bases[0] || p.bases[1]!==prev.bases[1];
+        p.target!==prev.target || p.measurementAxes!==prev.measurementAxes || p.bases[0]!==prev.bases[0] || p.bases[1]!==prev.bases[1];
       controls.autoRotate=!!p.orbit&&!touched&&!reduced.matches;
       controls.autoRotateSpeed=1.15;
       const moved=controls.update(Math.min(.1,(now-tick)/1000));
@@ -212,7 +229,7 @@ export default function PairView(props:PairProps) {
           spin.update(p,i?f.b:f.a,i?f.axisB:f.axisA,reference?(i?reference.b:reference.a):null,camera,strength);
         });
         joint.group.quaternion.copy(camera.quaternion);
-        joint.update(strength,reduced.matches?0:now*.00072,scale);
+        joint.update(strength,reduced.matches?0:now*.00072,scale,detailed||p.orbit!==undefined);
         renderer.render(scene,camera);
         dirty=false;
         last=now;

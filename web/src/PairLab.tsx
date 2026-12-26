@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import BellBench from "./BellBench";
 import { Icon } from "./Icon";
 import { PairScene } from "./Scene";
 import { Tools, type Preferences } from "./Tools";
@@ -230,6 +231,8 @@ function Readout({ frame, bases, setBases, sample, measure, restore, playing }: 
 }
 
 type EditorProps = {
+  wire: Wire;
+  setWire: (wire: Wire) => void;
   puzzle: PairPuzzle;
   draft: Draft;
   playing: boolean;
@@ -264,8 +267,7 @@ function GateColumn({ gate }: { gate: PairGate }) {
   );
 }
 
-function Editor({ puzzle, draft, playing, activeStep, select, edit, reset, undo, canUndo, canClear }: EditorProps) {
-  const [wire, setWire] = useState<Wire>("A");
+function Editor({ wire, setWire, puzzle, draft, playing, activeStep, select, edit, reset, undo, canUndo, canClear }: EditorProps) {
   const [preview, setPreview] = useState<PairGate>();
   const { gates, selected } = draft;
   const { gateLimit, allowedGates } = puzzle;
@@ -351,6 +353,10 @@ function Editor({ puzzle, draft, playing, activeStep, select, edit, reset, undo,
 
 function Session({ puzzle, index, best, dialog, options, click, finish, advance }: SessionProps) {
   const [draft, setDraft] = useState(empty);
+  const [wire, setWire] = useState<Wire>("A");
+  const [bell, setBell] = useState(false);
+  const entry = useRef<HTMLButtonElement>(null);
+  const scroll = useRef(0);
   const [history, setHistory] = useState<Draft[]>([]);
   const [played, setPlayed] = useState<PairGate[]>([]);
   const [playing, setPlaying] = useState(false);
@@ -451,9 +457,21 @@ function Session({ puzzle, index, best, dialog, options, click, finish, advance 
     setSample({ state: result.state, report: `${wire} → |${label}⟩ · ${percent(result.probability)}` });
   }
 
+  function backToCircuit() {
+    setBell(false);
+    requestAnimationFrame(() => {
+      entry.current?.focus({ preventScroll: true });
+      window.scrollTo(0, scroll.current);
+    });
+  }
+
   useEffect(() => {
     function handle(event: KeyboardEvent) {
       if (dialog || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (bell) {
+        if (event.key === "Escape") backToCircuit();
+        return;
+      }
       if (event.target instanceof HTMLSelectElement || event.target instanceof HTMLInputElement) return;
       if (event.key.toLowerCase() === "r") start();
       if (event.key === "Backspace") {
@@ -463,7 +481,9 @@ function Session({ puzzle, index, best, dialog, options, click, finish, advance 
     }
     window.addEventListener("keydown", handle);
     return () => window.removeEventListener("keydown", handle);
-  }, [dialog, draft, history, playing, resume]);
+  }, [bell, dialog, draft, history, playing, resume]);
+
+  if (bell) return <BellBench current={frame.state} back={backToCircuit} click={click} />;
 
   return (
     <section className="labBench">
@@ -501,11 +521,19 @@ function Session({ puzzle, index, best, dialog, options, click, finish, advance 
             <button disabled={playing || source === puzzle} onClick={() => prepare(puzzle)}>Reset to |00⟩</button>
           </div>}
         </section>
-        <Editor draft={draft} puzzle={puzzle} playing={playing} activeStep={dirty || sample || progress === 1 ? -1 : frame.gateIndex}
+        <Editor wire={wire} setWire={setWire} draft={draft} puzzle={puzzle} playing={playing} activeStep={dirty || sample || progress === 1 ? -1 : frame.gateIndex}
           canClear={draft.gates.length > 0 || played.length > 0}
           select={(selected) => setDraft({ ...draft, selected })} edit={edit} reset={reset} undo={undo} canUndo={!!history.length} />
         <div className="pairCompare" role="group" aria-label="Matching detector axes">
-          <span className="labLabel">Correlations</span>
+          <button className="bellOpen" disabled={playing} title="Test Bell correlations on copies of the displayed state"
+            onClick={() => {
+              click();
+              scroll.current = window.scrollY;
+              setBell(true);
+              window.scrollTo(0, 0);
+            }} ref={entry}>
+            Bell test <Icon name="arrow" size={16} />
+          </button>
           {BASES.map((axis, i) => (
             <button key={axis} aria-label={`Compare in ${axis}`} title={`Set both detectors to ${axis}`}
               aria-pressed={bases[0] === axis && bases[1] === axis} onClick={() => setBases([axis, axis])}>

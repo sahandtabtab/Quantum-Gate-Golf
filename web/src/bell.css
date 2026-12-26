@@ -1,0 +1,125 @@
+.pairCompare .bellOpen {
+  gap: 5px;
+  font-size: 14px;
+  padding-right: 6px;
+  border: 0;
+  color: var(--ink);
+}
+.bellOpen svg { color: var(--cyan); }
+.bellBack, .bellAngles button {
+  min-height: 36px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.bellSource, .bellReadings {
+  display: flex;
+  gap: 10px;
+  margin-top: 17px;
+}
+.bellSource button, .bellReadings button {
+  flex: 1;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  min-height: 43px;
+  color: var(--muted);
+}
+.bellSource button[aria-pressed=true], .bellReadings button[aria-pressed=true] {
+  color: var(--cyan);
+  border-color: var(--cyan);
+}
+.bellSource button[aria-pressed=true] { background-color: #83e4ff08; }
+.bellAngles { margin-block: auto; }
+.bellAngles button { width: 36px; }
+.bellAngles label {
+  --wire: var(--pairA);
+  display: grid;
+  align-items: center;
+  grid-template-columns: 22px 38px minmax(0, 1fr) 5ch;
+  gap: 14px;
+  color: var(--wire);
+  font-size: 16px;
+  min-height: clamp(48px, 6.4vh, 66px);
+  cursor: pointer;
+}
+.bellAngles label:nth-of-type(n+3) { --wire: var(--pairB); }
+.bellAngles label span:last-child { font: 14px var(--labMono); text-align: right; }
+.bellAngles label:not(.activeAxis) span:first-child { color: var(--muted); }
+.bellAngles input {
+  width: 100%;
+  margin: 0;
+  height: 38px;
+  cursor: ew-resize;
+  accent-color: var(--wire);
+  appearance: none;
+  background: linear-gradient(var(--line),var(--line)) center / 100% 2px no-repeat,
+    repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px 25%) center / 96% 12px no-repeat;
+}
+.bellAngles input::-webkit-slider-thumb {
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  background: var(--wire);
+  border-radius: 50%;
+  box-shadow: 0 0 9px color-mix(in srgb, var(--wire) 40%, transparent);
+}
+.bellAngles input::-moz-range-thumb { width: 13px; height: 13px; background: var(--wire); border: 0; }
+.labResponse .bellPreset { color: var(--cyan); }
+.bellBench .labResponse { margin-top: 0; }
+.bellMeter, .bellReadings { padding: 0 var(--labInset); color: var(--muted); }
+.bellMeter .labPanelRow { font-size: 14px; align-items: baseline; }
+.bellMeter strong {
+  font-weight: 450;
+  margin-left: 10px;
+  color: var(--ink);
+  font-size: clamp(24px, 2.6vw, 44px);
+  letter-spacing: -.04em;
+}
+.bellScale {
+  position: relative;
+  margin: 13px 0 36px;
+  height: 3px;
+  background: linear-gradient(to right, var(--line) 70.71%, #c5acff61 70.71%);
+}
+.bellScale i { display: block; height: 100%; background: var(--cyan); }
+.bellScale span { position: absolute; top: 13px; font: 12px var(--labMono); }
+.bellScale span:nth-of-type(2) { left: 70.71%; transform: translateX(-50%); color: var(--ink); }
+.bellScale span:nth-of-type(2)::before {
+  content: "";
+  position: absolute;
+  height: 15px;
+  width: 2px;
+  background: var(--ink);
+  left: calc(50% - 1px);
+  top: -19px;
+}
+.bellScale span:last-child { right: 0; color: var(--pairLink); }
+.bellReadings { margin: 0 0 var(--labInset); gap: clamp(12px, 2vw, 32px); }
+.bellReadings button { flex-direction: column; padding-block: 14px; }
+.bellReadings b { font: clamp(14px, 1.3vw, 20px) var(--labMono); color: var(--ink); }
+.bellReadings i { width: 100%; height: 2px; margin-block: 6px; position: relative; background-color: var(--line); }
+.bellReadings i::before { content: ""; position: absolute; left: 50%; top: -3px; width: 1px; height: 8px; background: var(--muted); }
+.bellReadings i span { position: absolute; height: 100%; background: var(--pairLink); }
+.bellReadings small { font: 13px var(--labMono); color: var(--pairB); }
+@media (hover:hover) {
+  .bellBench button:hover:not(.labRun) { color: var(--cyan); }
+}
+@media (max-width: 860px) {
+  .bellBench .labTransport { position: static; }
+  .bellAngles { padding: 0 var(--labInset) 12px; }
+  .bellBench .labBrief { padding-top: 5px; }
+  .bellBench .labBrief h1 { margin-top: 5px; }
+  .bellSource { margin-top: 5px; }
+  .bellSource button { min-height: 36px; }
+  .bellAngles label { min-height: 44px; grid-template-columns: 20px 32px minmax(0, 1fr) 5ch; gap: 10px; }
+  .bellReadings { margin-bottom: 4px; }
+  .bellMeter .labPanelRow { font-size: 12px; }
+  .bellMeter strong { margin-left: 5px; font-size: 22px; }
+  .bellReadings button { gap: 5px; padding-block: 7px; }
+  .bellScale { margin: 8px 0 29px; }
+  .bellScale span { font-size: 11px; }
+}
+@media (max-width: 370px) {
+  .bellSource button, .pairCompare .bellOpen { font-size: 12px; }
+  .pairCompare .bellOpen { gap: 2px; padding: 0; }
+  .bellMeter .labPanelRow { font-size: 11px; }
+}
