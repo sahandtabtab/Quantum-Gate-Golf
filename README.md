@@ -8,17 +8,25 @@ A quantum puzzle game about reaching a target in as few gates as possible. It ru
 
 The home screen cycles through five live simulations. Use the arrows to choose one, or pause and drag the sphere to examine a path. **Watch showcase** opens that demonstration with a timeline, an explanation and a link to try it yourself.
 
-**Game modes** puts the three courses and six experiments in one list. Its counter includes all 31 course levels and 27 lab missions. Course levels unlock in sequence, and experiments are available immediately. **Continue** remembers where you were playing.
+**Game modes** lists three courses and six labs. The progress counter covers 60 challenges, with 31 course levels and 29 lab missions. Course levels unlock in sequence. You can try any lab immediately. **Continue** remembers where you were playing.
 
-**Play now** starts the campaign. Add gates from left to right, then press **RUN**. The cyan arrow starts at |0⟩ and the gold point marks the target in the first course. Drag to orbit. Use the crosshair to return to the original view.
+**Play now** starts the campaign. Add gates from left to right, then press **RUN**. In the first course the arrow starts at |0⟩ and the gold point marks the target. Drag to orbit. Use the crosshair to return to the original view.
 
 **How to play → Gates** lets you compare the physical path, complex amplitudes and Z probabilities for four inputs. Try S and its inverse on |+x⟩. Their measurement odds agree in Z even though the arrows turn in opposite directions.
 
 ### Display and sound
 
-In courses and Sandbox the **Simple** HUD keeps the labeled Bloch sphere, objective and circuit in view. Use **Extended HUD** in the top bar or press **I** for state and probe readouts and mode-specific tools. Switch during a shot to inspect the math. **F** enters presentation mode and hides the circuit too. Settings remembers the HUD you prefer.
+In courses and Sandbox the **Simple** HUD keeps the labeled Bloch sphere, objective and circuit in view. Use **Extended HUD** in the top bar or press **I** for state and probe readouts and mode-specific tools. Switch during a shot to inspect the math. **F** enters presentation mode and hides the circuit too. The game remembers your HUD preference.
 
 Music starts when the game opens. If your browser blocks autoplay, click, tap or press a key in the game to start it. The hum follows each gate and fades on pause. Use **Settings → Ambient music** and **Sound effects** to mix them separately. The speaker button mutes both.
+
+## Sandbox
+
+Choose **Sandbox** on the home screen to experiment without scores or gate targets. Switch modes at the top of the editor. Your single-qubit and pair circuits stay separate while you switch.
+
+- **Single state** starts from a preset or a point you choose on the sphere.
+- **Unitary probes** runs the same circuit on three perpendicular vectors. Watch how one rotation moves all three.
+- **Pair sandbox** gives you two wires, entangling gates and a choice of detector bases. Try H on A followed by A → B to prepare a Bell pair. You can also enter this editor through **Two-qubit lab**.
 
 ## Campaign
 
@@ -43,13 +51,29 @@ On the sphere, the solid half of the equator faces you. The dashed half is behin
 | Experiment | Missions | Try this |
 | --- | ---: | --- |
 | Two-qubit lab | 12 | Create a Bell pair, change detector bases, then measure A on a copy and inspect B. |
+| Interference | 3 | Control the “Bright” and “Dark” probabilities by pulsing one branch of a superposition. |
 | Ensemble | 3 | Steer 401 spins with a common pulse sequence. Scan individual offsets to see which spins miss. |
 | Spin echo | 3 | Refocus phase spread caused by a static detuning. Contrast it with drift and irreversible decay. |
 | Open systems | 3 | Use dephasing and relaxation to reach points *inside* the Bloch sphere. |
-| Interference | 3 | Compare 360° and 720° spin rotations against a reference arm. Watch the dark and bright output probabilities. |
-| Pulse control | 3 | Paint eight slices of the x, y and z drives. At unit amplitude on a single axis, one slice turns through π/4. |
+| Pulse control | 5 | Shape the driving field and test the same waveform across an ensemble of spins. |
 
-The lab records best results separately from campaign XP. Single-qubit experiments start with an editable example. **How it works** explains each mission. Pause and scrub through a run, switch the comparison trace, and drag across the smaller graph to inspect the state or preview a measurement.
+The lab records best results separately from campaign XP. Most experiments start with an editable example. **How it works** explains each mission. Pause and scrub through a run, switch the comparison trace, and drag across the smaller graph to inspect the state or preview a measurement.
+
+### Interference
+
+Run the preset in **The hidden sign**. Compare the interferometer, double slit, Stern–Gerlach, Ramsey and circuit diagrams. Switching setups keeps your pulse sequence and the same instant on the timeline.
+
+**Conditional spin** follows the spin on path B. **Path qubit** shows how much interference remains. **Both qubits** shows the path and spin reductions of the same four-dimensional state. Expand **Amplitudes** to see its four complex coefficients as you scrub. The book icon opens the instructions, the physical realizations and a short derivation.
+
+![Path and spin Bloch spheres with the four amplitudes during Quarter phase](docs/interference.jpg)
+
+### Pulse control
+
+Drag across the x, y or z row to shape a pulse. Each slice lasts 0.25 time units, so a unit drive on one axis turns the spin through π/4 per slice. Watch the worst fidelity as you edit, then run the waveform to score it.
+
+**Rabi inhomogeneity** scales the transverse drive across the ensemble. **Resonance offsets** adds a constant offset along z for each spin, even during idle slices. Try comparing a simple pulse with a sequence that changes direction halfway through.
+
+### Two-qubit lab
 
 ![A Bell pair in the two-qubit lab](docs/bell-pair.jpg)
 
@@ -59,7 +83,7 @@ The two spheres display the reduced states of A and B. A maximally entangled pur
 
 In **The invisible sign**, run X on A alone. Both arrows reach the target rings, yet fidelity is zero. Choose **Compare target**. With both detectors set to Z, each state gives 01 or 10 with equal probability. Select **Try XX**. Now your pair always agrees and the target always disagrees. Changing the detector axes reveals the relative sign.
 
-The table follows the displayed state, including a paused gate or a measured copy. Cyan shows its predictions and gold shows the target. The first letter in **XY** sets A to X and the second sets B to Y. A detector’s positive result is |+⟩ in X, |+i⟩ in Y and |0⟩ in Z.
+The table follows the displayed state, including a paused gate or a measured copy. The table compares its predictions with the target. The first letter in **XY** sets A to X and the second sets B to Y. A detector’s positive result is |+⟩ in X, |+i⟩ in Y and |0⟩ in Z.
 
 When playback stops or pauses, the game suggests a setting only if it reveals a larger probability difference. It checks all nine X, Y and Z combinations, comparing the four outcome probabilities by total variation distance. Selecting **Joint state** brings back the amplitudes and measurement controls with your chosen axes. Changing axes leaves the circuit and score intact.
 
@@ -87,7 +111,7 @@ Try H then Z on **Find |+y⟩**. Choose **Peak** to see the arrow meet the targe
 
 In Sandbox, run X from |0⟩, select **Pin path**, append Z and run again. **Compare paths** shows a 100% state match and a 0% gate match. Both circuits send |0⟩ to the south pole. Select |+x⟩ to see the difference. X leaves that input in place and the extra Z sends it to |−x⟩.
 
-In the comparison, the gold point marks the pinned output. The slider moves the cyan arrow through the last run. **State match** compares the two outputs for one input. **Gate match** uses the same trace overlap as Unitary design. Both ignore global phase. Robust comparisons apply the same overrotation to both paths. Closing the comparison leaves the main playhead, draft and score untouched.
+In the comparison, the gold point marks the pinned output. The slider moves the state arrow through the last run. **State match** compares the two outputs for one input. **Gate match** uses the same trace overlap as Unitary design. Both ignore global phase. Robust comparisons apply the same overrotation to both paths. Closing the comparison leaves the main playhead, draft and score untouched.
 
 ![Three simultaneous probe trajectories and a scrubbed circuit](docs/three-probes.jpg)
 
@@ -110,7 +134,7 @@ The draft’s fidelity expansion estimates sensitivity near zero error. The smoo
 In Sandbox, select **Extended HUD** and run H from |0⟩. Start each experiment by selecting X in the readout.
 
 - **Sample 100** measures 100 independently prepared copies. Every X result is |+x⟩. Switch to Z and sample again. Each copy has equal chances of giving |0⟩ and |1⟩.
-- **Measure one** measures a single copy and opens its own sphere. The cyan arrow shows the copy and the gold point marks the original preparation. Select Z and press **Measure Z** twice. The first result has a 50% chance and the second always repeats it. Switch back to X. Both X outcomes now have a 50% chance because the Z measurement changed the state.
+- **Measure one** measures a single copy and opens its own sphere. The state arrow shows the copy and the gold point marks the original preparation. Select Z and press **Measure Z** twice. The first result has a 50% chance and the second always repeats it. Switch back to X. Both X outcomes now have a 50% chance because the Z measurement changed the state.
 
 The table shows the last three outcomes and their probabilities just before each measurement. **Fresh copy** restores the original preparation. You can also pause during a gate and measure at that angle. Closing the experiment leaves the circuit and playhead untouched.
 
@@ -137,9 +161,9 @@ The browser may store progress for the local file separately from the hosted gam
 
 ## Development
 
-The live game is a React, TypeScript, Vite and Three.js app in `web/`. The Python files at the repository root are the original prototype. See [rendering and font credits](web/ART.md).
+The live game is a React, TypeScript, Vite and Three.js app in `web/`. The Python files at the repository root are the original prototype. See [graphics, audio and font credits](web/ART.md).
 
-Use Node.js 22 as in CI. Start the local server in one terminal.
+Use a current Node.js 22 release with npm, as in CI. From the repository root, install the locked dependencies and start the local server.
 
 ```sh
 cd web
@@ -147,7 +171,7 @@ npm ci
 npm run dev
 ```
 
-Open the address printed by Vite, usually [the local game](http://127.0.0.1:5173/Quantum-Gate-Golf/). Run the checks from a second terminal with the server running on port 5173.
+Open [the local game](http://127.0.0.1:5173/Quantum-Gate-Golf/). Keep the development server bound to the loopback address. The browser tests expect port 5173. With the server running, start a second terminal at the repository root.
 
 ```sh
 cd web
@@ -158,4 +182,8 @@ npm run build
 
 To verify the single-file build, run `npm run build:offline` followed by `npm run test:offline` in `web/`. The test runs Chromium with the network disabled.
 
-The standard build writes to `web/dist/`. GitHub Actions publishes it to Pages on pushes to `main`.
+The standard build writes the game and `THIRD_PARTY_NOTICES.txt` to `web/dist/`. GitHub Actions builds and publishes that directory to Pages on pushes to `main`. Git ignores dependencies, build outputs and test captures.
+
+## Credits
+
+Coding and documentation assistance by GPT-6.3 Astra.
