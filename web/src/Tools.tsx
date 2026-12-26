@@ -92,6 +92,7 @@ export function Tools({ options, change, reset, compact = false }: Preferences &
                   <Lesson icon="replay" title="Learn from each shot">
                     Step through a finished shot to see what each gate did. In Sandbox, try H followed by H. Where do you land?
                   </Lesson>
+                  <p className="keys">Use 1–8 to add gates, R to run, Backspace to undo, and ← or → to review.</p>
                   <p>θ measures tilt from north. ϕ measures the angle around the equator from +x toward +y. At the poles, any ϕ gives the same point.</p>
                 </>
               )}

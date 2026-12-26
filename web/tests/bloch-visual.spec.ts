@@ -91,7 +91,7 @@ test("mobile circuit keeps long sequences compact without horizontal scrolling",
     await clickGate(page, gateName);
   }
 
-  const wireMetrics = await page.locator(".mobileCircuit").getByLabel("Current gate sequence").evaluate((element) => {
+  const wireMetrics = await page.locator(".circuitPanel").getByLabel("Current gate sequence").evaluate((element) => {
     const rect = element.getBoundingClientRect();
     return {
       clientWidth: element.clientWidth,
@@ -136,7 +136,7 @@ test("sandbox can add arbitrary rotation gates", async ({ page }) => {
   const rotationPanel = page.getByLabel("Sandbox custom rotation");
   await rotationPanel.getByRole("spinbutton", { name: /angle/ }).fill("180");
   await rotationPanel.getByRole("button", { name: "Add rotation" }).click();
-  await expect(page.locator(".desktopCircuit").getByLabel("Current gate sequence").getByText(/R/)).toBeVisible();
+  await expect(page.locator(".circuitPanel").getByLabel("Current gate sequence").getByText(/R/)).toBeVisible();
 
   await page.getByRole("button", { name: "RUN" }).click();
   await expect(page.getByLabel("Current result").getByText("1")).toBeVisible({ timeout: 5000 });
@@ -222,7 +222,7 @@ test("gate edits wait for RUN before revealing a result", async ({ page }) => {
 
   const puzzleStatus = page.getByLabel("Puzzle status");
   await page.getByRole("button", { name: /^H/ }).click();
-  await expect(page.locator(".desktopCircuit").getByLabel("Current gate sequence").getByText("H")).toBeVisible();
+  await expect(page.locator(".circuitPanel").getByLabel("Current gate sequence").getByText("H")).toBeVisible();
   await expect(puzzleStatus.getByText("Running")).not.toBeVisible({ timeout: 100 });
   await expect(page.getByText("Solved").first()).not.toBeVisible({ timeout: 100 });
 
@@ -282,6 +282,52 @@ test("solving the final level opens the certificate screen", async ({ page }) =>
   await expect(page.locator(".completionConfettiPiece").first()).toBeVisible();
 });
 
+
+test("shot review steps through the last run without changing the draft or awarding extra XP", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 820 });
+  await startFirstLevel(page);
+  await clickGate(page, "H");
+  await page.getByRole("button", { name: "RUN" }).click();
+  await page.getByRole("button", { name: "Next level" }).click({ timeout: 7000 });
+  await clickGate(page, "H");
+  await clickGate(page, "S");
+  await page.keyboard.press("r");
+  const review = page.getByLabel("Shot review");
+  await expect(review).toContainText("Review · 2/2", { timeout: 7000 });
+  await page.getByRole("button", { name: "Previous step" }).click();
+  await expect(review).toContainText("Review · 1/2");
+  await expect(page.getByLabel("Current result")).toContainText("50.00%");
+  await expect(page.locator(".details")).toContainText("After gate 1");
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByLabel("Current result")).toContainText("100.00%");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByText("Solved", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Replay" }).click();
+  await expect(review).toContainText("Review · 2/2", { timeout: 7000 });
+  await expect(page.getByLabel("Current gate sequence").getByRole("button")).toHaveCount(1);
+  await expect(page.locator(".wallet")).toContainText("265 XP");
+  await page.getByRole("button", { name: "Reset", exact: true }).click();
+  await expect(review).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Replay" })).toBeDisabled();
+});
+
+test("the full sandbox wire can be navigated and edited on a small phone", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Start sandbox/ }).click();
+  for (let i = 0; i < 32; i++) await page.keyboard.press(String(i % 8 + 1));
+  const wire = page.getByLabel("Current gate sequence");
+  await expect(wire.getByRole("button")).toHaveCount(8);
+  await expect(page.getByText("Gate limit reached")).toBeVisible();
+  await page.getByRole("button", { name: "Previous gates" }).click();
+  await wire.getByRole("button", { name: /^Gate 17:/ }).click();
+  await page.getByRole("button", { name: "Move X left" }).click();
+  await expect(wire.getByRole("button", { name: "Gate 16: X" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Remove X" }).click();
+  await expect(page.getByText("31/32")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
+
 async function openAndCheckScene(page: Page, name: string) {
   await startFirstLevel(page);
 
@@ -325,7 +371,7 @@ async function openAndCheckScene(page: Page, name: string) {
   expect(pixelStats.height).toBeGreaterThan(100);
   expect(pixelStats.paintedPixels).toBeGreaterThan(500);
 
-  await page.screenshot({ path: `test-results/bloch-${name}.png`, fullPage: false, timeout: 10000 });
+  await page.screenshot({ path: test.info().outputPath(`bloch-${name}.png`), fullPage: false, timeout: 10000 });
 }
 
 async function startFirstLevel(page: Page) {

@@ -52,7 +52,8 @@ export default function BlochScene(props: BlochSceneProps) {
     controls.rotateSpeed = 0.75;
     const light = new THREE.DirectionalLight(0xffffff, 2);
     light.position.set(3, 5, 4);
-    scene.add(new THREE.AmbientLight(0xeafaff, 1.45), light, sphere());
+    const globe = sphere();
+    scene.add(new THREE.AmbientLight(0xeafaff, 1.45), light, globe);
 
     const glow = glowTexture();
     const target = arrow(CORAL, glow, true);
@@ -72,6 +73,10 @@ export default function BlochScene(props: BlochSceneProps) {
       camera.bottom = -unit * height;
       camera.top = -camera.bottom;
       camera.updateProjectionMatrix();
+      const size = Math.max(.18, 63 / Math.min(width, height));
+      globe.children.forEach((item) => {
+        if (item instanceof THREE.Sprite) item.scale.set(size * 2, size, 1);
+      });
       renderer.setSize(width, height, false);
       dirty = true;
     };
@@ -317,7 +322,7 @@ function textSprite(text: string) {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.strokeStyle = "#020724";
-  ctx.lineWidth = 12;
+  ctx.lineWidth = 9;
   ctx.strokeText(text, 120, 60);
   ctx.fillStyle = "#e4f5ff";
   ctx.fillText(text, 120, 60);

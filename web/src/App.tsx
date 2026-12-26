@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { CSSProperties, DragEvent, ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import BlochScene from "./BlochScene";
 import {
   PUZZLES,
@@ -9,10 +9,7 @@ import {
   evaluatePuzzle,
   fidelityExpansionForSequence,
   formatAngles,
-  formatState,
   gateDescriptionForName,
-  gateSymbolForName,
-  isCustomRotationGate,
   isPuzzleSolved,
   puzzleCases,
   stateFromBloch,
@@ -22,12 +19,16 @@ import {
 import type { Puzzle, PuzzleCase, PuzzleResult, Vec3 } from "./quantum";
 
 import {
-  HINT_COST, RANK_XP, isPuzzleUnlocked, loadProgress, numberOrZero, puzzleModeFor,
+  HINT_COST, RANK_XP, isPuzzleUnlocked, loadProgress, numberOrZero, puzzleModeFor, modeTitle, xpForPuzzle,
   puzzlesForMode, recordWin, runCompletesWholeGame, saveProgress, type ProgressState,
 } from "./campaign";
-import { dailyPuzzle, dailyWin, loadDaily, localDay, saveDaily } from "./daily";
-import Menu from "./Menu";
-import { loadOptions, storeOptions } from "./Tools";
+import { dailyPuzzle, dailyWin, dayLabel, loadDaily, localDay, saveDaily } from "./daily";
+import Menu, { twoDigits } from "./Menu";
+import { loadOptions, storeOptions, Tools } from "./Tools";
+import { Icon } from "./Icon";
+import { Circuit } from "./Circuit";
+import { Analysis, Review, lessonFor } from "./Analysis";
+import { describeTurn, gateFamily, gateSymbolText, plainMathText, renderGateSymbol, renderMathLabel } from "./notation";
 
 const GATE_ORDER = ["X", "Y", "Z", "H", "S", "T", "SDG", "TDG"];
 const ROBUST_GATE_ORDER = ["X45", "Y45", "X90", "Y90", "XM90", "YM90", "X180", "Y180", "XM180", "YM180", "XM360"];
@@ -37,47 +38,6 @@ const DEFAULT_SANDBOX_ROTATION_AXIS_Y = "0";
 const DEFAULT_SANDBOX_ROTATION_AXIS_Z = "0";
 const DEFAULT_SANDBOX_ROTATION_ANGLE = "90";
 const AUDIO_VOLUME_MULTIPLIER = 2;
-const SUBSCRIPT_PATTERN = /_\{([^}]+)\}|_([^_\s{}()[\],;]+)/g;
-
-function mathTextParts(text: string): ReactNode[] {
-  const parts: ReactNode[] = [];
-  let lastIndex = 0;
-
-  text.replace(SUBSCRIPT_PATTERN, (match, bracedSubscript: string | undefined, simpleSubscript: string | undefined, offset: number) => {
-    if (offset > lastIndex) {
-      parts.push(text.slice(lastIndex, offset));
-    }
-    parts.push(<sub key={`sub-${offset}`}>{bracedSubscript ?? simpleSubscript}</sub>);
-    lastIndex = offset + match.length;
-    return match;
-  });
-
-  if (lastIndex < text.length) {
-    parts.push(text.slice(lastIndex));
-  }
-
-  return parts.length > 0 ? parts : [text];
-}
-
-function plainMathText(text: string): string {
-  return text.replace(SUBSCRIPT_PATTERN, (_match, bracedSubscript: string | undefined, simpleSubscript: string | undefined) => bracedSubscript ?? simpleSubscript ?? "");
-}
-
-function renderMathLabel(text: string, className = "") {
-  return <span className={["mathLabel", className].filter(Boolean).join(" ")}>{mathTextParts(text)}</span>;
-}
-
-function gateSymbolText(gateName: string): string {
-  return gateSymbolForName(gateName);
-}
-
-function isPulseGate(gateName: string): boolean {
-  return Boolean(gateDescriptionForName(gateName).toLowerCase().includes("pulse"));
-}
-
-function renderGateSymbol(gateName: string): ReactNode[] {
-  return mathTextParts(gateSymbolText(gateName));
-}
 
 const DEFAULT_SANDBOX_THETA = "0";
 const DEFAULT_SANDBOX_PHI = "0";
@@ -148,7 +108,7 @@ export default function App() {
   const [resultRevealed, setResultRevealed] = useState(false);
   const [celebrationNonce, setCelebrationNonce] = useState(0);
   const [progress, setProgress] = useState<ProgressState>(() => loadProgress());
-  const [draggedGateIndex, setDraggedGateIndex] = useState<number | null>(null);
+  const [earned, setEarned] = useState(0);
   const [sandboxThetaDegrees, setSandboxThetaDegrees] = useState(DEFAULT_SANDBOX_THETA);
   const [sandboxProbeMode, setSandboxProbeMode] = useState<SandboxProbeMode>("single");
   const [sandboxPhiDegrees, setSandboxPhiDegrees] = useState(DEFAULT_SANDBOX_PHI);
@@ -158,7 +118,6 @@ export default function App() {
   const [sandboxRotationAngleDegrees, setSandboxRotationAngleDegrees] = useState(DEFAULT_SANDBOX_ROTATION_ANGLE);
   const revealedRunKeyRef = useRef("");
   const activeRunRef = useRef<ActiveRun | null>(null);
-  const activeEntryKeyRef = useRef("");
   const runTokenRef = useRef(0);
   const audioContextRef = useRef<AudioContext | null>(null);
 
@@ -216,9 +175,6 @@ export default function App() {
   const puzzleIndex = Math.max(0, activeModePuzzles.findIndex((item) => item.id === puzzle.id));
   const allowedGateSet = useMemo(() => new Set(puzzle.allowedGates ?? (isRobust ? ROBUST_GATE_ORDER : GATE_ORDER)), [isRobust, puzzle]);
   const gateLimitReached = sequence.length >= puzzle.gateLimit;
-  const gateUsageText = isSandbox
-    ? `${sequence.length}/${puzzle.gateLimit} sandbox gates`
-    : `${sequence.length}/${puzzle.gateLimit} gates used`;
   const activeGateOrder = isRobust ? ROBUST_GATE_ORDER : GATE_ORDER;
   const visibleGateOrder = activeGateOrder.filter((gateName) => allowedGateSet.has(gateName));
   const states = useMemo(
@@ -284,32 +240,6 @@ export default function App() {
   useEffect(() => {
     saveProgress(progress);
   }, [progress]);
-
-
-  useEffect(() => {
-    if (view === "levels" || view === "complete") {
-      activeEntryKeyRef.current = "";
-      return;
-    }
-
-    const entryKey = `${view}:${puzzle.id}`;
-    if (activeEntryKeyRef.current === entryKey) {
-      return;
-    }
-
-    activeEntryKeyRef.current = entryKey;
-    setSequence([]);
-    setResetView((value) => value + 1);
-    setDisplaySequence([]);
-    setReviewStep(null);
-    setActiveGate(0);
-    setIsRunning(false);
-    setResultRevealed(false);
-    setCelebrationNonce(0);
-    activeRunRef.current = null;
-    revealedRunKeyRef.current = "";
-    setReplayNonce((current) => current + 1);
-  }, [puzzle.id, view]);
 
   useEffect(() => {
     if (!isSandbox) {
@@ -411,6 +341,7 @@ export default function App() {
       return;
     }
 
+    setResetView((value) => value + 1);
     setPuzzleId(nextPuzzleId);
     setView("play");
     clearRun();
@@ -541,53 +472,6 @@ export default function App() {
     clearRun();
   };
 
-  const removeGate = (index: number) => {
-    playClick();
-    updateDraftSequence((current) => current.filter((_, gateIndex) => gateIndex !== index));
-  };
-
-  const moveGate = (index: number, direction: -1 | 1) => {
-    playClick();
-    updateDraftSequence((current) => {
-      const nextIndex = index + direction;
-      if (nextIndex < 0 || nextIndex >= current.length) {
-        return current;
-      }
-
-      const next = [...current];
-      const [gate] = next.splice(index, 1);
-      next.splice(nextIndex, 0, gate);
-      return next;
-    });
-  };
-
-  const handleGateDragStart = (event: DragEvent<HTMLSpanElement>, index: number) => {
-    setDraggedGateIndex(index);
-    event.dataTransfer.effectAllowed = "move";
-    event.dataTransfer.setData("text/plain", String(index));
-  };
-
-  const handleGateDrop = (event: DragEvent<HTMLSpanElement>, dropIndex: number) => {
-    event.preventDefault();
-    const sourceIndex = draggedGateIndex ?? Number(event.dataTransfer.getData("text/plain"));
-    setDraggedGateIndex(null);
-
-    if (!Number.isInteger(sourceIndex) || sourceIndex === dropIndex) {
-      return;
-    }
-
-    updateDraftSequence((current) => {
-      if (sourceIndex < 0 || sourceIndex >= current.length) {
-        return current;
-      }
-
-      const next = [...current];
-      const [gate] = next.splice(sourceIndex, 1);
-      next.splice(dropIndex, 0, gate);
-      return next;
-    });
-  };
-
   const revealRunResult = () => {
     const activeRun = activeRunRef.current;
     if (!activeRun) {
@@ -620,30 +504,28 @@ export default function App() {
       setDaily((previous) => dailyWin(previous, today, activeRun.result.score, activeRun.sequence.length));
       return;
     }
+    setEarned(progress[activeRun.puzzle.id]?.xpAwarded ? 0 : xpForPuzzle(activeRun.puzzle, activeRun.sequence.length));
     setProgress((current) => ({
       ...current,
       [activeRun.puzzle.id]: recordWin(current[activeRun.puzzle.id], activeRun.puzzle, activeRun.sequence.length, activeRun.result.score),
     }));
   };
 
-  const runCircuit = () => {
-    if (sequence.length === 0 || isRunning) {
-      return;
-    }
-
+  const launch = (gates: string[], replaying: boolean) => {
+    if (!gates.length || isRunning) return;
     playClick();
-    const runSequence = [...sequence];
-    const runResult = evaluatePuzzle(puzzle, runSequence, activeOverrotationEpsilon);
-    const token = runTokenRef.current + 1;
-    runTokenRef.current = token;
+    if (window.matchMedia("(max-width: 900px)").matches) window.scrollTo(0, 0);
+    const runSequence = [...gates];
+    const result = evaluatePuzzle(puzzle, runSequence, activeOverrotationEpsilon);
     activeRunRef.current = {
-      token,
+      token: ++runTokenRef.current,
       puzzle,
       sequence: runSequence,
-      result: runResult,
-      completesWholeGame: !isDaily && puzzle.kind !== "sandbox" && isPuzzleSolved(puzzle, runResult.fidelity, runSequence.length) && runCompletesWholeGame(progress, puzzle.id),
+      result,
+      completesWholeGame: !replaying && view === "play" && isPuzzleSolved(puzzle, result.fidelity, runSequence.length)
+        && runCompletesWholeGame(progress, puzzle.id),
     };
-
+    setEarned(0);
     setDisplaySequence(runSequence);
     setReviewStep(null);
     setActiveGate(0);
@@ -653,30 +535,26 @@ export default function App() {
     setReplayNonce((current) => current + 1);
   };
 
-  const replay = () => {
-    if (displaySequence.length === 0 || isRunning) {
-      return;
-    }
+  const runCircuit = () => launch(sequence, false);
+  const replay = () => launch(displaySequence, true);
 
-    playClick();
-    const replaySequence = [...displaySequence];
-    const token = runTokenRef.current + 1;
-    runTokenRef.current = token;
-    activeRunRef.current = {
-      token,
-      puzzle,
-      sequence: replaySequence,
-      result: evaluatePuzzle(puzzle, replaySequence, activeOverrotationEpsilon),
-      completesWholeGame: false,
+  useEffect(() => {
+    if (view === "levels" || view === "complete" || isRunning) return;
+    const keyDown = (event: KeyboardEvent) => {
+      if (event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
+        document.querySelector("dialog[open]") || event.target instanceof HTMLInputElement) return;
+      const gate = visibleGateOrder[Number(event.key) - 1];
+      if (gate && !gateLimitReached) addGate(gate);
+      else if (event.key.toLowerCase() === "r") runCircuit();
+      else if (event.key === "Backspace" && sequence.length) undo();
+      else if (event.key === "ArrowLeft" && displaySequence.length) setReviewStep(Math.max(0, (reviewStep ?? displaySequence.length) - 1));
+      else if (event.key === "ArrowRight" && reviewStep !== null) setReviewStep(Math.min(displaySequence.length, reviewStep + 1));
+      else return;
+      event.preventDefault();
     };
-
-    setReviewStep(null);
-    setActiveGate(0);
-    setIsRunning(true);
-    setResultRevealed(false);
-    revealedRunKeyRef.current = "";
-    setReplayNonce((current) => current + 1);
-  };
+    window.addEventListener("keydown", keyDown);
+    return () => window.removeEventListener("keydown", keyDown);
+  });
 
   const handleAnimationComplete = () => {
     const activeRun = activeRunRef.current;
@@ -692,7 +570,7 @@ export default function App() {
     }
   };
 
-  const readoutValue = (value: string) => (resultRevealed ? value : "--");
+  const readoutValue = (value: string) => (resultRevealed || reviewStep !== null ? value : "—");
 
   const setSandboxPreset = (thetaDegrees: string, phiDegrees: string) => {
     if (isRunning) {
@@ -712,77 +590,6 @@ export default function App() {
     playClick();
     setSandboxProbeMode(mode);
   };
-
-
-  const renderCircuitPanel = (className: string) => (
-    <section className={`floatingPanel circuitPanel ${className}`} aria-label="Draft quantum circuit">
-      <div className="sectionHeader circuitHeader">
-        <h2>Circuit</h2>
-        <div className="inlineActions">
-          <button type="button" className="runButton" onClick={runCircuit} disabled={sequence.length === 0 || isRunning}>
-            RUN
-          </button>
-          <button type="button" className="textButton" onClick={undo} disabled={sequence.length === 0 || isRunning}>
-            Undo
-          </button>
-          <button type="button" className="textButton" onClick={reset} disabled={(sequence.length === 0 && displaySequence.length === 0) || isRunning}>
-            Reset
-          </button>
-        </div>
-      </div>
-      <div className={`circuitBoard ${sequence.length === 0 ? "empty" : ""} ${sequence.length > 5 ? "longCircuit" : ""}`}>
-        <span className="circuitKet circuitStartKet">{circuitStartLabel}</span>
-        <div className={`circuitWire ${sequence.length > 0 ? "filled" : ""}`} aria-label="Current gate sequence">
-          {sequence.length === 0 ? (
-            <span className="circuitEmpty">add gates</span>
-          ) : (
-            sequence.map((gateName, index) => (
-              <span
-                className={`circuitGateUnit ${isPulseGate(gateName) ? "pulseGateUnit" : ""} ${isCustomRotationGate(gateName) ? "customGateUnit" : ""} ${draggedGateIndex === index ? "dragging" : ""}`}
-                draggable={!isRunning && sequence.length > 1}
-                key={`${gateName}-${index}`}
-                onDragEnd={() => setDraggedGateIndex(null)}
-                onDragOver={(event) => event.preventDefault()}
-                onDragStart={(event) => handleGateDragStart(event, index)}
-                onDrop={(event) => handleGateDrop(event, index)}
-                aria-label={`Gate ${index + 1}: ${gateName}`}
-              >
-                <button
-                  type="button"
-                  className="circuitNudge"
-                  onClick={() => moveGate(index, -1)}
-                  disabled={index === 0 || isRunning}
-                  aria-label={`Move ${gateName} left`}
-                >
-                  &lt;
-                </button>
-                <span className={`circuitGate ${isPulseGate(gateName) ? "pulseGateSymbol" : ""} ${isCustomRotationGate(gateName) ? "customRotationGateSymbol" : ""}`} title={gateDescriptionForName(gateName)}>{renderGateSymbol(gateName)}</span>
-                <button
-                  type="button"
-                  className="circuitRemove"
-                  onClick={() => removeGate(index)}
-                  disabled={isRunning}
-                  aria-label={`Remove ${gateName}`}
-                >
-                  x
-                </button>
-                <button
-                  type="button"
-                  className="circuitNudge"
-                  onClick={() => moveGate(index, 1)}
-                  disabled={index === sequence.length - 1 || isRunning}
-                  aria-label={`Move ${gateName} right`}
-                >
-                  &gt;
-                </button>
-              </span>
-            ))
-          )}
-        </div>
-        <span className="circuitKet circuitEndKet">{circuitEndLabel}</span>
-      </div>
-    </section>
-  );
 
   if (view === "complete") {
     return (
@@ -818,313 +625,278 @@ export default function App() {
     );
   }
 
+  const menu = () => { playClick(); setView("levels"); };
+  const step = reviewStep ?? displaySequence.length;
+  const showReview = Boolean(displaySequence.length) && (resultRevealed || isRunning || reviewStep !== null);
+  const inspect = reviewStep !== null && reviewStep < displaySequence.length;
+  const viewing = inspect ? evaluatePuzzle(puzzle, displaySequence.slice(0, step), activeOverrotationEpsilon) :
+    isRunning && !resultRevealed ? evaluatePuzzle(puzzle, [], activeOverrotationEpsilon) : result;
+  const isDesign = puzzleKind === "gate-design";
+  const wonDaily = isDaily && daily?.day === today;
+  const levelName = isDaily ? dayLabel(today) : isSandbox ? "Free play" : `Level ${twoDigits(puzzleIndex + 1)} / ${twoDigits(activeModePuzzles.length)}`;
+  const theme = isSandbox ? "sandbox" : isDaily ? "daily" : activePuzzleMode;
+  const best = isDaily ? wonDaily ? daily : null : progress[puzzle.id];
+  const caption = isSandbox ? "Sandbox" : isDaily ? "Daily shot" : modeTitle(activePuzzleMode);
+
   return (
-    <div className="appShell playMode">
-      <main className="sceneStage">
-        <BlochScene
-          keyVectors={keyVectors}
-          gateSequence={displaySequence}
-          gateErrorEpsilon={activeOverrotationEpsilon}
-          targetVector={isSandbox || puzzleKind === "gate-design" ? null : result.targetBloch}
-          probeKeyVectors={probeKeyVectors}
-          solved={solved}
-          speed={options.speed}
-          reviewStep={reviewStep}
-          resetView={resetView}
-          onGate={setActiveGate}
-          replayNonce={replayNonce}
-          onAnimationNearEnd={revealRunResult}
-          onAnimationComplete={handleAnimationComplete}
-        />
-
-        {celebrationNonce > 0 ? (
-          <div className="celebrationBurst" key={celebrationNonce} aria-hidden="true">
-            <div className="celebrationCore">Solved</div>
-            {CELEBRATION_BITS.map((bit, index) => (
-              <span
-                className="celebrationBit"
-                key={index}
-                style={
-                  {
-                    "--delay": bit.delay,
-                    "--rotation": bit.rotation,
-                    "--x": bit.x,
-                    "--y": bit.y,
-                  } as CSSProperties
-                }
-              />
-            ))}
-          </div>
-        ) : null}
-
-        <section className="floatingPanel statusPanel" aria-label="Puzzle status">
-          <span className={`statusPill ${solved ? "solved" : !isSandbox && resultRevealed ? "failed" : isRunning ? "running" : isSandbox ? "sandbox" : ""}`}>
-            {statusText}
-          </span>
-          <h1>{renderMathLabel(puzzle.title)}</h1>
-          {!isRobust ? <p>{renderMathLabel(puzzle.mission ?? "Choose gates that move the starting state to the target on the Bloch sphere.")}</p> : null}
-          <p className="objectiveMeta">
-            {isSandbox
-              ? `Free build cap: ${puzzle.gateLimit} gates.`
-              : `Gate limit: ${puzzle.gateLimit} ${puzzle.gateLimit === 1 ? "gate" : "gates"}.`}
-          </p>
-          {unitarySpec ? (
-            <p className="unitarySpecMeta">
-              <strong>Target unitary:</strong>
-              <span>{unitarySpec}</span>
-            </p>
-          ) : null}
-          {puzzle.gateSetLabel && !isRobust ? <p className="gateSetMeta">{puzzleKind === "gate-design" ? "Challenge" : "Gate set"}: {renderMathLabel(puzzle.gateSetLabel)}</p> : null}
-          {solved && nextLevel ? (
-            <button type="button" className="primaryButton compactButton" onClick={() => startPuzzle(nextLevel.id)}>
-              Next level
-            </button>
-          ) : null}
-        </section>
-
-        {renderCircuitPanel("desktopCircuit")}
-
-
-        <section className="floatingPanel readoutPanel" aria-label="Current result">
-          <div>
-            <span>{isSandbox ? "Gates" : puzzleKind === "gate-design" ? "Gate fidelity" : "Fidelity"}</span>
-            <strong>{isSandbox ? readoutValue(String(displaySequence.length)) : readoutValue(`${((puzzleKind === "gate-design" ? result.gateFidelity : result.fidelity) * 100).toFixed(2)}%`)}</strong>
-          </div>
-          <div>
-            <span>{isSandbox ? "Mode" : puzzleKind === "gate-design" ? "Gates" : "Error"}</span>
-            <strong>{isSandbox ? "Free" : puzzleKind === "gate-design" ? readoutValue(`${displaySequence.length}/${puzzle.gateLimit}`) : readoutValue(`${result.angularErrorDegrees.toFixed(1)} deg`)}</strong>
-          </div>
-          <div>
-            <span>Score</span>
-            <strong>{isSandbox ? "--" : readoutValue(String(result.score))}</strong>
-          </div>
-        </section>
-      </main>
-
-      <aside className="controlPanel">
-        <div className="panelHeader gamePanelHeader">
-          <p className="eyebrow">Qubit Golf</p>
-          <button type="button" className="menuButton" onClick={() => { playClick(); setView("levels"); }}>
-            Main menu
-          </button>
-          <h2>{isSandbox ? "Sandbox controls" : isRobust ? "Robust controls" : "Gate controls"}</h2>
-          <div className="panelLevelMeta">
-            <span>{isSandbox ? "Free play" : isDaily ? "Daily shot" : `Level ${puzzleIndex + 1} of ${activeModePuzzles.length}`}</span>
-          </div>
+    <div className={`game ${theme}`}>
+      <header className="gameHeader">
+        <div className="row">
+          <button className="tool" onClick={menu} aria-label="Main menu" title="Main menu"><Icon name="back" /></button>
+          <span className="brand">QUBIT <b>GOLF</b></span>
+          <span className="courseLabel">{caption}</span>
+          <span className="levelNo">{levelName}</span>
         </div>
-
-        {isSandbox ? (
-          <section className="panelSection sandboxStatePanel" aria-label="Sandbox initial state">
-            <div className="sectionHeader">
-              <h3>Initial state</h3>
-              <span className="sandboxStateKet">{sandboxProbeMode === "trio" ? "probes" : "|ψ₀⟩"}</span>
-            </div>
-            <div className="sandboxProbeToggle" role="group" aria-label="Sandbox probe view">
-              <button type="button" className={sandboxProbeMode === "single" ? "active" : ""} onClick={() => setSandboxProbeView("single")} disabled={isRunning}>Single state</button>
-              <button type="button" className={sandboxProbeMode === "trio" ? "active" : ""} onClick={() => setSandboxProbeView("trio")} disabled={isRunning}>Unitary probes</button>
-            </div>
-            {sandboxProbeMode === "single" ? (
-            <>
-            <div className="angleInputGrid">
-              <label>
-                <span>θ (deg)</span>
-                <input
-                  type="number"
-                  min="0"
-                  max="180"
-                  step="1"
-                  value={sandboxThetaDegrees}
-                  onChange={(event) => setSandboxThetaDegrees(event.target.value)}
-                  disabled={isRunning}
-                />
-              </label>
-              <label>
-                <span>φ (deg)</span>
-                <input
-                  type="number"
-                  step="1"
-                  value={sandboxPhiDegrees}
-                  onChange={(event) => setSandboxPhiDegrees(event.target.value)}
-                  disabled={isRunning}
-                />
-              </label>
-            </div>
-            <p className="sandboxStateReadout">{formatAngles(blochVector(sandboxInitialState))}</p>
-            <div className="presetRow" aria-label="Initial state presets">
-              <button type="button" className="statePresetButton" onClick={() => setSandboxPreset("0", "0")} disabled={isRunning}>|0⟩</button>
-              <button type="button" className="statePresetButton" onClick={() => setSandboxPreset("90", "0")} disabled={isRunning}>|+x⟩</button>
-              <button type="button" className="statePresetButton" onClick={() => setSandboxPreset("90", "90")} disabled={isRunning}>|+y⟩</button>
-            </div>
-            </>
-            ) : (
-              <div className="sandboxProbeList" aria-label="Sandbox unitary probes">
-                <span>|0⟩</span>
-                <span>|+x⟩</span>
-                <span>|+y⟩</span>
+        <Tools options={options} change={setOptions} compact />
+      </header>
+      <div className="playArea">
+        <main className="sceneStage">
+          <div className="horizon landscape" aria-hidden="true" />
+          <section className="statusPanel" aria-label="Puzzle status">
+            <div>
+              <div className="goal">
+                <Icon name={isSandbox ? "flask" : "flag"} size={17} />
+                {isSandbox ? "Experiment" : "Objective"}
+                <span>{isRobust ? `Use exactly ${puzzle.gateLimit} gates` : `Gate limit: ${puzzle.gateLimit}`}</span>
+                {!isSandbox && <span>≥ {(puzzleSuccessThreshold * 100).toFixed(1)}%</span>}
               </div>
+              <h1>{renderMathLabel(puzzle.title)}</h1>
+              {unitarySpec ? (
+                <p className="unitarySpec"><strong>Target unitary:</strong><span>{unitarySpec}</span></p>
+              ) : isRobust ? (
+                <p>|0⟩ → {puzzle.id === "robust_bit_flip" ? "|1⟩" : "|+x⟩"}</p>
+              ) : isDaily ? (
+                <p>Reach the coral target. New puzzle at midnight.</p>
+              ) : (
+                <p>{isSandbox ? "Try a circuit or create a custom rotation." : "Rotate |0⟩ onto the coral target."}</p>
+              )}
+              {isRobust && <p aria-label="Robust overrotation error" className="robustError">
+                <span>Fractional overrotation: ε = {activeOverrotationEpsilon}</span>
+              </p>}
+            </div>
+            <div className="missionState" aria-live="polite">
+              <span className={`statusPill ${solved ? "solved" : isRunning ? "running" : resultRevealed && !isSandbox ? "failed" : ""}`}>
+                {solved && <Icon name="check" size={16} />}{statusText}
+              </span>
+              {solved && !!earned && <strong className="award">+{earned} XP</strong>}
+              {solved && isDaily && <strong className="award">{daily?.streak} day streak</strong>}
+              {solved && (
+                <button className="primaryButton next" onClick={() => nextLevel ? startPuzzle(nextLevel.id) : menu()}>
+                  {nextLevel ? "Next level" : "Courses"} <Icon name="arrow" size={17} />
+                </button>
+              )}
+            </div>
+          </section>
+          <div className="stage">
+            <BlochScene
+              keyVectors={keyVectors}
+              gateSequence={displaySequence}
+              gateErrorEpsilon={activeOverrotationEpsilon}
+              targetVector={isSandbox || puzzleKind === "gate-design" ? null : result.targetBloch}
+              probeKeyVectors={probeKeyVectors}
+              solved={solved}
+              speed={options.speed}
+              reviewStep={reviewStep}
+              resetView={resetView}
+              onGate={(index) => {
+                setActiveGate(index);
+                const turn = displaySequence[index];
+                playTone(330 + GATE_ORDER.concat(ROBUST_GATE_ORDER).indexOf(turn) * 22, .18, .012);
+              }}
+              replayNonce={replayNonce}
+              onAnimationNearEnd={revealRunResult}
+              onAnimationComplete={handleAnimationComplete}
+            />
+
+            {solved && celebrationNonce > 0 ? (
+              <div className="celebrationBurst" key={celebrationNonce} aria-hidden="true">
+                {CELEBRATION_BITS.map((bit, index) => (
+                  <span
+                    className="celebrationBit"
+                    key={index}
+                    style={
+                      {
+                        "--delay": bit.delay,
+                        "--rotation": bit.rotation,
+                        "--x": bit.x,
+                        "--y": bit.y,
+                      } as CSSProperties
+                    }
+                  />
+                ))}
+              </div>
+            ) : null}
+            <div className="legend">
+              {showProbeVectors ? activePuzzleCases.map((probe) => (
+                <span key={probe.label}><i className="dot" />{probe.startLabel}</span>
+              )) : (
+                <><span><i className="dot" />Qubit</span>{!isSandbox && <span><i className="dot goalDot" />Target</span>}</>
+              )}
+            </div>
+            <button className="tool centerView" aria-label="Center view" title="Center view" onClick={() => setResetView((n) => n + 1)}><Icon name="aim" /></button>
+          </div>
+          <section className="telemetry">
+            <div className="metrics" role="group" aria-label="Current result">
+              {isSandbox ? (
+                <>
+                  <div><small>Gates</small><b>{readoutValue(String(step))}</b></div>
+                  <div><small>Mode</small><b>{showProbeVectors ? "Unitary" : "Single"}</b></div>
+                </>
+              ) : (
+                <>
+                  <div><small>{inspect ? "Step fidelity" : isDesign ? "Gate fidelity" : "Fidelity"}</small><b>{readoutValue((viewing.fidelity * 100).toFixed(2) + "%")}</b></div>
+                  <div><small>{isDesign ? "Gates" : "Error"}</small><b>{readoutValue(isDesign ? step + "/" + puzzle.gateLimit : viewing.angularErrorDegrees.toFixed(1) + "°")}</b></div>
+                  <div><small>{inspect ? "Final score" : "Score"}</small><b>{readoutValue(String(result.score))}</b></div>
+                </>
+              )}
+            </div>
+            {showReview ? (
+              <Review gates={displaySequence} step={isRunning ? activeGate + 1 : step} running={isRunning} setStep={setReviewStep} epsilon={activeOverrotationEpsilon} />
+            ) : (
+              <div className="orbitHint"><Icon name="orbit" /> Drag to orbit</div>
             )}
           </section>
-        ) : null}
-
-        {isSandbox ? (
-          <section className="panelSection sandboxRotationPanel" aria-label="Sandbox custom rotation">
-            <div className="sectionHeader">
-              <h3>Custom rotation</h3>
-              <span className="sandboxStateKet">{renderMathLabel(sandboxCustomRotationLabel)}</span>
+        </main>
+        <aside className="deck">
+          <Circuit
+            draft={sequence} played={displaySequence} limit={puzzle.gateLimit} start={circuitStartLabel}
+            end={circuitEndLabel} running={isRunning} click={playClick}
+            active={isRunning ? activeGate : null}
+            edit={updateDraftSequence} undo={undo} reset={reset} run={runCircuit} replay={replay}
+          />
+          <section className="palette">
+            <div className="row spread">
+              <h2><Icon name="cube" />{isRobust ? "Pulses" : "Gates"}</h2>
+              <small>{gateLimitReached ? "Gate limit reached" : isDaily ? "Daily set" : puzzle.gateSetLabel}</small>
             </div>
-            <div className="angleInputGrid axisInputGrid" aria-label="Rotation axis">
-              <label>
-                <span>n_x</span>
-                <input type="number" step="0.1" value={sandboxRotationAxisX} onChange={(event) => setSandboxRotationAxisX(event.target.value)} disabled={isRunning} />
-              </label>
-              <label>
-                <span>n_y</span>
-                <input type="number" step="0.1" value={sandboxRotationAxisY} onChange={(event) => setSandboxRotationAxisY(event.target.value)} disabled={isRunning} />
-              </label>
-              <label>
-                <span>n_z</span>
-                <input type="number" step="0.1" value={sandboxRotationAxisZ} onChange={(event) => setSandboxRotationAxisZ(event.target.value)} disabled={isRunning} />
-              </label>
+            <div className="gateGrid" style={{ "--columns": [3, 5, 6].includes(visibleGateOrder.length) ? 3 : 4 } as CSSProperties}>
+              {visibleGateOrder.map((gateName, index) => {
+                const description = gateDescriptionForName(gateName);
+                return (
+                  <button
+                    key={gateName}
+                    aria-label={plainMathText(gateSymbolText(gateName)) + " " + description}
+                    title={description + " · " + describeTurn(gateName) + " (" + (index + 1) + ")"}
+                    className={"gateButton " + gateFamily(gateName)}
+                    onClick={() => addGate(gateName)}
+                    disabled={isRunning || gateLimitReached}
+                  >
+                    <span>{renderGateSymbol(gateName)}</span>
+                    <small>{isRobust ? describeTurn(gateName).split(" ")[0] : description}</small>
+                  </button>
+                );
+              })}
             </div>
-            <div className="angleInputGrid rotationInputGrid">
-              <label>
-                <span>angle (deg)</span>
-                <input type="number" step="1" value={sandboxRotationAngleDegrees} onChange={(event) => setSandboxRotationAngleDegrees(event.target.value)} disabled={isRunning} />
-              </label>
-              <button type="button" className="primaryButton compactButton sandboxRotationButton" onClick={addSandboxCustomRotation} disabled={isRunning || gateLimitReached || !sandboxCustomRotationGate}>
-                Add rotation
-              </button>
-            </div>
-            <p className="sandboxStateReadout">Axis is normalized automatically.</p>
           </section>
-        ) : null}
+          {resultRevealed && !isSandbox && <div role="status" className="coach"><Icon name="bulb" />{lessonFor(puzzle, result, displaySequence, solved)}</div>}
+          <Analysis
+            puzzle={puzzle}
+            result={viewing}
+            probes={showProbeVectors}
+            unitary={unitarySpec}
+            step={isRunning && !resultRevealed ? 0 : step}
+            show={resultRevealed || reviewStep !== null}
+            expansion={isRobust && (robustFidelityExpansion ? formatFidelityExpansion(robustFidelityExpansion) : "Add gates to estimate.")}
+          />
+          {isSandbox ? <div className="sandboxTools">
+            <section className="panelSection sandboxStatePanel" aria-label="Sandbox initial state">
+                <div className="sectionHeader">
+                  <h3>Initial state</h3>
+                  <span className="sandboxStateKet">{sandboxProbeMode === "trio" ? "probes" : "|ψ₀⟩"}</span>
+                </div>
+                <div className="sandboxProbeToggle" role="group" aria-label="Sandbox probe view">
+                  <button type="button" className={sandboxProbeMode === "single" ? "active" : ""} onClick={() => setSandboxProbeView("single")} disabled={isRunning}>Single state</button>
+                  <button type="button" className={sandboxProbeMode === "trio" ? "active" : ""} onClick={() => setSandboxProbeView("trio")} disabled={isRunning}>Unitary probes</button>
+                </div>
+                {sandboxProbeMode === "single" ? (
+                <>
+                <div className="angleInputGrid">
+                  <label>
+                    <span>θ (deg)</span>
+                    <input
+                      type="number"
+                      min="0"
+                      max="180"
+                      step="1"
+                      value={sandboxThetaDegrees}
+                      onChange={(event) => setSandboxThetaDegrees(event.target.value)}
+                      disabled={isRunning}
+                    />
+                  </label>
+                  <label>
+                    <span>φ (deg)</span>
+                    <input
+                      type="number"
+                      step="1"
+                      value={sandboxPhiDegrees}
+                      onChange={(event) => setSandboxPhiDegrees(event.target.value)}
+                      disabled={isRunning}
+                    />
+                  </label>
+                </div>
+                <p className="sandboxStateReadout">{formatAngles(blochVector(sandboxInitialState))}</p>
+                <div className="presetRow" aria-label="Initial state presets">
+                  <button type="button" className="statePresetButton" onClick={() => setSandboxPreset("0", "0")} disabled={isRunning}>|0⟩</button>
+                  <button type="button" className="statePresetButton" onClick={() => setSandboxPreset("90", "0")} disabled={isRunning}>|+x⟩</button>
+                  <button type="button" className="statePresetButton" onClick={() => setSandboxPreset("90", "90")} disabled={isRunning}>|+y⟩</button>
+                </div>
+                </>
+                ) : (
+                  <div className="sandboxProbeList" aria-label="Sandbox unitary probes">
+                    <span>|0⟩</span>
+                    <span>|+x⟩</span>
+                    <span>|+y⟩</span>
+                  </div>
+                )}
+              </section>
 
-        {isRobust ? (
-          <section className="panelSection robustErrorPanel" aria-label="Robust overrotation error">
-            <p className="fixedErrorLine">Fractional overrotation: <span>{"\u03b5 = "}{activeOverrotationEpsilon.toFixed(1)}</span></p>
-          </section>
-        ) : null}
-
-        {renderCircuitPanel("mobileCircuit")}
-
-        <section className="panelSection gatesSection">
-          <div className="sectionHeader">
-            <h3>Gates</h3>
-            <button type="button" className="textButton" onClick={replay} disabled={displaySequence.length === 0 || isRunning}>
-              Replay
-            </button>
-          </div>
-          <p className="gateSetNote">{isSandbox ? `Sandbox mode - all standard gates - ${gateUsageText}` : isRobust ? gateUsageText : <>{puzzleKind === "gate-design" ? "Challenge" : "Gate set"}: {renderMathLabel(puzzle.gateSetLabel ?? "All gates available")} - {gateUsageText}</>}</p>
-          <div className="gateGrid">
-            {visibleGateOrder.map((gateName) => {
-              const gateDescription = gateDescriptionForName(gateName);
-              return (
-              <button
-                key={gateName}
-                type="button"
-                className={`gateButton ${gateLimitReached ? "limitGate" : ""}`}
-                onClick={() => addGate(gateName)}
-                disabled={isRunning || gateLimitReached}
-              >
-                <span className={isPulseGate(gateName) ? "pulseGateButtonSymbol" : ""}>{renderGateSymbol(gateName)}</span>
-                <small>{gateLimitReached ? "Gate limit reached" : gateDescription}</small>
-              </button>
-              );
-            })}
-          </div>
-        </section>
-        <section className="panelSection details">
-          <h3>Readout</h3>
-          <dl>
-            {!isSandbox && puzzleKind !== "gate-design" ? (
-              <div>
-                <dt>Target</dt>
-                <dd className="mathReadout">{formatAngles(result.targetBloch)}</dd>
-              </div>
-            ) : null}
-            {isSandbox ? (
-              <div>
-                <dt>{sandboxProbeMode === "trio" ? "Initial probes" : "Initial"}</dt>
-                <dd className="mathReadout">{sandboxProbeMode === "trio" ? "|0⟩, |+x⟩, |+y⟩" : formatAngles(blochVector(sandboxInitialState))}</dd>
-              </div>
-            ) : null}
-            {puzzleKind !== "gate-design" ? (
-              <div>
-                <dt>Current</dt>
-                <dd className="mathReadout">{resultRevealed ? (sandboxProbeMode === "trio" && isSandbox ? `${result.cases.length} probe outputs` : formatAngles(result.finalBloch)) : isSandbox ? (sandboxProbeMode === "trio" ? "Run circuit to transform all probes." : formatAngles(blochVector(sandboxInitialState))) : "Run circuit to reveal."}</dd>
-              </div>
-            ) : null}
-            {isRobust ? (
-              <div>
-                <dt className="fidelityExpansionLabel">Fidelity expansion</dt>
-                <dd className="mathReadout">{robustFidelityExpansion ? formatFidelityExpansion(robustFidelityExpansion) : "Add gates to estimate."}</dd>
-              </div>
-            ) : null}
-            {isSandbox && sandboxProbeMode === "trio" ? (
-              <div>
-                <dt>Probe outputs</dt>
-                <dd className="probeCaseList">
-                  {result.cases.map((caseResult) => (
-                    <span className="probeCase" key={caseResult.label}>
-                      <strong>{caseResult.label}</strong>
-                      <em>{caseResult.startLabel} → {resultRevealed ? formatAngles(caseResult.finalBloch) : "waiting for run"}</em>
-                    </span>
-                  ))}
-                </dd>
-              </div>
-            ) : puzzleKind !== "gate-design" ? (
-              <div>
-                <dt>State</dt>
-                <dd>{resultRevealed ? formatState(result.finalState) : isSandbox ? formatState(sandboxInitialState) : "Run circuit to reveal."}</dd>
-              </div>
-            ) : null}
-            {puzzleKind === "gate-design" ? (
-              <>
-              <div>
-                <dt>Target unitary</dt>
-                <dd className="mathReadout">{unitarySpec ?? "No target unitary specified."}</dd>
-              </div>
-              <div>
-                <dt>Gate fidelity</dt>
-                <dd className="mathReadout">{readoutValue(`${(result.gateFidelity * 100).toFixed(2)}%`)}</dd>
-              </div>
-              <div>
-                <dt>Probe tests</dt>
-                <dd className="probeCaseList">
-                  {result.cases.map((caseResult) => (
-                    <span
-                      className={`probeCase ${resultRevealed ? (caseResult.fidelity >= puzzleSuccessThreshold ? "pass" : "fail") : ""}`}
-                      key={caseResult.label}
-                    >
-                      <strong>{caseResult.label}</strong>
-                      <em>{renderMathLabel(`${caseResult.startLabel} \u2192 ${caseResult.targetLabel}`)}</em>
-                      <b>{resultRevealed ? `${(caseResult.fidelity * 100).toFixed(1)}%` : "--"}</b>
-                    </span>
-                  ))}
-                </dd>
-              </div>
-              </>
-            ) : null}
-          </dl>
-        </section>
-
-        {!isSandbox && !isDaily ? (
-        <section className="panelSection hintBox">
-          <p className="hintWallet">Rank {rank} / {availableXp} XP</p>
-          <div className="sectionHeader">
-            <h3>Gate hint</h3>
-            <button
-              type="button"
-              className="textButton"
-              onClick={buyGateHint}
-              disabled={availableXp < HINT_COST || gateLimitReached || isRunning}
-            >
-              Spend {HINT_COST} XP
-            </button>
-          </div>
-        </section>
-        ) : null}
-      </aside>
+            <section className="panelSection sandboxRotationPanel" aria-label="Sandbox custom rotation">
+                <div className="sectionHeader">
+                  <h3>Custom rotation</h3>
+                  <span className="sandboxStateKet">{renderMathLabel(sandboxCustomRotationLabel)}</span>
+                </div>
+                <div className="angleInputGrid axisInputGrid" aria-label="Rotation axis">
+                  <label>
+                    <span>n<sub>x</sub></span>
+                    <input type="number" step="0.1" value={sandboxRotationAxisX} onChange={(event) => setSandboxRotationAxisX(event.target.value)} disabled={isRunning} />
+                  </label>
+                  <label>
+                    <span>n<sub>y</sub></span>
+                    <input type="number" step="0.1" value={sandboxRotationAxisY} onChange={(event) => setSandboxRotationAxisY(event.target.value)} disabled={isRunning} />
+                  </label>
+                  <label>
+                    <span>n<sub>z</sub></span>
+                    <input type="number" step="0.1" value={sandboxRotationAxisZ} onChange={(event) => setSandboxRotationAxisZ(event.target.value)} disabled={isRunning} />
+                  </label>
+                </div>
+                <div className="angleInputGrid rotationInputGrid">
+                  <label>
+                    <span>angle (deg)</span>
+                    <input type="number" step="1" value={sandboxRotationAngleDegrees} onChange={(event) => setSandboxRotationAngleDegrees(event.target.value)} disabled={isRunning} />
+                  </label>
+                  <button type="button" className="primaryButton compactButton sandboxRotationButton" onClick={addSandboxCustomRotation} disabled={isRunning || gateLimitReached || !sandboxCustomRotationGate}>
+                    Add rotation
+                  </button>
+                </div>
+                <p className="sandboxStateReadout">{sandboxCustomRotationGate ? "Axis is normalized automatically." : "Choose a nonzero rotation axis."}</p>
+              </section>
+          </div> : (
+            <section className="hintBox">
+              <div><small>Personal best</small><strong>{best?.bestScore || "—"} {best?.bestGates ? `· ${best.bestGates} gate${best.bestGates === 1 ? "" : "s"}` : ""}</strong></div>
+              {isDaily ? (
+                <div><small>Day streak</small><strong>{daily && daily.day >= today - 1 ? daily.streak : 0}</strong></div>
+              ) : (
+                <div className="wallet">
+                  <small>Rank {rank} · {availableXp} XP</small>
+                  <button className="textButton" onClick={buyGateHint} disabled={availableXp < HINT_COST || gateLimitReached || isRunning}>
+                    <Icon name="bulb" size={16} />Gate hint · {HINT_COST} XP
+                  </button>
+                </div>
+              )}
+            </section>
+          )}
+        </aside>
+      </div>
     </div>
   );
 }
@@ -1181,7 +953,7 @@ function CompletionScreen({
           <button type="button" className="primaryButton" onClick={showLevels}>
             Level menu
           </button>
-          <button type="button" className="menuButton" onClick={replayFinal}>
+          <button type="button" className="quiet" onClick={replayFinal}>
             Replay finale
           </button>
           <button type="button" className="textButton resetProgressButton" onClick={resetProgress}>
