@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { EXPERIMENTS, brightPort, probeCoherence, gateInfo, simulateExperiment, waveformGate, waveformInfo } from "../src/dynamics";
+import { jointTrajectory, pathTrajectory } from "../src/interferenceState";
 import { blochVector, sequenceMatrix, sequenceStates, type Vec3 } from "../src/quantum";
 
 function experiment(id: string) {
@@ -240,4 +241,26 @@ test("the Ramsey probe and opposite points on the slit screen agree with the Had
       expect(brightPort(overlap, phase + 180)).toBeCloseTo(1 - expected, 12);
     }
   }
+});
+
+test("the path and spin reductions describe the same pre-readout state at every pulse fraction", () => {
+  const run = simulateExperiment(experiment("phase-dark"), ["X180", "X180"]);
+  const pair = jointTrajectory(run);
+  const path = pathTrajectory(run);
+  for (const t of [0, .125, .25, .5, .75, 1]) {
+    const f = pair.at(t);
+    const theta = Math.PI * t;
+    vectorNear(f.a, [Math.cos(theta), 0, 0]);
+    vectorNear(path.at(t).mean, f.a);
+    vectorNear(f.b, [0, -.5 * Math.sin(2 * theta), Math.cos(theta) ** 2]);
+    expect(f.probabilities.reduce((x, y) => x + y)).toBeCloseTo(1, 12);
+    expect(f.concurrence).toBeCloseTo(Math.sin(theta), 12);
+    expect(f.concurrence ** 2 + path.at(t).coherence ** 2).toBeCloseTo(1, 12);
+    expect(run.at(t).probability).toBeCloseTo((1 + f.a[0]) / 2, 12);
+  }
+  expect(pair.at(1).state[2].re).toBeCloseTo(-Math.SQRT1_2, 12);
+  const quarter = experiment("phase-quadrature");
+  const turn = simulateExperiment(quarter, quarter.solution);
+  vectorNear(pathTrajectory(turn).final.mean, [0, 1, 0]);
+  expect(jointTrajectory(turn).at(1).state[2].im).toBeCloseTo(Math.SQRT1_2, 12);
 });
