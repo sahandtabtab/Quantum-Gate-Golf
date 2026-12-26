@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { recordWin, xpForPuzzle } from "../src/campaign";
 import { dailyPuzzle, dailyWin, localDay } from "../src/daily";
-import { PUZZLES, evaluatePuzzle, isPuzzleSolved } from "../src/quantum";
+import { PUZZLES, blochVector, evaluatePuzzle, gateRotation, isPuzzleSolved, puzzleCases, rotateBlochVector, sequenceStates, customRotationGateName } from "../src/quantum";
 
 test("every campaign solution clears its actual challenge within the palette and gate cap", () => {
   for (const puzzle of PUZZLES) {
@@ -39,4 +39,21 @@ test("daily shots are repeatable, reachable and independent of campaign progress
   expect(replay).toMatchObject({ streak: 1, bestGates: 3, bestScore: 1275 });
   expect(dailyWin(replay, today + 1, 1200, 5).streak).toBe(2);
   expect(dailyWin(replay, today + 2, 1200, 5).streak).toBe(1);
+});
+
+test("physical rotations land on the simulated states for each probe and pulse", () => {
+  for (const puzzle of PUZZLES) {
+    const epsilon = puzzle.robust ? .1 : 0;
+    const gates = puzzle.solution.concat(puzzle.allowedGates ?? [], [customRotationGateName([3, -4, 7], -450)]);
+    for (const probe of puzzleCases(puzzle)) {
+      const states = sequenceStates(gates, probe.startState, epsilon);
+      const errors = gates.map((gate, i) => {
+        const rotation = gateRotation(gate);
+        const end = rotateBlochVector(blochVector(states[i]), rotation, 1 + epsilon);
+        const expected = blochVector(states[i + 1]);
+        return Math.max(...end.map((component, j) => Math.abs(component - expected[j])));
+      });
+      expect(Math.max(...errors), puzzle.id).toBeLessThan(1e-9);
+    }
+  }
 });

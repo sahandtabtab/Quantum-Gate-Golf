@@ -141,9 +141,9 @@ export default function App() {
   const [sequence, setSequence] = useState<string[]>([]);
   const [displaySequence, setDisplaySequence] = useState<string[]>([]);
   const [replayNonce, setReplayNonce] = useState(0);
-  const [animationMode, setAnimationMode] = useState<"to-final" | "replay">("to-final");
-  const [showTrajectory, setShowTrajectory] = useState(false);
-  const [, setAnimationLabel] = useState("Idle");
+  const [reviewStep, setReviewStep] = useState<number | null>(null);
+  const [activeGate, setActiveGate] = useState(0);
+  const [resetView, setResetView] = useState(0);
   const [isRunning, setIsRunning] = useState(false);
   const [resultRevealed, setResultRevealed] = useState(false);
   const [celebrationNonce, setCelebrationNonce] = useState(0);
@@ -299,9 +299,10 @@ export default function App() {
 
     activeEntryKeyRef.current = entryKey;
     setSequence([]);
+    setResetView((value) => value + 1);
     setDisplaySequence([]);
-    setAnimationMode("to-final");
-    setShowTrajectory(false);
+    setReviewStep(null);
+    setActiveGate(0);
     setIsRunning(false);
     setResultRevealed(false);
     setCelebrationNonce(0);
@@ -316,8 +317,8 @@ export default function App() {
     }
 
     setDisplaySequence([]);
-    setAnimationMode("to-final");
-    setShowTrajectory(false);
+    setReviewStep(null);
+    setActiveGate(0);
     setIsRunning(false);
     setResultRevealed(false);
     activeRunRef.current = null;
@@ -392,12 +393,11 @@ export default function App() {
     playTone(196, 0.16, 0.016, 0.11, "triangle");
   };
 
-  const clearRun = (label: string) => {
+  const clearRun = () => {
     setSequence([]);
     setDisplaySequence([]);
-    setAnimationMode("to-final");
-    setShowTrajectory(false);
-    setAnimationLabel(label);
+    setReviewStep(null);
+    setActiveGate(0);
     setIsRunning(false);
     setResultRevealed(false);
     revealedRunKeyRef.current = "";
@@ -413,21 +413,21 @@ export default function App() {
 
     setPuzzleId(nextPuzzleId);
     setView("play");
-    clearRun("Build circuit");
+    clearRun();
   };
 
   const startSandbox = () => {
     playClick();
     setPuzzleId(SANDBOX_PUZZLE.id);
     setView("sandbox");
-    clearRun("Sandbox");
+    clearRun();
   };
 
   const startDaily = () => {
     playClick();
     setToday(localDay());
     setView("daily");
-    clearRun("Daily shot");
+    clearRun();
   };
 
   const resetProgress = () => {
@@ -441,22 +441,19 @@ export default function App() {
     setDaily(null);
     setPuzzleId(PUZZLES[0]?.id ?? "plus_x");
     setView("levels");
-    clearRun("Progress reset");
+    clearRun();
   };
 
   const addHintGateToCircuit = (gateName: string) => {
     if (sequence.length >= puzzle.gateLimit) {
-      setAnimationLabel("Clear space in the circuit first");
       return false;
     }
 
     if (!allowedGateSet.has(gateName)) {
-      setAnimationLabel("No usable hint for this level");
       return false;
     }
 
     updateDraftSequence((current) => [...current, gateName]);
-    setAnimationLabel(`Hint added: ${plainMathText(gateSymbolText(gateName))}`);
     return true;
   };
 
@@ -466,7 +463,6 @@ export default function App() {
     }
 
     if (availableXp < HINT_COST) {
-      setAnimationLabel(`Need ${HINT_COST - availableXp} more XP`);
       return;
     }
 
@@ -494,7 +490,6 @@ export default function App() {
   const markCircuitEdited = () => {
     setResultRevealed(false);
     activeRunRef.current = null;
-    setAnimationLabel("Ready to run");
   };
 
   const updateDraftSequence = (updater: (current: string[]) => string[]) => {
@@ -512,7 +507,6 @@ export default function App() {
     }
 
     if (sequence.length >= puzzle.gateLimit) {
-      setAnimationLabel("Gate limit reached");
       return;
     }
 
@@ -526,12 +520,10 @@ export default function App() {
     }
 
     if (sequence.length >= puzzle.gateLimit) {
-      setAnimationLabel("Gate limit reached");
       return;
     }
 
     if (!sandboxCustomRotationGate) {
-      setAnimationLabel("Choose a nonzero rotation axis");
       return;
     }
 
@@ -546,7 +538,7 @@ export default function App() {
 
   const reset = () => {
     playClick();
-    clearRun("Reset circuit");
+    clearRun();
   };
 
   const removeGate = (index: number) => {
@@ -636,7 +628,6 @@ export default function App() {
 
   const runCircuit = () => {
     if (sequence.length === 0 || isRunning) {
-      setAnimationLabel("Add gates first");
       return;
     }
 
@@ -654,9 +645,8 @@ export default function App() {
     };
 
     setDisplaySequence(runSequence);
-    setAnimationMode("replay");
-    setShowTrajectory(true);
-    setAnimationLabel("Running circuit");
+    setReviewStep(null);
+    setActiveGate(0);
     setIsRunning(true);
     setResultRevealed(false);
     revealedRunKeyRef.current = "";
@@ -665,7 +655,6 @@ export default function App() {
 
   const replay = () => {
     if (displaySequence.length === 0 || isRunning) {
-      setAnimationLabel("Run a circuit first");
       return;
     }
 
@@ -681,9 +670,8 @@ export default function App() {
       completesWholeGame: false,
     };
 
-    setAnimationMode("replay");
-    setShowTrajectory(true);
-    setAnimationLabel("Replaying last run");
+    setReviewStep(null);
+    setActiveGate(0);
     setIsRunning(true);
     setResultRevealed(false);
     revealedRunKeyRef.current = "";
@@ -696,7 +684,6 @@ export default function App() {
       return;
     }
 
-    setAnimationLabel("Idle");
     setIsRunning(false);
 
     if (activeRun.completesWholeGame) {
@@ -840,11 +827,11 @@ export default function App() {
           gateErrorEpsilon={activeOverrotationEpsilon}
           targetVector={isSandbox || puzzleKind === "gate-design" ? null : result.targetBloch}
           probeKeyVectors={probeKeyVectors}
-          animationMode={animationMode}
-          showTrajectory={showTrajectory}
           solved={solved}
-          celebrationNonce={celebrationNonce}
           speed={options.speed}
+          reviewStep={reviewStep}
+          resetView={resetView}
+          onGate={setActiveGate}
           replayNonce={replayNonce}
           onAnimationNearEnd={revealRunResult}
           onAnimationComplete={handleAnimationComplete}
