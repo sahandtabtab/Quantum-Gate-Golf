@@ -113,12 +113,14 @@ export function crystal(title: boolean) {
   for (let i = 0; i < 8; i++) {
     const meridian = circle(1, tint, opacity);
     meridian.rotation.set(Math.PI / 2, Math.PI * i / 8, 0, "YXZ");
+    if (i % 2) meridian.layers.set(1);
     group.add(meridian);
   }
   for (let i = -5; i <= 5; i++) {
     const lat = Math.PI * i / 12;
     const parallel = circle(Math.cos(lat), tint, i ? opacity : .56);
     parallel.position.y = Math.sin(lat);
+    if (i % 2) parallel.layers.set(1);
     group.add(parallel);
   }
   return group;
@@ -169,10 +171,15 @@ export function dial(title: boolean, active = false) {
   const hue = active ? 0xffc377 : 0x8be3ff;
   group.add(circle(r, hue, active ? .91 : .4));
   if (!active) {
-    group.add(metal(r+.012, title ? .042 : .019, title ? .027 : .015, .12));
-    group.add(circle(r+(title ? .072 : .047),0xb0e2ff,.32));
+    const rim = metal(r+.012, title ? .042 : .019, title ? .027 : .015, .12);
+    const extra = circle(r+(title ? .072 : .047),0xb0e2ff,.32);
+    extra.layers.set(1);
+    if(!title) rim.layers.set(1);
+    group.add(rim,extra);
   }
-  group.add(scaleMarks(r-.009, hue, active ? .92 : .65, title ? 360 : 144, title ? -.023 : -.014));
+  const ticks = scaleMarks(r-.009, hue, active ? .92 : .65, title ? 360 : 144, title ? -.023 : -.014);
+  if(!active) ticks.layers.set(1);
+  group.add(ticks);
   for (let i = 0; i < 4; i++) {
     const start = i*TAU/4;
     const light = circle(r+.004, hue, .97, start-.084, .168);

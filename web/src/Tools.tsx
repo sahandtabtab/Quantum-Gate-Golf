@@ -1,15 +1,16 @@
-import { useEffect, useRef, useState } from "react";
+import { createContext, useEffect, useRef, useState } from "react";
 import { Icon, type IconName } from "./Icon";
 import { STANDARD_GATES } from "./quantum";
 
-export type Options = { sound: boolean; speed: number };
+export type Options = { sound: boolean; speed: number; detail: boolean };
+export const FullDetail = createContext(false);
 const KEY = "qubit-golf-options";
 
 export function loadOptions(): Options {
-  const defaults = { sound: true, speed: 1 };
+  const defaults = { detail: false, sound: true, speed: 1 };
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}");
-    return { sound: saved.sound !== false, speed: [0.5, 1, 2].includes(saved.speed) ? saved.speed : 1 };
+    return { detail: saved.detail === true, sound: saved.sound !== false, speed: [0.5, 1, 2].includes(saved.speed) ? saved.speed : 1 };
   } catch {
     return defaults;
   }
@@ -30,7 +31,7 @@ export type Preferences = {
 
 type Sheet = "guide" | "settings" | "gates" | "scoring";
 
-export function Tools({ options, change, reset, compact = false, lab = false, pairs = false, onDialog }: Preferences & { reset?: () => void; compact?: boolean; lab?: boolean; pairs?: boolean; onDialog?: (open: boolean) => void }) {
+export function Tools({ options, change, reset, compact = false, lab = false, pairs = false, rush = false, onDialog }: Preferences & { reset?: () => void; compact?: boolean; lab?: boolean; pairs?: boolean; rush?: boolean; onDialog?: (open: boolean) => void }) {
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const mute = options.sound ? "Mute sound" : "Enable sound";
@@ -68,6 +69,12 @@ export function Tools({ options, change, reset, compact = false, lab = false, pa
                   <Icon name={options.sound ? "sound" : "muted"} /> {options.sound ? "On" : "Off"}
                 </button>
               </div>
+              <div className="optionRow">Visuals
+                <div className="switches">
+                  <button aria-pressed={!options.detail} onClick={() => change({ ...options, detail: false })}>Minimal</button>
+                  <button aria-pressed={options.detail} onClick={() => change({ ...options, detail: true })}>Full</button>
+                </div>
+              </div>
               <div className="optionRow">Run speed
                 <div className="switches">{[0.5, 1, 2].map((speed) => (
                   <button key={speed} aria-pressed={options.speed === speed} onClick={() => change({ ...options, speed })}>{speed}×</button>
@@ -98,7 +105,11 @@ export function Tools({ options, change, reset, compact = false, lab = false, pa
                   <Lesson icon="pulse" title="Test a prediction">Select X, Y or Z for each detector. Measure one qubit on a copy, then check what you can predict about the other. Restore the copy to try again.</Lesson>
                 </>
               )}
-              {sheet === "guide" && !lab && !pairs && (
+              {sheet === "guide" && rush && <>
+                <Lesson icon="bolt" title="Make one turn">Pick the gate that carries the cyan arrow to the coral rings. Each choice runs immediately. You can also use keys 1–4.</Lesson>
+                <Lesson icon="replay" title="Compare paths">After a miss, select See why. The dashed trail shows the path you tried while the correct move plays. The clock waits while you study the result.</Lesson>
+              </>}
+              {sheet === "guide" && !lab && !pairs && !rush && (
                 <>
                   <Lesson icon="aim" title="Find your target">
                     The cyan arrow shows your qubit. It starts at |0⟩, the north pole. In state transfer, aim for the coral marker. Drag the sphere to change your view.
@@ -138,7 +149,8 @@ export function Tools({ options, change, reset, compact = false, lab = false, pa
                 </>
               )}
               {sheet === "scoring" && pairs && <p>Reach 99.9% joint-state fidelity within the gate limit. The two local states can match while the correlations differ. Changing the measurement axes or measuring a copy leaves your score unchanged.</p>}
-              {sheet === "scoring" && !lab && !pairs && (
+              {sheet === "scoring" && rush && <p>You have 60 seconds of decision time. A hit earns 100 points plus up to 100 extra for a streak. A miss costs five seconds and ends the streak. Your best total is saved on this device.</p>}
+              {sheet === "scoring" && !lab && !pairs && !rush && (
                 <>
                   <Lesson icon="target" title="State-to-state transfer">Reach 99.9% fidelity. The squared overlap |⟨target|ψ⟩|² is 1 for the same point and 0 for the opposite pole.</Lesson>
                   <Lesson icon="cube" title="Unitary design">Match the rotation on the whole sphere. Gate fidelity |Tr(V†U)| / 2 compares your circuit U with the target V, ignoring global phase. Aim for 99.9%.</Lesson>

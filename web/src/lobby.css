@@ -325,3 +325,36 @@ button, .row, .tools { display: inline-flex; align-items: center; justify-conten
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
 }
+
+/* The minimal view keeps the same destinations with quieter secondary detail. */
+.minimal .lobby { background: radial-gradient(ellipse 52% 74% at 71% 50%,#0a1925,transparent),#05080d; }
+.minimal .modeNumber, .minimal .modeWords small, .minimal .lobbyFooter .icon:not(.watchShowcase .icon) { display: none; }
+.minimal .modeEntry { min-height: clamp(56px,7.4svh,88px); padding-inline: 0; }
+.minimal .modeList:has(:nth-child(6)) .modeEntry { min-height: clamp(47px,5.95svh,78px); }
+.minimal .modeEntry strong { font-weight: 400; }
+.minimal .modeEntry .icon { opacity: 0; transform: translateX(-6px); transition: transform .22s,opacity .22s; }
+.minimal .modeEntry:is(.lit,:focus-visible) .icon { opacity: 1; transform: translateX(0); }
+.minimal .menuIndex,.minimal .course { margin-left: 0; width: min(41%,536px); }
+.minimal .intro h1 { font-weight: 400; letter-spacing: -.064em; }
+.minimal .intro p { color: var(--muted); font-size: clamp(15px,1.15vw,19px); }
+.minimal .heroActions button { font-weight: 500; }
+.minimal .modelLabel { bottom: 4%; color: #97aebb; }
+.minimal .courseCount { font: 13px var(--display); font-variant-numeric: tabular-nums; }
+.minimal .lobbyFooter button:not(.watchShowcase) { color: #aabaca; font-size: 14px; }
+.minimal .lobbyFooter button:hover { color: var(--cyan); }
+.minimal .lobbyBar { border-color: transparent; }
+.minimal .game .amplitudes { margin-block: 8px; }
+.minimal .game .celebrationBurst { opacity: .4; }
+@media(min-width:761px) and (max-width:1100px) {
+  .minimal .menuIndex,.minimal .course { width: 44%; }
+}
+@media(max-width:760px) {
+  .minimal .lobby { background: radial-gradient(ellipse 85% 39% at 50% 18%,#0b1a28,transparent),#05080d; }
+  .minimal .menuIndex,.minimal .course { width: min(100%,515px); }
+  .minimal .resonator { height: clamp(216px,33svh,375px); }
+  .minimal .levelsView .resonator { height: clamp(140px,24svh,270px); }
+  .minimal .intro p { font-size: 14px; }
+  .minimal .modeEntry { min-height: 51px; }
+  .minimal .modeEntry .icon { opacity: .85; transform: none; }
+  .minimal .lobbyFooter button:not(.watchShowcase),.minimal .courseCount { font-size: 12px; }
+}

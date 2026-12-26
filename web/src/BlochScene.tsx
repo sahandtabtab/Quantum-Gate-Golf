@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef } from "react";
 import * as T from "three";
+import { FullDetail } from "./Tools";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { gateRotation, smoothstep, type GateRotation, type Vec3 } from "./quantum";
 import type { ExperimentMode, ExperimentRun } from "./dynamics";
@@ -187,9 +188,11 @@ function player(scene:T.Scene, texture:T.Texture) {
 }
 
 export default function BlochScene(props: Props) {
+  const full=useContext(FullDetail);
+  const detail=useRef(full);
   const mount=useRef<HTMLDivElement>(null);
   const live=useRef(props);
-  useLayoutEffect(()=>{ live.current=props; });
+  useLayoutEffect(()=>{ live.current=props; detail.current=full; });
 
   useEffect(()=>{
     const host=mount.current!;
@@ -213,6 +216,7 @@ export default function BlochScene(props: Props) {
     const texture=glowTexture();
     const cinematic="cinematic" in live.current && live.current.cinematic;
     const dust=atmosphere(title||!!cinematic);
+    dust.layers.set(1);
     scene.add(dust);
     const vessel=new T.Group();
     vessel.add(crystal(title||!!cinematic));
@@ -256,11 +260,18 @@ export default function BlochScene(props: Props) {
     observer.observe(host);
     resize();
 
-    let lastDraw=0;
+    let lastDraw=0, detailed:boolean|undefined;
     let grabbed=false;
     controls.addEventListener("start",()=>{ grabbed=true; });
     function draw(time:number) {
       const p=live.current;
+      if(detail.current!==detailed) {
+        detailed=detail.current;
+        // Layer 1 is decorative. Changing it leaves the run and orbit intact.
+        if(detailed||cinematic) camera.layers.enable(1);
+        else camera.layers.disable(1);
+        dirty=true;
+      }
       if("resetView" in p && p.resetView!==reset) {
         controls.reset();
         reset=p.resetView;
@@ -295,7 +306,7 @@ export default function BlochScene(props: Props) {
           twin!.position.copy(offset).multiplyScalar(split);
           vessel.scale.setScalar(1-.465*split);
           twin!.scale.setScalar(.535*split);
-          model!.update(seconds,size*(1-.27*split),p.preview,first||reduced.matches);
+          model!.update(seconds,size*(detailed?1:.87)*(1-.27*split),p.preview,first||reduced.matches);
           dust.material.uniforms.time.value=seconds;
           dust.rotation.y=seconds*.014;
           dirty=true;

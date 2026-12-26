@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef } from "react";
 import * as T from "three";
+import { FullDetail } from "./Tools";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { COLORS, UP, beam, crystal, dial, glow, glowTexture, labels, line, release, target, world } from "./Optics";
 import { atmosphere } from "./Radiance";
@@ -131,9 +132,11 @@ function qubit(index:number,texture:T.Texture) {
 }
 
 export default function PairView(props:PairProps) {
+  const full=useContext(FullDetail);
+  const detail=useRef(full);
   const mount=useRef<HTMLDivElement>(null);
   const live=useRef(props);
-  useLayoutEffect(()=>{live.current=props;});
+  useLayoutEffect(()=>{live.current=props;detail.current=full;});
   useEffect(()=>{
     const host=mount.current!;
     const scene=new T.Scene();
@@ -154,6 +157,7 @@ export default function PairView(props:PairProps) {
     const joint=link(texture);
     const stars=atmosphere(false);
     stars.scale.setScalar(1.57);
+    stars.layers.set(1);
     scene.add(stars,joint.group,...spins.map(x=>x.root));
     const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
     let dirty=true, scale=1;
@@ -177,12 +181,18 @@ export default function PairView(props:PairProps) {
     observer.observe(host);
     resize();
     let frame=0, last=0, tick=0;
-    let touched=false;
+    let touched=false, detailed:boolean|undefined;
     controls.addEventListener("start",()=>{touched=true;});
     let prev:PairProps|undefined;
     let reference:ReturnType<typeof pairFrame>|null=null;
     function draw(now:number) {
       const p=live.current;
+      if(detailed!==detail.current) {
+        detailed=detail.current;
+        if(detailed||p.orbit!==undefined) camera.layers.enable(1);
+        else camera.layers.disable(1);
+        dirty=true;
+      }
       if(p.resetView!==prev?.resetView) controls.reset();
       if(!prev||p.target!==prev.target) reference=p.target ? pairFrame(p.target) : null;
       const changed=p.run!==prev?.run || p.progress!==prev.progress || p.resetView!==prev.resetView ||

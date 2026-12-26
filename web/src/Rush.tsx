@@ -149,7 +149,7 @@ export default function Rush({ exit, click, win, miss, options, change }: RushPr
           <span className="brand">Qubit <b>Golf</b></span>
           <span className="courseLabel">Gate Rush</span>
         </div>
-        <Tools options={options} change={change} compact onDialog={(open) => {
+        <Tools rush options={options} change={change} compact onDialog={(open) => {
           if (!open && inGuide && phase === "choose") deadline.current = performance.now() + remaining;
           setInGuide(open);
         }} />

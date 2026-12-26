@@ -21,6 +21,7 @@ function ribbon(parent: T.Group, at: (t: number) => T.Vector3, color: number, n:
     const geometry = new T.TubeGeometry(arc,n,r,6,false);
     const tube = new T.Mesh(geometry,mat);
     tube.renderOrder = i+2;
+    if(i===2) tube.layers.set(1);
     parent.add(tube);
     return tube;
   });
@@ -71,6 +72,7 @@ function filament(at: (t:number)=>T.Vector3, color:number, n:number) {
     color, transparent:true, depthWrite:false, opacity:.43, size:1.38, sizeAttenuation:false, blending:T.AdditiveBlending,
   }));
   dust.renderOrder=4;
+  dust.layers.set(1);
   return dust;
 }
 

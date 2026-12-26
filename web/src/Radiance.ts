@@ -123,6 +123,7 @@ export function sculpture(texture: T.Texture) {
   outer.rotation.set(-.36,.78,-1.07);
   const dialBack = scaleMarks(1.47,0xabe8ff,.31,300,.011);
   dialBack.rotation.x = Math.PI/2;
+  dialBack.layers.set(1);
   const flux = current();
   const core = glow(texture,CYAN,1.5,.55);
   const flare = glow(texture,0xb7f9ff,.68,.93);
@@ -135,6 +136,7 @@ export function sculpture(texture: T.Texture) {
     const line = glow(texture,color,.6,.91);
     line.scale.set(1,.025,1);
     bulb.add(line);
+    if(i===1) bulb.children.forEach(item=>item.layers.set(1));
     (i===1 ? outer : gimbal).add(bulb);
     return bulb;
   });

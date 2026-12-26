@@ -16,13 +16,13 @@ const exhibits = [
   { title: "Three probes", focus: "Unitary motion", duration: 12200, experiment: "", pulses: sequence,
     story: ["Three perpendicular arrows. One circuit.", "Each gate turns all three arrows together.", "Watch the angles between them. They stay at 90°."] },
   { title: "Entanglement", focus: "A Bell pair", duration: 14600, experiment: "pair", pulses: [],
-    story: ["A Hadamard gate puts qubit A in a superposition. B stays at the north pole.", "CNOT entangles the pair. Both local arrows vanish, yet X measurements agree perfectly.", "A phase flip on A changes agreement to disagreement in X. The local states stay the same."] },
+    story: ["A Hadamard gate puts qubit A in a superposition. B stays at the north pole.", "Watch the arrows shrink as CNOT entangles the pair. At full entanglement the X outcomes agree.", "A phase flip on A changes agreement to disagreement in X. The local states stay the same."] },
   { title: "Spin echo", focus: "Static detuning", duration: 10300, experiment: "echo-static", pulses: ["WAIT","X180","WAIT"],
     story: ["401 spins start together. Small frequency differences pull them apart.", "A half-turn about x reverses the order of their phases.", "The faster spins catch up again. The signal returns."] },
   { title: "The hidden sign", focus: "Interference", duration: 11800, experiment: "phase-bright", pulses: ["X180","X180","X180","X180"],
-    story: ["A reference arm stays at |0⟩ while the other spin rotates.", "After 360° the arrow returns, but the spinor has changed sign. The dark port lights up.", "After 720° the sign is restored. All the light returns to the bright port."] },
-  { title: "Off resonance", focus: "Ensemble control", duration: 11200, experiment: "ensemble-detuning", pulses: ["Y90","X180","Y90","X90","Y180","X90"],
-    story: ["One field drives 401 spins with different detunings.", "Each spoke follows one sample of the frequency spread.", "Even a perfect turn for the central spin can leave its neighbours scattered."] },
+    story: ["A reference arm stays at |0⟩ while the other spin rotates.", "After 360° the arrow returns, but the spinor has changed sign. The dark port lights up.", "Keep turning to 720°. The sign is restored and the bright port fills again."] },
+  { title: "Off resonance", focus: "Ensemble control", duration: 11200, experiment: "ensemble-detuning", pulses: ["Y90","X180","Y180","YM90"],
+    story: ["One field drives 401 spins with different detunings.", "Each spoke follows one sample of the frequency spread.", "Watch the central spin reach the south pole while its neighbours fall short."] },
 ];
 
 type Props = Preferences & {

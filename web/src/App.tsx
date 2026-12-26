@@ -27,7 +27,7 @@ import {
 } from "./campaign";
 import { dailyPuzzle, dailyWin, dayLabel, loadDaily, localDay, saveDaily } from "./daily";
 import Menu, { twoDigits } from "./Menu";
-import { loadOptions, storeOptions, Tools } from "./Tools";
+import { loadOptions, storeOptions, Tools, FullDetail, type Options } from "./Tools";
 import { Icon } from "./Icon";
 import Rush, { resetRush } from "./Rush";
 import { Sensitivity } from "./Experiments";
@@ -69,7 +69,10 @@ type ActiveRun = {
   completesWholeGame: boolean;
 };
 
-function formatFidelityExpansion(expansion: { constant: number; linear: number; quadratic: number }): ReactNode {
+function formatFidelityExpansion(expansion: { constant: number; linear: number; quadratic: number; absoluteLinear?: number }): ReactNode {
+  if (expansion.absoluteLinear !== undefined) {
+    return <>F(ε) = 0.0000 + {expansion.absoluteLinear.toFixed(3)}|ε| + O(ε<sup>2</sup>)</>;
+  }
   const threshold = 0.0005;
   const terms = [`${expansion.constant.toFixed(4)}`];
   let remainderOrder = 3;
@@ -93,10 +96,19 @@ function successThresholdForPuzzle(puzzle: Puzzle): number {
 }
 
 export default function App() {
+  const [options, setOptions] = useState(loadOptions);
+  useEffect(() => storeOptions(options), [options]);
+  return <FullDetail.Provider value={options.detail}>
+    <div className={options.detail ? "detailed" : "minimal"}>
+      <Game options={options} setOptions={setOptions} />
+    </div>
+  </FullDetail.Provider>;
+}
+
+function Game({ options, setOptions }: { options: Options; setOptions: (value: Options) => void }) {
   const [challenge, setChallenge] = useState(() => readChallenge(location.hash));
   const [view, setView] = useState<GameView>(challenge ? "shared" : "levels");
   const shared = view === "shared" ? challenge : null;
-  const [options, setOptions] = useState(loadOptions);
   const [daily, setDaily] = useState(loadDaily);
   const [today, setToday] = useState(() => localDay());
   const dailyLevel = useMemo(() => dailyPuzzle(today), [today]);
@@ -244,7 +256,6 @@ export default function App() {
     };
   }, [view, puzzleId]);
 
-  useEffect(() => storeOptions(options), [options]);
   useEffect(() => saveDaily(daily), [daily]);
 
   useEffect(() => {
@@ -566,10 +577,12 @@ export default function App() {
     if (view === "levels" || view === "rush" || view === "complete") return;
     const keyDown = (event: KeyboardEvent) => {
       if (event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
-        document.querySelector("dialog[open]") || event.target instanceof HTMLInputElement) return;
+        document.querySelector("dialog[open]")) return;
+      const input = event.target instanceof HTMLInputElement;
+      if (event.target instanceof HTMLInputElement && event.target.type !== "range") return;
       if (event.key === "Escape") { present(false); return; }
       if (event.key.toLowerCase() === "f") { present(!presenting); return; }
-      if (isRunning) return;
+      if (input || isRunning) return;
       const gate = visibleGateOrder[Number(event.key) - 1];
       if (!presenting && gate && !gateLimitReached) addGate(gate);
       else if (event.key.toLowerCase() === "r") runCircuit();
@@ -664,7 +677,7 @@ export default function App() {
     if(shared) history.replaceState(null,"",location.href.split("#")[0]);
     setView("levels");
   };
-  const step = isRunning && !resultRevealed ? progressStep : reviewStep ?? displaySequence.length;
+  const step = isRunning ? progressStep : reviewStep ?? displaySequence.length;
   const showReview = Boolean(displaySequence.length);
   const inspect = reviewStep !== null && reviewStep < displaySequence.length;
   const viewing = step < displaySequence.length ? reviewResult(puzzle, displaySequence, step, activeOverrotationEpsilon) : result;

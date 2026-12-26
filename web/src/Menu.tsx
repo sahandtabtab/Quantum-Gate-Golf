@@ -154,12 +154,12 @@ export default function Menu(props: MenuProps) {
                 const total = experiments ? items.length : puzzlesForMode(campaign).length;
                 return (
                   <button key={mode} className={"modeEntry"+(preview===index?" lit":"")}
-                    aria-label={experiments ? "Open "+name : "Open "+modeTitle(campaign)+" levels"}
+                    title={copy} aria-label={experiments ? "Open "+name : "Open "+modeTitle(campaign)+" levels"}
                     onPointerEnter={() => setPreview(index)} onFocus={() => setPreview(index)}
                     onClick={() => experiments ? openLab(LAB[i].mode) : choose(campaign)}>
                     <span className="modeNumber">{twoDigits(i+1)}</span>
                     <span className="modeWords"><strong>{name}</strong><small>{copy}</small></span>
-                    <span className="courseCount">{twoDigits(count)} / {twoDigits(total)}</span>
+                    <span className="courseCount">{count} / {total}</span>
                     <Icon name="arrow" size={20} />
                   </button>
                 );

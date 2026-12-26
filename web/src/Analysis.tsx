@@ -31,7 +31,7 @@ export function Analysis({ puzzle, result, probes, unitary, step, expansion, sho
         )}
         {probes ? (
           <>
-            {sandbox && <div><dt>Current</dt><dd>{show ? "3 probe outputs" : "Initial probes"}</dd></div>}
+            {sandbox && <div><dt>Current</dt><dd>{step > 0 ? "3 probe outputs" : "Initial probes"}</dd></div>}
             {result.cases.map((probe) => (
               <div className="probe" key={probe.label}>
                 <dt><i className="dot" />{probe.label}</dt>
@@ -52,7 +52,7 @@ export function Analysis({ puzzle, result, probes, unitary, step, expansion, sho
       </dl>
       {!probes && <>
         {!puzzle.robust && <Amplitudes state={result.finalState} />}
-        <Measurement sandbox={sandbox} vector={result.finalBloch} />
+        <Measurement key={sandbox?"sandbox":"shot"} sandbox={sandbox} vector={result.finalBloch} />
       </>}
     </section>
   );
