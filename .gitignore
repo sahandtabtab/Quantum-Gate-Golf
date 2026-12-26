@@ -2,12 +2,24 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 .env
+.env.*
+!.env.example
 .venv/
 venv/
 .DS_Store
-web/dist/
-web/*.tsbuildinfo
+
+# Local guides, launchers and previews
 /AGENTS.md
+/Preview.cmd
 /.preview/
 /offline/Qubit-Golf.html
-web/node_modules/
+
+# Installed packages and generated web files
+/web/node_modules/
+/web/dist/
+/web/*.tsbuildinfo
+/web/vite.config.js
+/web/vite.config.d.ts
+/web/test-results/
+/web/playwright-report/
+/web/blob-report/
