@@ -690,12 +690,47 @@
 .game .runActions .primaryButton:disabled { opacity: .58; }
 
 /* Sandbox, preparation and saved circuits */
+.sandboxModes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(18px, 2vw, 34px);
+}
+.sandboxModes button {
+  min-height: 40px;
+  border-bottom: 1px solid transparent;
+  color: var(--muted);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.sandboxModes button:is([aria-pressed=true], :hover:enabled) {
+  color: var(--cyan);
+  border-color: currentColor;
+}
+@media (min-width: 961px) {
+  .sandbox .gameHeader, .pairFreePlay .labHeader { position: relative; }
+  .sandboxModes { position: absolute; left: 50%; transform: translateX(-50%); }
+}
+@media (max-width: 1200px) {
+  .sandbox .gameHeader .hudToggle span { display: none; }
+}
+@media (max-width: 960px) {
+  .sandbox .gameHeader, .pairFreePlay .labHeader {
+    flex-wrap: wrap;
+    height: auto;
+    padding-top: 6px;
+  }
+  .sandbox .statusPanel .levelNo { display: none; }
+  .sandbox .playArea .objective { padding-top: 9px; }
+  .sandboxModes { width: 100%; order: 3; gap: clamp(14px, 5vw, 32px); }
+  .sandboxModes button { font-size: clamp(12px, 3.6vw, 14px); }
+}
 .sandboxTools { padding-bottom: 20px; }
 .sandboxTools .panelSection { border-top: 1px solid var(--line); padding-top: 15px; margin-top: 16px; }
-.sandboxTools .sectionHeader, .sandboxProbeToggle, .presetRow, .sandboxProbeList { display: flex; gap: 6px; align-items: center; justify-content: space-between; }
+.sandboxTools .sectionHeader, .presetRow, .sandboxProbeList { display: flex; gap: 6px; align-items: center; justify-content: space-between; }
 .sandboxStateKet { color: var(--cyan); font-size: 14px; }
-.sandboxProbeToggle, .presetRow, .sandboxProbeList { margin-top: 12px; }
-.sandboxProbeToggle button, .presetRow button {
+.presetRow, .sandboxProbeList { margin-top: 12px; }
+.presetRow button {
   flex: 1;
   min-height: 34px;
   font-size: 13px;
@@ -703,7 +738,7 @@
   border-radius: 5px;
   background: var(--subtle);
 }
-.sandboxProbeToggle button.active, .sandboxProbeToggle button:hover:enabled, .presetRow button:hover:enabled {
+.presetRow button:hover:enabled {
   color: var(--cyan);
   background: light-dark(#005ba312, #8edfff12);
   border-color: light-dark(#005ba375, #8edfff75);

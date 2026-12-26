@@ -104,6 +104,21 @@ export default function PairLab({ options, change, exit, click, win, miss, initi
   );
 }
 
+export function PairSandbox({ options, change, click, exit, children }:
+  Pick<PairProps, "options" | "change" | "click" | "exit"> & { children: React.ReactNode }) {
+  const [dialog, setDialog] = useState(false);
+  return (
+    <main className="lab pairLab pairFreePlay">
+      <header className="labHeader">
+        <button className="labBack" aria-label="Main menu" onClick={exit}><Icon name="back" />Sandbox</button>
+        {children}
+        <Tools compact pairs options={options} change={change} onDialog={setDialog} />
+      </header>
+      <Session puzzle={PAIR_SANDBOX} index={-1} dialog={dialog} options={options} click={click} />
+    </main>
+  );
+}
+
 type SessionProps = {
   puzzle: PairPuzzle;
   index: number;
@@ -111,8 +126,8 @@ type SessionProps = {
   dialog: boolean;
   options: Preferences["options"];
   click: () => void;
-  finish: (run: PairRun) => void;
-  advance: () => void;
+  finish?: (run: PairRun) => void;
+  advance?: () => void;
 };
 type Draft = { gates: PairGate[]; selected: number };
 type Measurement = { state: PairState; report: string };
@@ -475,7 +490,7 @@ function Session({ puzzle, index, best, dialog, options, click, finish, advance 
     setSample(null);
     if (t >= 1 && !complete) {
       setComplete(true);
-      if (!sandbox) finish(run);
+      if (!sandbox) finish?.(run);
     }
   }
 
@@ -650,7 +665,7 @@ function Session({ puzzle, index, best, dialog, options, click, finish, advance 
           <button disabled={playing || !played.length} title="Replay the last run" onClick={() => start(true)}>
             <Icon name="replay" size={17} />Replay
           </button>
-          {finished && run.solved && <button className="labNext" onClick={advance}>
+          {finished && run.solved && advance && <button className="labNext" onClick={advance}>
             {index + 1 === PAIR_PUZZLES.length ? "Menu" : "Next"}<Icon name="arrow" size={17} />
           </button>}
         </div>

@@ -7,7 +7,7 @@ import { useCircuitDraft } from "./useCircuitDraft";
 import { hintContinuation } from "./hints";
 import { readChallenge } from "./challenge";
 import { getAudioContext, effectOutput, playClear, RESULT_GAIN, useSoundtrack, useSignal } from "./signal";
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Activity, memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import Scene from "./Scene";
 import {
@@ -43,7 +43,7 @@ import { ResultCue } from "./ResultCue";
 import Rush, { resetRush } from "./Rush";
 import { PulseError } from "./PulseError";
 import { Circuit, CircuitLibrary } from "./Circuit";
-import { resetPairs } from "./PairLab";
+import { PairSandbox, resetPairs } from "./PairLab";
 import { resetDetective } from "./Detective";
 import { resetLab } from "./Lab";
 import { Analysis, ProbePicker, Review, lessonFor, reviewResult } from "./Analysis";
@@ -71,7 +71,7 @@ const CERTIFICATE_CONFETTI = Array.from({ length: 96 }, (_, index) => ({
   rotation: `${index * 31}deg`,
 }));
 
-type GameView = "shared" | "rush" | "daily" | "levels" | "play" | "sandbox" | "complete";
+type GameView = "shared" | "rush" | "daily" | "levels" | "play" | "sandbox" | "pairSandbox" | "complete";
 
 type ActiveRun = {
   token: number;
@@ -173,7 +173,8 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
   const runTokenRef = useRef(0);
 
 
-  const isSandbox = view === "sandbox";
+  const pairActive = view === "pairSandbox";
+  const isSandbox = view === "sandbox" || pairActive;
   const sandboxInitialState = useMemo(
     () => stateFromBloch(
       degreesToRadians(clampNumber(parseDegreeInput(sandboxThetaDegrees, 0), 0, 180)),
@@ -594,7 +595,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
   };
 
   useEffect(() => {
-    if (view === "levels" || view === "rush" || view === "complete") return;
+    if (pairActive || view === "levels" || view === "rush" || view === "complete") return;
     const keyDown = (event: KeyboardEvent) => {
       if (event.repeat || event.altKey || document.querySelector("dialog[open]")) return;
       const input = event.target instanceof HTMLInputElement;
@@ -692,15 +693,14 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
     );
   }
 
-  const setSandboxProbeView = (mode: SandboxProbeMode) => {
-    if (isRunning || sandboxProbeMode === mode) {
-      return;
-    }
-
+  const sandboxMode = pairActive ? "pair" : sandboxProbeMode;
+  function changeSandbox(mode: SandboxProbeMode | "pair") {
+    if (isRunning || mode === sandboxMode) return;
     playClick();
     pick(null);
-    setSandboxProbeMode(mode);
-  };
+    if (mode !== "pair") setSandboxProbeMode(mode);
+    setView(mode === "pair" ? "pairSandbox" : "sandbox");
+  }
 
   if (view === "rush") {
     return <Rush exit={() => { playClick(); setView("levels"); }} click={playClick} win={playWin} miss={playLoss} options={options} change={setOptions} />;
@@ -781,7 +781,15 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
     />
   );
 
-  return (
+  const sandboxModes = isSandbox && (
+    <nav className="sandboxModes" aria-label="Sandbox modes">
+      <button aria-pressed={sandboxMode === "single"} onClick={() => changeSandbox("single")} disabled={isRunning}>Single state</button>
+      <button aria-pressed={sandboxMode === "trio"} onClick={() => changeSandbox("trio")} disabled={isRunning}>Unitary probes</button>
+      <button aria-pressed={pairActive} onClick={() => changeSandbox("pair")} disabled={isRunning}>Pair sandbox</button>
+    </nav>
+  );
+
+  const editor = (
     <div className={`game ${theme}${presenting ? " presenting" : simpleHud ? " simpleHud" : ""}`}>
       <header className="gameHeader">
         <div className="row">
@@ -790,6 +798,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
           <span className="courseLabel">{caption}</span>
           <span className="shortLabel">{isSandbox || isDaily || shared ? caption : isRobust ? "Robust" : isDesign ? "Unitary" : "Transfer"}</span>
         </div>
+        {sandboxModes}
         <div className="row">
           <button className="tool hudToggle" aria-keyshortcuts="i" aria-pressed={options.extended} aria-label="Extended HUD"
             title={options.extended ? "Switch to simple HUD (I)" : "Show readouts and analysis (I)"} onClick={toggleHud}>
@@ -843,10 +852,6 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
                 <div className="sectionHeader">
                   <h3>Initial state</h3>
                   <span className="sandboxStateKet row">{sandboxProbeMode === "trio" ? "probes" : <><Tex>|ψ₀⟩</Tex> {pickControl("state")}</>}</span>
-                </div>
-                <div className="sandboxProbeToggle" role="group" aria-label="Sandbox probe view">
-                  <button type="button" className={sandboxProbeMode === "single" ? "active" : ""} onClick={() => setSandboxProbeView("single")} disabled={isRunning}>Single state</button>
-                  <button type="button" className={sandboxProbeMode === "trio" ? "active" : ""} onClick={() => setSandboxProbeView("trio")} disabled={isRunning}>Unitary probes</button>
                 </div>
                 {sandboxProbeMode === "single" ? (
                 <>
@@ -1087,6 +1092,18 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
       </main>
     </div>
   );
+
+  if (!isSandbox) return editor;
+  // Keep both drafts and playheads while disconnecting the inactive
+  // renderer, keyboard shortcuts and audio until the player switches back.
+  return <>
+    <Activity mode={pairActive ? "hidden" : "visible"}>{editor}</Activity>
+    <Activity mode={pairActive ? "visible" : "hidden"}>
+      <PairSandbox options={options} change={setOptions} click={playClick} exit={menu}>
+        {sandboxModes}
+      </PairSandbox>
+    </Activity>
+  </>;
 }
 
 // Project a unit circle perpendicular to the gate's axis. The highlighted

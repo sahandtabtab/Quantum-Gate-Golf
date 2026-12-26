@@ -208,3 +208,37 @@ test("mobile sandbox accepts a measured input and keeps ten gates on two compact
   expect(wires!.height).toBeLessThan(100);
   expect(await page.evaluate(() => localStorage.getItem("qubit-golf-pairs"))).toBeNull();
 });
+
+test("the general sandbox keeps both circuits and routes shortcuts to the selected editor", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("qubit-golf-options", JSON.stringify({ speed: 2, sound: false })));
+  await page.goto("/");
+  const press = (name: string) => button(page, name).click();
+  await press("Start sandbox");
+  await press("H Hadamard");
+  await press("Pair sandbox");
+  await expect(page.getByRole("heading", { name: "Pair sandbox" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Two-qubit missions" })).toHaveCount(0);
+  await press("Add H on A");
+  await press("Add A→B");
+  await page.keyboard.press("r");
+  await expect(page.getByText("Run complete")).toBeVisible({ timeout: 10000 });
+  expect(await probabilities(page)).toEqual(even);
+  await press("Single state");
+  await expect(page.getByText("1/32", { exact: true })).toBeVisible();
+  await expect(button(page, "Replay")).toBeDisabled();
+  await page.keyboard.press("Backspace");
+  await expect(page.getByText("0/32", { exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 700 });
+  await press("Pair sandbox");
+  await expect(page.locator(".pairWires button")).toHaveCount(2);
+  await expect(page.getByTestId("pair-scene").locator("canvas")).toBeVisible();
+  expect(await probabilities(page)).toEqual(even);
+  await press("Measure A");
+  await press("Restore");
+  expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(320);
+  await press("Unitary probes");
+  await expect(page.getByLabel("Sandbox unitary probes")).toBeVisible();
+  await press("Main menu");
+  await expect(button(page, "Start sandbox")).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("qubit-golf-pairs"))).toBeNull();
+});
