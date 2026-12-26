@@ -3,6 +3,7 @@ import {
   EXPERIMENTS, gateInfo, reachesThreshold, simulateExperiment, waveformGate, waveformInfo,
   type Experiment, type ExperimentFrame, type ExperimentMode, type ExperimentRun,
 } from "./dynamics";
+import { rememberLevel } from "./resume";
 import { Icon } from "./Icon";
 import { LabScene } from "./Scene";
 import { Tools, type Preferences } from "./Tools";
@@ -72,6 +73,7 @@ export default function Lab({ initialMode, initialId, exit, options, change, ...
     return levels.find((item) => !records[item.id]?.solved) ?? levels[0];
   }
   const [experiment, setExperiment] = useState(() => EXPERIMENTS.find(item => item.id === initialId) ?? resume(initialMode));
+  useEffect(() => rememberLevel("lab", experiment.id), [experiment.id]);
   const list = experiments(experiment.mode);
   const next = EXPERIMENTS[EXPERIMENTS.indexOf(experiment) + 1];
 

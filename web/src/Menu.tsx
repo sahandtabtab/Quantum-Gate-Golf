@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { resumeLevel } from "./resume";
 import { PUZZLES } from "./quantum";
-import { RANK_XP, completedCountForMode, modeTitle, nextPuzzleForMode, puzzlesForMode, unlockedIndexForMode, xpForPuzzle, type ProgressState, type PuzzleMode } from "./campaign";
+import { puzzleModeFor, RANK_XP, completedCountForMode, modeTitle, nextPuzzleForMode, puzzlesForMode, unlockedIndexForMode, xpForPuzzle, type ProgressState, type PuzzleMode } from "./campaign";
 import { dayLabel, type DailyRecord } from "./daily";
 import { Icon } from "./Icon";
 import { Tools, type Preferences } from "./Tools";
@@ -68,7 +69,7 @@ export default function Menu(props: MenuProps) {
       select(null);
       setExperiments(true);
       setPreview(8);
-      openLab("pairs");
+      openLab("pairs", PAIR_PUZZLES[0].id);
     }} options={options} change={change} exit={()=>show(false)} sandbox={startSandbox}
     experiment={item=>{
       show(false);
@@ -78,15 +79,17 @@ export default function Menu(props: MenuProps) {
       openLab(item.mode, item.id);
     }} />;
   if (mode === "detective") return <Detective {...shared} />;
-  if (mode === "pairs") return <PairLab {...shared} />;
+  if (mode === "pairs") return <PairLab initialId={featured} {...shared} />;
   if (mode) return <Lab initialId={featured} initialMode={mode} {...shared} />;
 
-  const next = PUZZLES.find((level) => !progress[level.id]?.solved);
+  const next = resumeLevel(PUZZLES, progress, puzzleModeFor, "campaign");
   const records = {...labProgress(), ...pairProgress()};
-  const labs = [...EXPERIMENTS, ...PAIR_PUZZLES];
+  const labs = [...PAIR_PUZZLES, ...EXPERIMENTS];
   const complete = PUZZLES.filter((level) => progress[level.id]?.solved).length;
   const labCount = labs.filter((item) => records[item.id]?.solved).length;
-  const nextLab = EXPERIMENTS.find(item => !records[item.id]?.solved)?.mode ?? "pairs";
+  const labMode = (item: typeof labs[number]) => "mode" in item ? item.mode : "pairs" as const;
+  const nextLab = resumeLevel(labs, records, labMode, "lab") ?? labs[0];
+  const activity = experiments ? nextLab.title : next?.title;
   const wonToday = daily?.day === today;
   const streak = daily && daily.day >= today - 1 ? daily.streak : 0;
 
@@ -105,7 +108,8 @@ export default function Menu(props: MenuProps) {
   function tab(lab: boolean) {
     props.click();
     setExperiments(lab);
-    setPreview(lab ? 8 : 0);
+    const labIndex = LAB.findIndex(item => item.mode === labMode(nextLab));
+    setPreview(lab ? labIndex === 0 ? 8 : labIndex + COURSES.length - 1 : 0);
   }
 
   return (
@@ -135,8 +139,9 @@ export default function Menu(props: MenuProps) {
               <p>{experiments ? "Explore entanglement, spin echo and interference." : "Reach the target in as few quantum gates as possible."}</p>
             </div>
             <div className="row heroActions">
-              <button className="primaryButton" onClick={() => experiments ? openLab(nextLab) : next ? startPuzzle(next.id) : showCompletion()}>
-                <Icon name={experiments || next ? "play" : "trophy"} size={17} />{experiments ? labCount ? "Resume lab" : "Enter lab" : next ? complete ? "Continue" : "Play now" : "Certificate"}
+              <button className="primaryButton" title={activity} aria-description={activity}
+                onClick={() => experiments ? openLab(labMode(nextLab), nextLab.id) : next ? startPuzzle(next.id) : showCompletion()}>
+                <Icon name={experiments || next ? "play" : "trophy"} size={17} />{experiments ? labCount === labs.length ? "Revisit lab" : labCount ? "Resume lab" : "Enter lab" : next ? complete ? "Continue" : "Play now" : "Certificate"}
               </button>
               <button className="quiet" aria-label="Start sandbox" onClick={()=>startSandbox()}><Icon name="flask" size={18} /> Sandbox</button>
             </div>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { rememberLevel } from "./resume";
 import BellBench from "./BellBench";
 import { Icon } from "./Icon";
 import { PairScene } from "./Scene";
@@ -17,7 +18,7 @@ const BASES: Basis[] = ["X", "Y", "Z"];
 const LABELS = { X: ["+", "−"], Y: ["+i", "−i"], Z: ["0", "1"] };
 type Wire = typeof QUBITS[number];
 type RecordBook = Record<string, { solved: boolean; score: number }>;
-type PairProps = Preferences & { exit: () => void; click: () => void; win: () => void; miss: () => void };
+type PairProps = Preferences & { initialId?: string; exit: () => void; click: () => void; win: () => void; miss: () => void };
 
 export function pairProgress(): RecordBook {
   try {
@@ -42,12 +43,14 @@ export function resetPairs() {
 const percent = (n: number) => (100 * n).toFixed(2) + "%";
 const number = (i: number) => String(i + 1).padStart(2, "0");
 
-export default function PairLab({ options, change, exit, click, win, miss }: PairProps) {
+export default function PairLab({ options, change, exit, click, win, miss, initialId }: PairProps) {
   const [records, setRecords] = useState(pairProgress);
-  const [puzzle, setPuzzle] = useState(() => PAIR_PUZZLES.find((p) => !records[p.id]?.solved) ?? PAIR_PUZZLES[0]);
+  const [puzzle, setPuzzle] = useState(() => PAIR_PUZZLES.find(p => p.id === initialId)
+    ?? PAIR_PUZZLES.find(p => !records[p.id]?.solved) ?? PAIR_PUZZLES[0]);
   const [dialog, setDialog] = useState(false);
   const index = PAIR_PUZZLES.indexOf(puzzle);
   const next = PAIR_PUZZLES[index + 1];
+  useEffect(() => { if (index >= 0) rememberLevel("lab", puzzle.id); }, [index, puzzle.id]);
 
   function choose(item: PairPuzzle) {
     click();

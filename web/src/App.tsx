@@ -1,4 +1,5 @@
 import type { PickMode } from "./Picking";
+import { forgetLevels, rememberLevel } from "./resume";
 import { useCircuitDraft } from "./useCircuitDraft";
 import { readChallenge } from "./challenge";
 import { getAudioContext, useSignal } from "./signal";
@@ -381,6 +382,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
     }
 
     setResetView((value) => value + 1);
+    rememberLevel("campaign", nextPuzzleId);
     setPuzzleId(nextPuzzleId);
     setView("play");
     clearRun();
@@ -417,6 +419,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
     resetLab();
     resetPairs();
     resetDetective();
+    forgetLevels();
     setPuzzleId(PUZZLES[0]?.id ?? "plus_x");
     setView("levels");
     clearRun();
