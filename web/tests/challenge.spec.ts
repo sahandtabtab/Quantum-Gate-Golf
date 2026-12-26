@@ -42,7 +42,7 @@ test("pass and play opens the goal with an empty wire and awards no campaign pro
   await page.reload();
   await expect(button("RUN")).toBeDisabled();
   await button("Main menu").click();
-  await expect(page.locator(".courseHeader")).toContainText("0 / 58 cleared");
+  await expect(page.locator(".courseHeader")).toContainText("0 / 60 cleared");
   expect(await page.evaluate(()=>location.hash)).toBe("");
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem("quantum-gate-golf-progress-v1")!))).toEqual({});
 });
