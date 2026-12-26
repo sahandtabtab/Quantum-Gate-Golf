@@ -9,7 +9,6 @@ async function openLab(page: Page, mode: string) {
     localStorage.setItem("qubit-golf-options", JSON.stringify({ sound: false, speed: 2 }));
   });
   await page.goto("/");
-  await button(page, "Quantum lab").click();
   await button(page, "Open " + mode).click();
   await expect(page.getByTestId("bloch-scene").locator("canvas")).toBeVisible();
 }
@@ -46,7 +45,6 @@ test("a spin echo refocuses the edges of the ensemble and survives draft edits a
   await expect(time).toBeDisabled();
   await button(page, "Back to menu").click();
   await page.reload();
-  await button(page, "Quantum lab").click();
   await button(page, "Open Spin echo").click();
   await expect(page.getByRole("heading", { name: "Drifting field" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Experiment 1, Spin echo, solved/ })).toBeVisible();

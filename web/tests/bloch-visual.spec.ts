@@ -52,7 +52,8 @@ test("mobile menu has a single interactive 3D scene above the modes", async ({ p
     return document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === canvas;
   })).toBe(true);
   const before = await scene.elementHandle();
-  await page.getByRole("button", { name: "Quantum lab" }).click();
+  await expect(page.locator(".modeList .modeEntry")).toHaveCount(9);
+  await page.getByRole("button", {name:"Pause preview"}).click();
   await expect(page.getByRole("button", { name: "Open Spin echo" })).toBeVisible();
   expect(await before!.evaluate((element) => element.isConnected)).toBe(true);
 });

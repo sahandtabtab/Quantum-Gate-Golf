@@ -11,9 +11,18 @@ try {
   page.on("pageerror", e => errors.push(e.message));
   page.on("console", msg => { if (msg.type() === "error") errors.push(msg.text()); });
   const button = name => page.getByRole("button", { name, exact: true });
+  const loops = [];
+  await page.exposeFunction("loopDuration", duration => loops.push(duration));
+  await page.addInitScript(() => {
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function(...args) {
+      if (this.loop && this.buffer) window.loopDuration(this.buffer.duration);
+      return start.apply(this,args);
+    };
+  });
   await page.goto(file);
   await expect(page.locator(".resonator canvas, .resonator svg.sceneMount, .resonator .sceneMount svg").first()).toBeVisible();
-  await expect(page.locator(".stateEquation [role=math]")).toBeVisible();
+  await expect(page.locator(".homeCaption [role=math]")).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   expect(await page.evaluate(() => Array.from(document.fonts)
     .some(font=>font.family==="KaTeX_Math" && font.status==="loaded"))).toBe(true);
@@ -24,6 +33,7 @@ try {
   await button("H Hadamard").click();
   await button("RUN").click();
   await expect(button("Next level")).toBeVisible({ timeout: 10000 });
+  await expect.poll(()=>loops.length).toBeGreaterThanOrEqual(2);
   await button("Main menu").click();
   await button("Start sandbox").click();
   await button("H Hadamard").click();
@@ -35,7 +45,6 @@ try {
   await button("Pass & play").click();
   await expect(page.getByText("Player challenge")).toBeVisible();
   await button("Main menu").click();
-  await button("Quantum lab").click();
   await button("Open Two-qubit lab").click();
   await button("Bell test").click();
   await button("How it works").click();

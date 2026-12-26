@@ -1,6 +1,6 @@
 import { palettes } from "./ink";
 import { useLayoutEffect, useRef, useState } from "react";
-import { resumeLevel } from "./resume";
+import { lastTrack, resumeLevel } from "./resume";
 import { PUZZLES } from "./quantum";
 import { puzzleModeFor, RANK_XP, completedCountForMode, modeTitle, nextPuzzleForMode, puzzlesForMode, unlockedIndexForMode, xpForPuzzle, type ProgressState, type PuzzleMode } from "./campaign";
 import { dayLabel, type DailyRecord } from "./daily";
@@ -11,7 +11,7 @@ import { Tools, type Preferences } from "./Tools";
 import PairLab, { pairProgress } from "./PairLab";
 import { PAIR_PUZZLES } from "./pairs";
 import Detective from "./Detective";
-import Showcase from "./Showcase";
+import Showcase, { MenuShowcase } from "./Showcase";
 import { MenuScene } from "./Scene";
 import Lab, { labProgress } from "./Lab";
 import { EXPERIMENTS, type ExperimentMode } from "./dynamics";
@@ -59,26 +59,21 @@ export default function Menu(props: MenuProps) {
   const [selected, select] = useState<PuzzleMode | null>(null);
   const [watch, show] = useState(false);
   const [featured, feature] = useState<string>();
-  const [preview, setPreview] = useState(0);
-  const [experiments, setExperiments] = useState(false);
+  const [chapter,setChapter] = useState(0);
   const [mode, launch] = useState<ExperimentMode | "pairs" | "detective" | null>(null);
   const shared = {
     options, change, click: props.click, win: props.win, miss: props.miss,
     exit: () => { launch(null); window.scrollTo(0, 0); },
   };
 
-  if (watch) return <Showcase pair={()=>{
+  if (watch) return <Showcase initialChapter={chapter} pair={()=>{
       show(false);
       select(null);
-      setExperiments(true);
-      setPreview(8);
       openLab("pairs", PAIR_PUZZLES[0].id);
     }} options={options} change={change} exit={()=>show(false)} sandbox={startSandbox}
     experiment={item=>{
       show(false);
       select(null);
-      setExperiments(true);
-      setPreview(COURSES.length-1+LAB.findIndex(x=>x.mode===item.mode));
       openLab(item.mode, item.id);
     }} />;
   if (mode === "detective") return <Detective {...shared} />;
@@ -92,14 +87,25 @@ export default function Menu(props: MenuProps) {
   const labCount = labs.filter((item) => records[item.id]?.solved).length;
   const labMode = (item: typeof labs[number]) => "mode" in item ? item.mode : "pairs" as const;
   const nextLab = resumeLevel(labs, records, labMode, "lab") ?? labs[0];
-  const activity = experiments ? nextLab.title : next?.title;
+  const resumeLab = lastTrack()==="lab" && labCount<labs.length;
+  const activity = resumeLab ? nextLab.title : next?.title;
+  const modes = [
+    ...COURSES.map(course => ({
+      ...course, label: "Open "+modeTitle(course.mode)+" levels", open: () => choose(course.mode),
+      count: completedCountForMode(course.mode,progress), total: puzzlesForMode(course.mode).length,
+    })),
+    ...LAB.map(lab => {
+      const items = lab.mode==="pairs" ? PAIR_PUZZLES : EXPERIMENTS.filter(item=>item.mode===lab.mode);
+      return {...lab, label: "Open "+lab.name, open: () => openLab(lab.mode),
+        count: items.filter(item=>records[item.id]?.solved).length, total: items.length};
+    }),
+  ];
   const wonToday = daily?.day === today;
   const streak = daily && daily.day >= today - 1 ? daily.streak : 0;
 
   function choose(item: PuzzleMode | null) {
     props.click();
     select(item);
-    if (item) setPreview(COURSES.findIndex(c => c.mode === item));
     window.scrollTo(0,0);
   }
   function openLab(mode: ExperimentMode | "pairs" | "detective", id?: string) {
@@ -107,12 +113,6 @@ export default function Menu(props: MenuProps) {
     props.click();
     launch(mode);
     window.scrollTo(0,0);
-  }
-  function tab(lab: boolean) {
-    props.click();
-    setExperiments(lab);
-    const labIndex = LAB.findIndex(item => item.mode === labMode(nextLab));
-    setPreview(lab ? labIndex === 0 ? 8 : labIndex + COURSES.length - 1 : 0);
   }
 
   return (
@@ -131,55 +131,46 @@ export default function Menu(props: MenuProps) {
         <Tools options={options} change={change} reset={resetProgress} />
       </header>
       <div className="menuBody">
-        <section className="resonator" aria-label="Bloch sphere and pure state equation">
-          <MenuScene preview={preview} />
+        {selected ? <section className="resonator" aria-label="Bloch sphere and pure state equation">
+          <MenuScene preview={COURSES.findIndex(item=>item.mode===selected)} />
           <div className="stateEquation">
             <Tex source={String.raw`\textcolor{${ink.probes[0]}}{|\psi\rangle} = \cos\frac{\textcolor{${ink.target}}{\theta}}{2}|0\rangle + e^{i\textcolor{${ink.phase}}{\phi}}\sin\frac{\textcolor{${ink.target}}{\theta}}{2}|1\rangle`}>|ψ⟩ = cos(θ/2)|0⟩ + exp(iφ) sin(θ/2)|1⟩</Tex>
           </div>
           <div className="modelLabel">Drag to orbit</div>
-        </section>
+        </section> : <MenuShowcase chapter={chapter} select={setChapter} />}
         {selected ? <Course mode={selected} progress={progress} start={startPuzzle} /> :
           <section className="menuIndex" aria-label="Game modes">
             <div className="intro">
               <h1 aria-label="QUBIT GOLF">Qubit <span>Golf</span></h1>
-              <p>{experiments ? "Explore entanglement, spin echo and interference." : "Reach the target in as few quantum gates as possible."}</p>
+              <p>Reach the target in as few quantum gates as possible.</p>
             </div>
             <div className="row heroActions">
               <button className="primaryButton" title={activity} aria-description={activity}
-                onClick={() => experiments ? openLab(labMode(nextLab), nextLab.id) : next ? startPuzzle(next.id) : showCompletion()}>
-                <Icon name={experiments || next ? "play" : "trophy"} size={17} />{experiments ? labCount === labs.length ? "Revisit lab" : labCount ? "Resume lab" : "Enter lab" : next ? complete ? "Continue" : "Play now" : "Certificate"}
+                onClick={() => resumeLab ? openLab(labMode(nextLab), nextLab.id) : next ? startPuzzle(next.id) : showCompletion()}>
+                <Icon name={resumeLab || next ? "play" : "trophy"} size={17} />
+                {resumeLab ? "Continue" : next ? complete ? "Continue" : "Play now" : "Certificate"}
               </button>
               <button className="quiet" aria-label="Start sandbox" onClick={()=>startSandbox()}><Icon name="flask" size={18} /> Sandbox</button>
             </div>
             <div className="courseHeader">
-              <button aria-pressed={!experiments} onClick={() => tab(false)}>Campaign</button>
-              <button aria-pressed={experiments} onClick={() => tab(true)}>Quantum lab</button>
-              <small>{experiments ? labCount+" / "+labs.length : complete+" / "+PUZZLES.length} cleared</small>
+              <span className="eyebrow">Game modes</span>
+              <small>{complete+labCount} / {PUZZLES.length+labs.length} cleared</small>
             </div>
-            <div key={String(experiments)} className="modeList">
-              {(experiments ? LAB : COURSES).map(({ mode, name, copy }, i) => {
-                const index = experiments ? (mode === "pairs" ? 8 : i + COURSES.length - 1) : i;
-                const items = mode === "pairs" ? PAIR_PUZZLES : EXPERIMENTS.filter(item => item.mode===mode);
-                const campaign = COURSES[i]?.mode;
-                const count = experiments ? items.filter(item=>records[item.id]?.solved).length : completedCountForMode(campaign,progress);
-                const total = experiments ? items.length : puzzlesForMode(campaign).length;
-                return (
-                  <button key={mode} className={"modeEntry"+(preview===index?" lit":"")}
-                    title={copy} aria-label={experiments ? "Open "+name : "Open "+modeTitle(campaign)+" levels"}
-                    onPointerEnter={() => setPreview(index)} onFocus={() => setPreview(index)}
-                    onClick={() => experiments ? openLab(LAB[i].mode) : choose(campaign)}>
-                    <span className="modeNumber">{twoDigits(i+1)}</span>
-                    <span className="modeWords"><strong>{name}</strong><small>{copy}</small></span>
-                    <span className="courseCount">{count} / {total}</span>
-                    <Icon name="arrow" size={20} />
-                  </button>
-                );
-              })}
+            <div className="modeList">
+              {modes.map(({mode,name,label,open,copy,count,total},i) => (
+                <button key={mode} className="modeEntry" title={copy} aria-label={label} onClick={open}>
+                  <span className="modeNumber">{twoDigits(i+1)}</span>
+                  <span className="modeWords"><strong>{name}</strong><small>{copy}</small></span>
+                  <span className="courseCount">{count} / {total}</span>
+                  <Icon name="arrow" size={18} />
+                </button>
+              ))}
             </div>
           </section>}
       </div>
       <footer className="lobbyFooter">
         <div>
+          {!next && resumeLab && <button onClick={showCompletion}>Certificate</button>}
           <button aria-label="Daily shot" onClick={startDaily} title={`${dayLabel(today)} · ${streak} day streak`}>
             <Icon name={wonToday ? "check" : "calendar"} size={18}/>Daily shot{streak>0 && <b>{streak}d</b>}
           </button>

@@ -18,27 +18,25 @@ test("the primary campaign action follows the last course without changing level
 
 test("lab resume follows the active spin experiment", async ({ page }) => {
   await page.goto("/");
-  await button(page, "Quantum lab").click();
   await button(page, "Open Spin echo").click();
   await button(page, /Experiment 2, Drifting field/).click();
   await button(page, "Back to menu").click();
-  await button(page, "Enter lab").click();
+  await button(page, "Continue").click();
   await expect(page.getByRole("heading", { name: "Drifting field" })).toBeVisible();
 });
 
 test("two-qubit mission survives reload and reset clears the bookmark", async ({ page }) => {
   await page.goto("/");
-  await button(page, "Quantum lab").click();
   await button(page, "Open Two-qubit lab").click();
   await button(page, /Mission 2, Opposite outcomes/).click();
   await page.reload();
-  await button(page, "Quantum lab").click();
-  await button(page, "Enter lab").click();
+  await button(page, "Continue").click();
   await expect(page.getByRole("heading", { name: "Opposite outcomes" })).toBeVisible();
   await button(page, "Back to menu").click();
   await button(page, "Settings").click();
   page.once("dialog", confirm => confirm.accept());
   await button(page, "Reset progress").click();
-  await button(page, "Enter lab").click();
+  await expect(button(page,"Play now")).toBeVisible();
+  await button(page, "Open Two-qubit lab").click();
   await expect(page.getByRole("heading", { name: "Shared fate" })).toBeVisible();
 });

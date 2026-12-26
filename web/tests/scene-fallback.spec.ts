@@ -59,7 +59,6 @@ test("blocked context creation preserves sandbox orbit and point picking", async
 test("fallback follows spin echo, two-qubit measurement and Bell detector axes", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await noGraphics(page);
-  await button(page, "Quantum lab").click();
   await button(page, "Open Spin echo").click();
   await button(page, "Add πₓ").click();
   await button(page, "Move left").click();

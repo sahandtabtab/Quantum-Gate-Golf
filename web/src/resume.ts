@@ -2,8 +2,17 @@ type Track = "campaign" | "lab";
 
 const key = (track: Track) => "qubit-golf-resume-" + track;
 
+const activeTrack="qubit-golf-last-track";
+
+export function lastTrack(): Track {
+  try {
+    const saved=localStorage.getItem(activeTrack);
+    return saved==="lab" || (!saved && !lastLevel("campaign") && lastLevel("lab")) ? "lab" : "campaign";
+  } catch { return "campaign"; }
+}
+
 export function rememberLevel(track: Track, id: string) {
-  try { localStorage.setItem(key(track), id); } catch { /* Storage is optional. */ }
+  try { localStorage.setItem(key(track), id); localStorage.setItem(activeTrack, track); } catch { /* Storage is optional. */ }
 }
 
 export function lastLevel(track: Track) {
@@ -12,6 +21,7 @@ export function lastLevel(track: Track) {
 
 export function forgetLevels() {
   try {
+    localStorage.removeItem(activeTrack);
     localStorage.removeItem(key("campaign"));
     localStorage.removeItem(key("lab"));
   } catch { /* Storage is optional. */ }

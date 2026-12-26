@@ -56,7 +56,6 @@ test("phone reference shows opposite phase shifts with unchanged Z probabilities
 for (const [mode, topic] of [["Spin echo", "signed rotation pulses"], ["Two-qubit lab", "Controlled gates"]]) {
   test(`${mode} keeps its own gate instructions`, async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "Quantum lab" }).click();
     await page.getByRole("button", { name: "Open " + mode, exact: true }).click();
     const dialog = await openGates(page);
     await expect(dialog).toContainText(topic);

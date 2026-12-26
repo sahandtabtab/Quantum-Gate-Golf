@@ -26,13 +26,14 @@ test("switching themes keeps the diagram, gate draft and math readable", async (
   const button=(name:string)=>page.getByRole("button",{name,exact:true});
   const lobby=page.locator(".lobby");
   const labels=page.locator(".plotLabel:visible");
+  await button("Open State-to-state transfer levels").click();
   await expect(labels).toHaveCount(7);
   await expect(page.locator(".stateEquation [role=math]")).toBeVisible();
   await page.evaluate(()=>document.fonts.ready);
   expect(await page.evaluate(()=>Array.from(document.fonts)
     .some(f=>f.family==="KaTeX_Math" && f.status==="loaded"))).toBeTruthy();
   await expect(page.locator("html")).toHaveAttribute("data-board","charcoal");
-  await expect(button("Play now")).toHaveCSS("font-family",/CMU Serif/);
+  await expect(button("Back to modes")).toHaveCSS("font-family",/CMU Serif/);
   expect(await page.evaluate(()=>Array.from(document.fonts)
     .some(f=>f.family.includes("CMU Serif") && f.status==="loaded"))).toBeTruthy();
   const charcoal=await lobby.evaluate(el=>getComputedStyle(el).backgroundColor);

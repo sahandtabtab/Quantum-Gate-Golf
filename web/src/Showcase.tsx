@@ -26,7 +26,101 @@ const exhibits = [
     story: ["One field drives 401 spins with different detunings.", "Each spoke follows one sample of the frequency spread.", "Watch the central spin reach the south pole while its neighbours fall short."] },
 ];
 
+// The menu and full player sample the same unitary or experiment at the
+// same instant. Only the full player owns audio and keyboard shortcuts.
+function useExhibit(chapter: number, time: number, playing: boolean) {
+  const exhibit=exhibits[chapter];
+  const item=EXPERIMENTS.find(exp=>exp.id===exhibit.experiment);
+  const run=useMemo(()=>item&&simulateExperiment(item,exhibit.pulses),[item,exhibit]);
+  const t=Math.min(1,time/.89);
+  // Briefly hold on the physically distinct halfway point in the interferometer.
+  const progress=item?.mode==="interference" ?
+    t<.42?t/.84:t<.59?.5:.5+(t-.59)/.82 : t;
+  const frame=run?.at(progress);
+  // Pause at maximum entanglement to compare identical local states before
+  // and after a single-qubit phase flip.
+  const pairTime=t<.56 ? t/.84 : t<.72 ? 2/3 : 2/3+(t-.72)/.84;
+  const linked=exhibit.experiment==="pair" ? bell.at(pairTime) : null;
+  const turns=t*sequence.length;
+  const i=Math.min(Math.floor(turns),sequence.length-1);
+  const caption=linked ? (t<.28 ? 0 : t<.72 ? 1 : 2)
+    : item?.mode==="echo" ? frame!.gateIndex
+    : item?.mode==="interference" ? (t<.42 ? 0 : t<.74 ? 1 : 2)
+    : t<.32 ? 0 : t<.7 ? 1 : 2;
+  const motion = Math.sin(Math.PI * (turns-i));
+  const ports = item?.mode==="interference";
+  const percentage=(p:number)=>(p*100).toFixed(1)+"%";
+  const scene = linked ?
+    <PairScene run={bell} progress={pairTime} resetView={0} target={null} bases={["X","X"]} orbit={playing} /> :
+    item&&run ?
+    <View cinematic orbit={playing} mode={item.mode} target={item.target} resetView={0} run={run} progress={progress} /> :
+    <View cinematic orbit={playing} presentation replayNonce={0} solved={false} speed={1}
+      gateSequence={sequence} keyVectors={probes[0]} probeKeyVectors={probes} gateErrorEpsilon={0}
+      reviewStep={i+smoothstep(turns-i)} resetView={0} targetVector={null}
+      onGate={()=>{}} onAnimationNearEnd={()=>{}} onAnimationComplete={()=>{}} />;
+  const readout = <div className="demonstration">
+    {frame && (item?.mode==="interference" ?
+      <><span>Dark &nbsp;{percentage(1-frame.probability)}</span>Bright &nbsp;{percentage(frame.probability)}</> :
+      item?.mode==="echo" ? <>Coherence &nbsp;{percentage(frame.coherence)}</> :
+      <>Worst fidelity &nbsp;{percentage(frame.score)}</>)}
+    {linked && <><span><Tex>C</Tex> &nbsp;{linked.concurrence.toFixed(2)}</span> <Tex>⟨XX⟩</Tex> &nbsp;{linked.correlations[0].toFixed(2)}</>}
+    {!linked && !frame && sequence.map((gate,j)=><b key={j} className={i===j?"on":""}><Tex>{gate}</Tex></b>)}
+  </div>;
+  return {exhibit,item,linked,scene,readout,caption,ports,frame,motion,t};
+}
+
+export function MenuShowcase({chapter,select}: {chapter:number;select:(i:number)=>void}) {
+  const [time,setTime]=useState(.215);
+  const clock=useRef(time);
+  const [playing,play]=useState(()=>!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const {scene,readout,exhibit,caption}=useExhibit(chapter,time,playing);
+
+  function jump(next:number) {
+    clock.current=.08;
+    setTime(clock.current);
+    select((next+exhibits.length)%exhibits.length);
+  }
+  useEffect(()=>{
+    if (!playing) return;
+    let previous=performance.now();
+    let raf=requestAnimationFrame(tick);
+    function tick(now:number) {
+      const dt=Math.max(0, Math.min(100,now-previous));
+      previous=now;
+      if (!document.hidden && !document.querySelector("dialog[open]")) {
+        clock.current+=dt/exhibit.duration;
+        if (clock.current>=1) {
+          jump(chapter+1);
+          return;
+        }
+        setTime(clock.current);
+      }
+      raf=requestAnimationFrame(tick);
+    }
+    return ()=>cancelAnimationFrame(raf);
+  },[playing,chapter]);
+
+  return (
+    <section className={"resonator homeShow"+(chapter ? " withAxes" : "")} aria-label="Live showcase">
+      <div className="homeStage">{scene}</div>
+      <div className="homeCaption">
+        <div className="row">
+          <button aria-label="Previous preview" onClick={()=>jump(chapter-1)}><Icon name="left" size={16}/></button>
+          <button className="previewPlay" aria-label={playing?"Pause preview":"Play preview"} onClick={()=>play(!playing)}>
+            <Icon name={playing?"pause":"play"} size={16}/>
+            {exhibit.title}
+          </button>
+          <button aria-label="Next preview" onClick={()=>jump(chapter+1)}><Icon name="right" size={16}/></button>
+        </div>
+        {readout}
+        <p>{prose(exhibit.story[caption])}</p>
+      </div>
+    </section>
+  );
+}
+
 type Props = Preferences & {
+  initialChapter: number;
   pair: () => void;
   exit: () => void;
   experiment: (item: Experiment) => void;
@@ -35,14 +129,13 @@ type Props = Preferences & {
 
 // The gallery has its own transport. Seeking or looping never launches a
 // scored run, reveals a solution in the editor or changes stored progress.
-export default function Showcase({exit,experiment,sandbox,options,change,pair}:Props) {
-  const [chapter,select]=useState(0);
+export default function Showcase({exit,experiment,sandbox,options,change,pair,initialChapter}:Props) {
+  const [chapter,select]=useState(initialChapter);
   const [time,setTime]=useState(0);
   const [playing,play]=useState(true);
   const clock=useRef(0);
-  const exhibit=exhibits[chapter];
-  const item=EXPERIMENTS.find(exp=>exp.id===exhibit.experiment);
-  const run=useMemo(()=>item&&simulateExperiment(item,exhibit.pulses),[item,exhibit]);
+  const {exhibit,item,linked,scene,readout,caption,ports,frame,motion,t}=useExhibit(chapter,time,playing);
+
 
   function seek(t:number) {
     clock.current=t;
@@ -85,26 +178,8 @@ export default function Showcase({exit,experiment,sandbox,options,change,pair}:P
     return ()=>window.removeEventListener("keydown",key);
   },[playing,chapter,exit]);
 
-  const t=Math.min(1,time/.89);
-  // Briefly hold on the physically distinct halfway point in the interferometer.
-  const progress=item?.mode==="interference" ?
-    t<.42?t/.84:t<.59?.5:.5+(t-.59)/.82 : t;
-  const frame=run?.at(progress);
-  // Pause at maximum entanglement to compare identical local states before
-  // and after a single-qubit phase flip.
-  const pairTime=t<.56 ? t/.84 : t<.72 ? 2/3 : 2/3+(t-.72)/.84;
-  const linked=exhibit.experiment==="pair" ? bell.at(pairTime) : null;
-  const turns=t*sequence.length;
-  const i=Math.min(Math.floor(turns),sequence.length-1);
-  const caption=linked ? (t<.28 ? 0 : t<.72 ? 1 : 2)
-    : item?.mode==="echo" ? frame!.gateIndex
-    : item?.mode==="interference" ? (t<.42 ? 0 : t<.74 ? 1 : 2)
-    : t<.32 ? 0 : t<.7 ? 1 : 2;
-  const motion = Math.sin(Math.PI * (turns-i));
-  const ports = item?.mode==="interference";
   useSignal(options.sound && playing, ports ? .75 : linked?.concurrence ?? frame?.coherence ?? motion,
     ports ? 2*frame!.probability-1 : Math.sin(t*2*Math.PI));
-  const percentage=(p:number)=>(p*100).toFixed(1)+"%";
   return (
     <main className="showcase">
       <header>
@@ -122,27 +197,13 @@ export default function Showcase({exit,experiment,sandbox,options,change,pair}:P
       </header>
       <div className={"exhibit"+(linked?" twinExhibit":"")}>
         <div className="exhibitStage">
-          {linked ?
-            <PairScene run={bell} progress={pairTime} resetView={0} target={null} bases={["X","X"]} orbit={playing} /> :
-            item&&run ?
-            <View cinematic orbit={playing} mode={item.mode} target={item.target} resetView={0} run={run} progress={progress} /> :
-            <View cinematic orbit={playing} presentation replayNonce={0} solved={false} speed={1}
-              gateSequence={sequence} keyVectors={probes[0]} probeKeyVectors={probes} gateErrorEpsilon={0}
-              reviewStep={i+smoothstep(turns-i)} resetView={0} targetVector={null}
-              onGate={()=>{}} onAnimationNearEnd={()=>{}} onAnimationComplete={()=>{}} />}
+          {scene}
         </div>
         <section className="exhibitCopy" key={chapter}>
           <small className="eyebrow">0{chapter+1} &nbsp; / &nbsp; {exhibit.focus}</small>
           <h1>{exhibit.title}</h1>
           <p key={caption}>{prose(exhibit.story[caption])}</p>
-          <div className="demonstration">
-            {frame && (item?.mode==="interference" ?
-              <><span>Dark &nbsp;{percentage(1-frame.probability)}</span>Bright &nbsp;{percentage(frame.probability)}</> :
-              item?.mode==="echo" ? <>Coherence &nbsp;{percentage(frame.coherence)}</> :
-              <>Worst fidelity &nbsp;{percentage(frame.score)}</>)}
-            {linked && <><span><Tex>C</Tex> &nbsp;{linked.concurrence.toFixed(2)}</span> <Tex>⟨XX⟩</Tex> &nbsp;{linked.correlations[0].toFixed(2)}</>}
-            {!linked && !frame && sequence.map((gate,j)=><b key={j} className={i===j?"on":""}><Tex>{gate}</Tex></b>)}
-          </div>
+          {readout}
         </section>
       </div>
       <footer>

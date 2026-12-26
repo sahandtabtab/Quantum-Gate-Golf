@@ -175,27 +175,11 @@ button, .row, .tools { display: inline-flex; align-items: center; justify-conten
 .heroActions button,.courseBanner button { min-height: 50px; min-width: 155px; font-size: 16px; gap: 11px; }
 .heroActions button:first-child { min-width: 171px; }
 .courseHeader {
-  margin-top: clamp(32px,5.3svh,76px);
   display: flex;
   align-items: center;
-  gap: clamp(18px,2vw,40px);
+  padding-bottom: 10px;
+  margin-top: clamp(18px, 3svh, 38px);
   border-bottom: 1px solid var(--line);
-}
-.courseHeader button {
-  color: var(--muted);
-  height: 46px;
-  font-size: 15px;
-  font-weight: 550;
-  position: relative;
-}
-.courseHeader button[aria-pressed="true"] { color: var(--cyan); }
-.courseHeader button[aria-pressed="true"]::after {
-  content: "";
-  position: absolute;
-  bottom: -1px;
-  inset-inline: 0;
-  background: var(--cyan);
-  height: 2px;
 }
 .courseHeader small { margin-left: auto; color: var(--muted); font-size: 13px; }
 .modeList,.course { animation: fadeInIndex .32s ease-out; }
@@ -210,19 +194,13 @@ button, .row, .tools { display: inline-flex; align-items: center; justify-conten
   min-height: clamp(68px,9svh,100px);
   padding: 6px 3px;
 }
-.modeList:has(:nth-child(5)) .modeEntry { min-height: clamp(54px,6.65svh,94px); }
-@media(min-width:761px) {
-  .menuIndex:has(.modeList :nth-child(6).modeEntry) .intro h1 { font-size: min(6vw,10svh); }
-  .menuIndex:has(.modeList :nth-child(6).modeEntry) .courseHeader { margin-top: 2.4svh; }
-  .menuIndex:has(.modeList :nth-child(6).modeEntry) .heroActions { margin-top: 2svh; }
-}
 .modeNumber, .courseCount, .tileNo { font: 12px var(--display); color: light-dark(#465a68, #849bb0); }
 .modeEntry strong, .levelTile strong { display: block; font-weight: 500; font-size: clamp(17px,1.43vw,24px); letter-spacing: -.015em; }
 .modeEntry small,.levelTile small { display: block; color: var(--muted); font-size: clamp(12px,.95vw,15px); margin-top: 3px; letter-spacing: -.01em; }
 .courseCount { margin-left: auto; white-space: nowrap; }
 .modeEntry .icon { color: light-dark(#465a68, #7890a2); transition: transform .25s; }
-.modeEntry.lit .modeNumber,.modeEntry.lit .icon { color: var(--cyan); }
-.modeEntry.lit .icon { transform: translateX(3px); }
+.modeEntry:hover .modeNumber,.modeEntry:hover .icon { color: var(--cyan); }
+.modeEntry:hover .icon { transform: translateX(3px); }
 
 .courseBanner h1 { font-size: clamp(36px,4vw,68px); letter-spacing: -.015em; font-weight: 450; margin: 8px 0 -3px; line-height: 1.05; }
 .courseBanner button { margin-top: 20px; }
@@ -276,14 +254,13 @@ button, .row, .tools { display: inline-flex; align-items: center; justify-conten
 @media(hover:hover) {
   :is(.quiet,.tool,.switches button):enabled:hover { color: var(--cyan); background: light-dark(#1c416012, #95ccff12); border-color: light-dark(#1c416063, #92d9ff63); }
   .primaryButton:enabled:hover { background: light-dark(#06416d, #b2f0ff); }
-  :is(.levelTile,.modeEntry,.courseHeader button,.lobbyFooter button):enabled:hover { color: var(--cyan); }
+  :is(.levelTile,.modeEntry,.lobbyFooter button):enabled:hover { color: var(--cyan); }
 }
 @media(min-width:761px) and (max-height:800px) {
   .intro h1 { font-size: min(7vw,12svh); }
   .courseHeader { margin-top: 26px; }
   .heroActions { margin-top: 20px; }
   .heroActions button { min-height: 45px; }
-  .modeList:has(:nth-child(5)) .modeEntry { min-height: 56px; }
   .menuBody { padding-block: 17px; }
   .levelGrid { max-height: 38svh; }
 }
@@ -295,7 +272,6 @@ button, .row, .tools { display: inline-flex; align-items: center; justify-conten
   .modeEntry small { max-width: 203px; }
   .modeEntry { gap: 10px; }
   .courseHeader small { font-size: 11px; }
-  .courseHeader button { font-size: 14px; }
 }
 @media(max-width:760px) {
   .lobby {
@@ -307,8 +283,8 @@ button, .row, .tools { display: inline-flex; align-items: center; justify-conten
   .rank { gap: 10px; }
   .stateEquation { font-size: 17px; top: 83%; }
   .resonator .sceneMount { height: 81%; }
-  .levelsView .stateEquation { display:none; }
-  .levelsView .sceneMount { height: 97%; }
+  .levelsView .stateEquation { font-size: 16px; top: 79%; }
+  .levelsView .sceneMount { height: 77%; }
   .tool.boardToggle { font-size:0; gap:0; margin:0; }
   .rank img { width: 32px; height: 32px; }
   .rank > div { width: 112px; }
@@ -322,7 +298,6 @@ button, .row, .tools { display: inline-flex; align-items: center; justify-conten
   .heroActions { width: 100%; margin-top: 16px; gap: 10px; }
   .heroActions button,.heroActions button:first-child { flex: 1; min-width: 0; min-height: 44px; font-size: 15px; gap: 7px; }
   .courseHeader { margin-top: 15px; gap: 20px; }
-  .courseHeader button { font-size: 14px; }
   .courseHeader small { font-size: 11px; }
   .modeEntry { gap: 12px; min-height: 61px; padding-inline: 0; }
   .modeEntry small { font-size: 11px; }
@@ -344,7 +319,6 @@ button, .row, .tools { display: inline-flex; align-items: center; justify-conten
 @media(max-width:390px) {
   .modeEntry { gap: 9px; }
   .courseHeader { gap: 13px; }
-  .courseHeader button { font-size: 13px; }
   .courseCount { font-size: 9px; }
   .modeEntry small { max-width: 186px; }
 }
@@ -355,10 +329,10 @@ button, .row, .tools { display: inline-flex; align-items: center; justify-conten
 /* The minimal view keeps the same destinations with quieter secondary detail. */
 .minimal .modeNumber, .minimal .modeWords small, .minimal .lobbyFooter .icon:not(.watchShowcase .icon) { display: none; }
 .minimal .modeEntry { min-height: clamp(56px,7.4svh,88px); padding-inline: 0; }
-.minimal .modeList:has(:nth-child(6)) .modeEntry { min-height: clamp(47px,5.95svh,78px); }
+
 .minimal .modeEntry strong { font-weight: 400; }
 .minimal .modeEntry .icon { opacity: 0; transform: translateX(-6px); transition: transform .22s,opacity .22s; }
-.minimal .modeEntry:is(.lit,:focus-visible) .icon { opacity: 1; transform: translateX(0); }
+.minimal .modeEntry:is(:hover,:focus-visible) .icon { opacity: 1; transform: translateX(0); }
 .minimal .menuIndex,.minimal .course { margin-left: 0; width: min(41%,536px); }
 
 .minimal .intro p { color: var(--muted); font-size: clamp(15px,1.15vw,19px); }
@@ -375,7 +349,7 @@ button, .row, .tools { display: inline-flex; align-items: center; justify-conten
 @media(max-width:760px) {
   .minimal .menuIndex,.minimal .course { width: min(100%,515px); }
   .minimal .resonator { height: clamp(216px,33svh,375px); }
-  .minimal .levelsView .resonator { height: clamp(140px,24svh,270px); }
+  .minimal .levelsView .resonator { height: clamp(190px,28svh,270px); }
   .minimal .intro p { font-size: 14px; }
   .minimal .modeEntry { min-height: 51px; }
   .minimal .modeEntry .icon { opacity: .85; transform: none; }
@@ -416,4 +390,49 @@ button, .row, .tools { display: inline-flex; align-items: center; justify-conten
   line-height:1;
   white-space:nowrap;
   text-shadow:0 0 3px var(--bg),0 0 3px var(--bg);
+}
+
+/* A single list opposite a working, orbitable exhibit. */
+.lobby:not(.levelsView) { --bar: clamp(56px, 8svh, 84px); }
+.homeShow { inset: 0 -2% 0 42%; }
+.homeStage { position: absolute; inset: -8% -3% 11%; }
+.homeShow.withAxes .homeStage { inset: -2% -3% 16%; }
+.homeStage .sceneMount { height: 100%; top: 0; }
+.homeCaption {
+  position: absolute;
+  bottom: 1.8%;
+  width: 100%;
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.homeCaption button { min-width: 36px; min-height: 36px; color: var(--muted); }
+.homeCaption .previewPlay { color: var(--ink); font-size: clamp(17px,1.4vw,22px); gap: 10px; }
+.homeCaption .previewPlay svg, .homeCaption button:hover { color: var(--cyan); }
+.homeCaption .demonstration { justify-content: center; font-size: 14px; min-height: 27px; }
+.homeCaption .demonstration b { padding: 4px 7px; border-color: transparent; }
+.homeCaption .demonstration .on { border-color: var(--cyan); }
+.homeCaption p { max-width: min(90%,34em); margin: 0; color: var(--muted); font-size: clamp(14px,1.12vw,18px); line-height: 1.42; min-height: 2.9em; }
+@media(min-width:761px) {
+  .lobby:not(.levelsView) .menuBody { padding: clamp(16px,2.4svh,36px) 0; }
+  .intro h1 { font-size: clamp(50px,min(7.2vw,10.25svh),112px); }
+  .intro p { margin-top: 1.1svh; }
+  .heroActions { margin-top: 2svh; }
+  .heroActions button { min-height: clamp(40px,5.2svh,52px); }
+  .minimal .modeEntry { min-height: clamp(36px,5.2svh,63px); }
+  .modeEntry { min-height: clamp(44px,5.7svh,70px); padding-block: 4px; }
+  .modeEntry strong { font-size: clamp(16px,min(1.42vw,2.27svh),24px); }
+  .modeEntry small { margin-top: 1px; }
+}
+@media(max-width:760px) {
+  .lobby:not(.levelsView) { --bar: 60px; }
+  .lobby .homeShow { inset: auto; height: clamp(286px,38svh,395px); }
+  .homeStage, .homeShow.withAxes .homeStage { inset: -3% 0 13%; }
+  .homeCaption { bottom: 1%; gap: 0; }
+  .homeCaption .previewPlay { font-size: 15px; }
+  .homeCaption p, .homeCaption .demonstration { display: none; }
+  .menuIndex { padding-top: 10px; }
+  .minimal .modeEntry { min-height: 47px; }
+  .courseHeader { margin-top: 23px; }
 }

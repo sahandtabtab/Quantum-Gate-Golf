@@ -7,7 +7,6 @@ async function start(page: Page) {
     localStorage.setItem("qubit-golf-options", JSON.stringify({ sound: false, speed: 2 }));
   });
   await page.goto("/");
-  await button(page, "Quantum lab").click();
   await button(page, "Open Two-qubit lab").click();
 }
 
