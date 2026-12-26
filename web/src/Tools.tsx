@@ -9,11 +9,15 @@ export const FullDetail = createContext(false);
 const KEY = "qubit-golf-options";
 
 export function loadOptions(): Options {
-  const defaults: Options = { board: 'charcoal', detail: false, extended: false, sound: true, music: 30, effects: 70, speed: 1 };
+  const defaults: Options = { board: 'charcoal', detail: false, extended: false, sound: true, music: 100, effects: 100, speed: 1 };
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}");
     const volume = (n: unknown, fallback: number) => typeof n === "number" && n >= 0 && n <= 100 ? n : fallback;
-    return { music: volume(saved.music, defaults.music), effects: volume(saved.effects, defaults.effects),
+    // Older builds saved their defaults even if the player never opened Settings.
+    // Only migrate that exact mix once. Players can still choose it again.
+    const oldMix = saved.audioVersion === undefined && saved.music === 30 && saved.effects === 70;
+    return { music: oldMix ? defaults.music : volume(saved.music, defaults.music),
+      effects: oldMix ? defaults.effects : volume(saved.effects, defaults.effects),
       board: saved.board === 'light' ? 'light' : 'charcoal', detail: saved.detail === true, extended: saved.extended === true, sound: saved.sound !== false, speed: [0.5, 1, 2].includes(saved.speed) ? saved.speed : 1 };
   } catch {
     return defaults;
@@ -22,7 +26,7 @@ export function loadOptions(): Options {
 
 export function storeOptions(options: Options) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(options));
+    localStorage.setItem(KEY, JSON.stringify({ ...options, audioVersion: 2 }));
   } catch {
     // Preferences still work for the session.
   }

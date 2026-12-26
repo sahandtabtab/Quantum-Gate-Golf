@@ -38,8 +38,9 @@ export function effectOutput(ctx: AudioContext) {
   return effects ?? ctx.destination;
 }
 
-// The chord has its own soft attack and decay. Match its loudest moment
-// to the swell of the gate hum, then follow the shared effects volume.
+// Give the two result cues a 3 dB lift without changing clicks or the gate hum.
+export const RESULT_GAIN = 10 ** (3 / 20);
+
 export function playClear() {
   const ctx = getAudioContext();
   if (!ctx) return;
@@ -48,7 +49,7 @@ export function playClear() {
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     const level = ctx.createGain();
-    level.gain.value = .3;
+    level.gain.value = .3 * RESULT_GAIN;
     source.connect(level).connect(effectOutput(ctx));
     source.start();
   }).catch(() => {});

@@ -6,7 +6,7 @@ import { forgetLevels, rememberLevel } from "./resume";
 import { useCircuitDraft } from "./useCircuitDraft";
 import { hintContinuation } from "./hints";
 import { readChallenge } from "./challenge";
-import { getAudioContext, effectOutput, playClear, useSoundtrack, useSignal } from "./signal";
+import { getAudioContext, effectOutput, playClear, RESULT_GAIN, useSoundtrack, useSignal } from "./signal";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import Scene from "./Scene";
@@ -351,8 +351,8 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
     if (options.sound && options.effects > 0) playClear();
   };
   const playLoss = () => {
-    playTone(246.94, 0.12, 0.018, 0, "triangle");
-    playTone(196, 0.16, 0.016, 0.11, "triangle");
+    playTone(246.94, 0.12, 0.018 * RESULT_GAIN, 0, "triangle");
+    playTone(196, 0.16, 0.016 * RESULT_GAIN, 0.11, "triangle");
   };
 
   const clearRun = (keepHistory = false) => {

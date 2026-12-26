@@ -15,6 +15,8 @@ test("music survives navigation and a gate has a separate, shorter humming loop"
   const button=(name:string)=>page.getByRole("button",{name,exact:true});
   expect(await loops()).toEqual([]);
   await button("Settings").click();
+  await expect(page.getByLabel("Ambient music")).toHaveValue("100");
+  await expect(page.getByLabel("Sound effects")).toHaveValue("100");
   await page.getByLabel("Ambient music").fill("21");
   await page.getByLabel("Sound effects").fill("55");
   await button("Close dialog").click();
@@ -61,9 +63,36 @@ test("a clear plays one soft cue and turning off effects silences it independent
   await expect(button("Replay")).toBeEnabled();
   await button("Settings").click();
   await page.getByLabel("Sound effects").fill("0");
-  await expect(page.getByLabel("Ambient music")).toHaveValue("30");
+  await expect(page.getByLabel("Ambient music")).toHaveValue("100");
   await button("Close dialog").click();
   await button("Replay").click();
   await expect(button("Replay")).toBeEnabled({ timeout: 10000 });
   expect(await cues()).toHaveLength(1);
+});
+
+test("the old default mix upgrades once and preserves mute and later choices", async ({page}) => {
+  await page.goto("/");
+  const seed = (music: number, effects: number) => page.evaluate(([music, effects]) => {
+    localStorage.setItem("qubit-golf-options", JSON.stringify({ music, effects, sound: false }));
+  }, [music, effects]);
+  const music = page.getByLabel("Ambient music");
+  const effects = page.getByLabel("Sound effects");
+  const open = async () => {
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Enable sound" })).toBeVisible();
+    await page.getByRole("button", { name: "Settings" }).click();
+  };
+  await seed(0, 70);
+  await open();
+  await expect(music).toHaveValue("0");
+  await expect(effects).toHaveValue("70");
+  await seed(30, 70);
+  await open();
+  await expect(music).toHaveValue("100");
+  await expect(effects).toHaveValue("100");
+  await music.fill("30");
+  await effects.fill("70");
+  await open();
+  await expect(music).toHaveValue("30");
+  await expect(effects).toHaveValue("70");
 });
