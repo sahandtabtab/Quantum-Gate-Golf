@@ -267,7 +267,7 @@
 .circuitPanel .row.spread { min-height: 34px; }
 .circuitPanel h2 small { color: var(--cyan); letter-spacing: .035em; }
 .circuitPanel .row > .row { gap: 16px; }
-.circuitBoard { display: flex; align-items: center; gap: 9px; margin: 9px 0 4px; height: 46px; }
+.circuitBoard { container: wire / inline-size; display: flex; align-items: center; gap: 9px; margin: 9px 0 4px; height: 46px; }
 .circuitBoard .ket { font-size: 15px; letter-spacing: -.01em; }
 .circuitWire { position: relative; flex: 1; display: flex; gap: 6px; justify-content: center; align-items: center; height: 100%; min-width: 0; }
 .circuitWire::before {
@@ -478,14 +478,17 @@
   .gateGrid:not(.many) .gateDiagram { width: 33px; height: 33px; }
   .game .gateGrid.many .gateButton { min-height: 45px; }
   .game .runActions { grid-template-columns: 1fr 1fr; margin-top: 4px; }
-  .game .runActions button { min-height: 43px; }
-  .game .circuitBoard { height: 38px; margin: 4px 0; gap: 6px; }
+  .game .runActions button { min-height: 44px; }
+  .game .circuitBoard { height: 40px; margin: 4px 0; gap: 6px; }
   .circuitBoard .ket { font-size: 13px; }
-  .circuitBoard .wireGate { height: 35px; font-size: 16px; }
+  .circuitBoard .wireGate { height: 39px; font-size: 16px; }
   .circuitBoard .wireGate:is(.pulse, .custom) { font-size: 13px; }
   .dense .wireGate { font-size: 14px; }
   .dense .ket { font-size: 11px; }
-  .dense .pageWire { width: 25px; }
+  .dense .pageWire { width: 31px; height: 40px; }
+  .game .review button, .game .editBar button { width: 37px; height: 38px; }
+  .game .editBar { min-height: 38px; }
+  .game .sandboxTools :is(input, button), .game .library .quiet { min-height: 40px; }
   .game .sandboxTools { order: 3; }
   .playArea .telemetry { order: 4; padding-top: 22px; }
   .game .hintBox { order: 5; margin: 0 0 25px; width: 100%; }
@@ -502,7 +505,7 @@
   .gameHeader .courseLabel:has(+ .shortLabel) { display: none; }
   .gameHeader .shortLabel { display: inline; font-size: 13px; }
   .gameHeader > .row, .gameHeader .tools { gap: 4px; }
-  .gameHeader .tool { min-width: 35px; min-height: 35px; }
+  .gameHeader .tool { min-width: 35px; min-height: 40px; }
   .game .orbitHint { display: none; }
   .statusPanel .goal { display: grid; gap: 0; text-align: right; }
   .statusPanel .goal span + span { border: none; padding: 0; }
@@ -518,10 +521,23 @@
 }
 @media (max-width: 380px) {
   .game .gateGrid:not(.many) .gateDiagram { width: 25px; height: 25px; }
+  .game .gateGrid:not(.many):has(> .gateButton:nth-child(4)) .gateButton { padding-inline: 4px; }
+  .game .gateGrid:not(.many):has(> .gateButton:nth-child(4)) .gateButton > span { font-size: 19px; }
   .game .legend { gap: 6px; }
   .game .viewTools .pin { font-size: 11px; gap: 3px; }
-  .game .dense .wireGate:is(.pulse, .custom) { font-size: 11px; }
   .game .dense .wireGate { font-size: 13px; }
+}
+
+/* A full six-pulse wire also gets narrow on a landscape tablet. Preserve
+   the sign and axis of each pulse before allocating space to endpoint labels. */
+@container wire (max-width: 430px) {
+  .circuitBoard:has(.pulse:nth-child(5)) .ket { font-size: 11px; }
+  .circuitBoard:has(.pulse:nth-child(5)) .circuitWire { gap: 3px; }
+  .game .circuitBoard:has(.pulse:nth-child(5)) .wireGate.pulse { font-size: clamp(11px, 3.25cqi, 13px); }
+}
+@container wire (max-width: 350px) {
+  .circuitBoard:has(.pulse:nth-child(5)) .ket { font-size: 0; }
+  .circuitBoard:has(.pulse:nth-child(5)) .ket::before { content: "→"; font-size: 12px; }
 }
 
 /* Campaign completion */

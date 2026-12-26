@@ -1,8 +1,51 @@
 import { expect, test, type Page } from "@playwright/test";
+import { PUZZLES, fidelityExpansionForSequence } from "../src/quantum";
 
 function button(page: Page, name: string) {
   return page.getByRole("button", { name, exact: true });
 }
+
+test("the robust X readout distinguishes a cusp from a smooth zero", () => {
+  const puzzle = PUZZLES.find(level => level.id === "robust_x_gate")!;
+  const twice = ["X180", "X180"];
+  // F = |sin(πε)| has a cusp. Adding a Y flip multiplies it by
+  // |sin(πε/2)| and leaves a smooth minimum with coefficient π²/2.
+  for (const h of [.001, .0001]) {
+    const cusp = fidelityExpansionForSequence(puzzle, twice, h);
+    expect(cusp.absoluteLinear).toBeCloseTo(Math.PI, 10);
+    expect(cusp.quadratic).toBe(0);
+    const smooth = fidelityExpansionForSequence(puzzle, [...twice, "Y180"], h);
+    expect(smooth.absoluteLinear).toBeUndefined();
+    expect(smooth.quadratic).toBeCloseTo(Math.PI ** 2 / 2, 4);
+  }
+  const flat = fidelityExpansionForSequence(puzzle, ["X90", "XM90"]);
+  expect(flat.absoluteLinear).toBeUndefined();
+  expect(flat.quadratic).toBeCloseTo(0, 6);
+});
+
+test("robust pulse axes stay legible on narrow wires and tablet layouts", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("quantum-gate-golf-progress-v1", JSON.stringify({
+    robust_bit_flip: { solved: true }, robust_tipping_pulse: { solved: true },
+  })));
+  await page.goto("/");
+  await page.getByRole("button", { name: /Open Robust gate design/ }).click();
+  await page.getByRole("button", { name: /Start Robust gate design Level 3/ }).click();
+  await page.keyboard.press("5");
+  await page.keyboard.press("5");
+  await expect(page.locator(".details")).toContainText("3.142|ε| + O(ε2)");
+  await button(page, "Reset").click();
+  for (let i = 0; i < 6; i++) await page.keyboard.press("4");
+  const labels = page.getByLabel("Current gate sequence").locator(".pulse span");
+  await expect(labels).toHaveCount(6);
+  await expect(labels.first()).toHaveText("(π/2)-y");
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [320, 360, 390, 961, 1024, 1201, 1366]) {
+    await page.setViewportSize({ width, height: 740 });
+    const clipped = await labels.evaluateAll(nodes => nodes.filter(node => node.scrollWidth > node.clientWidth).length);
+    expect(clipped, `Pulse labels clipped at ${width}px`).toBe(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+});
 
 async function saveDraft(page: Page, name: string) {
   await button(page, "Circuit library").click();

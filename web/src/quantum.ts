@@ -68,6 +68,8 @@ export type FidelityExpansion = {
   constant: number;
   linear: number;
   quadratic: number;
+  /** Coefficient of |ε| when the trace overlap crosses zero. */
+  absoluteLinear?: number;
 };
 
 const CUSTOM_ROTATION_PREFIX = "ROT:";
@@ -655,6 +657,12 @@ export function evaluatePuzzle(puzzle: Puzzle, sequence: string[], overrotationE
 
 export function fidelityExpansionForSequence(puzzle: Puzzle, sequence: string[], step = 0.001): FidelityExpansion {
   const f0 = evaluatePuzzle(puzzle, sequence, 0).fidelity;
+  if (puzzle.robust && puzzle.kind === "gate-design" && f0 < EPSILON) {
+    // F = |Tr(V†U)/2| has a cusp at a simple zero of the complex overlap.
+    // Centered second differences there would grow like 1 / step.
+    const slope = overlapSlope(sequence, puzzle.targetOperation ?? puzzle.solution);
+    if (slope > EPSILON) return { constant: 0, absoluteLinear: slope, linear: 0, quadratic: 0 };
+  }
   const fPlus = evaluatePuzzle(puzzle, sequence, step).fidelity;
   const fMinus = evaluatePuzzle(puzzle, sequence, -step).fidelity;
 
@@ -663,6 +671,22 @@ export function fidelityExpansionForSequence(puzzle: Puzzle, sequence: string[],
     linear: (fPlus - fMinus) / (2 * step),
     quadratic: (fPlus - 2 * f0 + fMinus) / (2 * step * step),
   };
+}
+
+function overlapSlope(sequence: string[], target: string[]): number {
+  const adjoint = matrixDagger(sequenceMatrix(target));
+  const pulses = sequence.map(gateRotation);
+  let derivative = c(0);
+  // Product rule. Differentiating R((1+ε)θ) at zero gives (θ/2) R(θ+π).
+  for (const [i, pulse] of pulses.entries()) {
+    let term = identityMatrix();
+    for (const [j, { axis, angle }] of pulses.entries()) {
+      term = matrixMultiply(rotationMatrix(axis, angle + (i === j ? Math.PI : 0)), term);
+    }
+    const trace = matrixTrace(matrixMultiply(adjoint, term));
+    derivative = cAdd(derivative, cScale(trace, pulse.angle / 4));
+  }
+  return cAbs(derivative);
 }
 
 export function isPuzzleSolved(puzzle: Puzzle, fidelityValue: number, gateCount: number): boolean {
