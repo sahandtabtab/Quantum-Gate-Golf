@@ -246,7 +246,7 @@ const challenges: Experiment[] = [
 
 export const EXPERIMENTS = LAB_MODES.flatMap(({ mode }) => challenges.filter(item => item.mode === mode));
 
-type Drive = { axis: Vec3; rate: number };
+export type Drive = { axis: Vec3; rate: number };
 type Snapshot = { vectors: Vec3[]; spinor: QubitState };
 type Segment = {
   name: string;
@@ -289,7 +289,7 @@ function pulseDrives(name: string, noise: Experiment["noise"], offsets: number[]
 }
 
 // Rodrigues' formula, preserving the actual radius of a mixed state.
-function rotate(v: Vec3, { axis, rate }: Drive, elapsed: number): Vec3 {
+export function rotate(v: Vec3, { axis, rate }: Drive, elapsed: number): Vec3 {
   const [x, y, z] = v;
   const [a, b, c] = axis;
   const angle = rate * elapsed;
@@ -305,7 +305,7 @@ function rotate(v: Vec3, { axis, rate }: Drive, elapsed: number): Vec3 {
 
 // The interferometer needs the full exp(−i θ n·σ/2). Reconstructing a
 // spinor from the Bloch vector here would discard the relative phase.
-function rotateArm([a, b]: QubitState, { axis, rate }: Drive, elapsed: number): QubitState {
+export function rotateSpinor([a, b]: QubitState, { axis, rate }: Drive, elapsed: number): QubitState {
   const half = rate * elapsed / 2;
   const c = Math.cos(half);
   const s = Math.sin(half);
@@ -325,7 +325,7 @@ function rotateArm([a, b]: QubitState, { axis, rate }: Drive, elapsed: number): 
 function evolve(exp: Experiment, segment: Segment, elapsed: number): Snapshot {
   const { name, freeStart, drives, before } = segment;
   if (exp.mode === "interference" && drives.length) {
-    const spinor = rotateArm(before.spinor, drives[0], elapsed);
+    const spinor = rotateSpinor(before.spinor, drives[0], elapsed);
     return { spinor, vectors: [blochVector(spinor)] };
   }
   let vectors: Vec3[];

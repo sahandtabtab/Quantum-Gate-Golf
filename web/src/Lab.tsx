@@ -1,3 +1,4 @@
+import { connect } from "./stroke";
 import { reordered, useGateDrag } from "./useGateDrag";
 import { Tex, prose } from "./Tex";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
@@ -629,14 +630,10 @@ function Waveform({ gates, selected, edit, disabled }: WaveformProps) {
     const next = [...(first || !prev ? gates : prev.gates)];
     if (!first && prev) {
       if (index === prev.index && value === prev.value) return;
-      const distance = index - prev.index;
-      for (let i = 1; i < Math.abs(distance); i++) {
-        const j = prev.index + Math.sign(distance) * i;
-        const y = prev.value + (value - prev.value) * i / Math.abs(distance);
-        next[j] = setField(next[j], axis, Math.round(8 * y) / 8);
-      }
     }
-    next[index] = setField(next[index], axis, value);
+    connect(first || !prev ? { index, value } : prev, { index, value }, (i, y) => {
+      next[i] = setField(next[i], axis, Math.round(8 * y) / 8);
+    });
     drag.current = { id: e.pointerId, index, value, gates: next };
     edit(next, index, first);
   }

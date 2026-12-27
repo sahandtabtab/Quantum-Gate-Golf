@@ -536,7 +536,7 @@ export function applyGate(state: QubitState, selectedGate: Gate, overrotationEps
   return applyMatrix(state, matrixForGate(selectedGate, overrotationEpsilon));
 }
 
-function applyMatrix(state: QubitState, matrix: Matrix2): QubitState {
+export function applyMatrix(state: QubitState, matrix: Matrix2): QubitState {
   const [a, b] = state;
   const [[m00, m01], [m10, m11]] = matrix;
   return normalize([
@@ -612,7 +612,7 @@ export function gateFidelityForSequence(
   return gateFidelity(sequenceMatrix(sequence, overrotationEpsilon), sequenceMatrix(targetOperation));
 }
 
-function gateFidelity(implemented: Matrix2, target: Matrix2) {
+export function gateFidelity(implemented: Matrix2, target: Matrix2) {
   const overlap = matrixTrace(matrixMultiply(matrixDagger(target), implemented));
   return clamp(cAbs(overlap) / 2, 0, 1);
 }
