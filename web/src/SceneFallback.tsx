@@ -1,4 +1,5 @@
 import { memo, useEffect, useContext, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import type { PulseProps } from "./PulseScene";
 import type { GameProps, LabProps } from "./BlochScene";
 import type { PairProps } from "./PairView";
 import type { Playback, SceneModel } from "./Scene";
@@ -101,6 +102,7 @@ export default function SceneFallback({ model, clock }: { model: SceneModel; clo
       }}
       onLostPointerCapture={() => { drag.current = null; }}>
       {"bases" in model ? <Pair p={model} lens={lens} /> :
+        "pulse" in model ? <Pulse p={model} lens={lens} /> :
         "run" in model ? <Lab p={model} lens={lens} /> :
         "gateSequence" in model ? <Game p={model} lens={lens} clock={clock} /> :
         <Preview lens={lens} mode={model.preview} />}
@@ -240,6 +242,37 @@ function Game({ p, lens, clock }: { p: GameProps; lens: Camera; clock: Playback 
 
 function slice(path: Vec3[], time: number, tip: Vec3) {
   return [...path.slice(0, Math.ceil(time * (path.length - 1))), tip];
+}
+
+function Pulse({ p, lens }: { p: PulseProps; lens: Camera }) {
+  const ink = useContext(DiagramInk);
+  const { pulse } = p;
+  let count = 0;
+  while (count < pulse.times.length && pulse.times[count] <= p.progress) count++;
+  return <>
+    <Surface lens={lens} labelsVisible />
+    {p.guideAxis && <Axis lens={lens} v={p.guideAxis}/>}
+    {p.cloud && <g stroke={ink.probes[2]} opacity=".55">
+      <path d={p.cloud.filter((_,i) => i % Math.ceil(p.cloud!.length/40) === 0)
+        .map(v => "M0,0L" + lens.point(v)).join("")} strokeWidth=".55" />
+      {p.cloud.map((v,i) => { const {x,y}=lens.project(v); return <circle key={i} cx={x} cy={y} r=".85" />; })}
+    </g>}
+    {p.vectors.map((v, i) => {
+      if (p.focus !== undefined && p.focus !== i) return null;
+      const {x,y} = lens.project(pulse.end[i]);
+      const color = ink.probes[i];
+      return <g key={i}>
+        {p.pinned?.paths[i] && <Trail lens={lens} vectors={p.pinned.paths[i]} color={ink.pinned[i]} ghost />}
+        {!p.cinematic && <g opacity=".32">
+          <Trail lens={lens} vectors={pulse.paths[i].slice(Math.max(0,count-1))} color={color} />
+        </g>}
+        <Trail lens={lens} vectors={pulse.paths[i].slice(0,count)} color={color} />
+        <Arrow lens={lens} v={v} color={color}/>
+        {!p.cinematic && <circle cx={x} cy={y} r="3.5" fill="none" stroke={color} strokeWidth="1.2"/>}
+      </g>;
+    })}
+    {p.fieldVector && <Arrow lens={lens} v={p.fieldVector} color={ink.phase}/>}
+  </>;
 }
 
 function Lab({ p, lens }: { p: LabProps; lens: Camera }) {

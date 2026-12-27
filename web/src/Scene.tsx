@@ -1,4 +1,5 @@
 import { Component, createRef, lazy, Suspense } from "react";
+import type { PulseProps } from "./PulseScene";
 import type { GameProps, LabProps, MenuProps } from "./BlochScene";
 import type { PairProps } from "./PairView";
 import { smoothstep } from "./quantum";
@@ -6,7 +7,7 @@ import { smoothstep } from "./quantum";
 const Renderer = lazy(() => import("./BlochScene"));
 const Twin = lazy(() => import("./PairView"));
 const Fallback = lazy(() => import("./SceneFallback"));
-export type SceneModel = GameProps | LabProps | MenuProps | PairProps;
+export type SceneModel = GameProps | LabProps | MenuProps | PulseProps | PairProps;
 
 // Allocate the actual drawing surface once. A browser may expose WebGL2 yet
 // deny this canvas a context due to driver policy or resource pressure.
@@ -120,7 +121,7 @@ class Graphics extends Component<{ model: SceneModel }> {
   }
 }
 
-export function View(props: GameProps | LabProps | MenuProps) {
+export function View(props: GameProps | LabProps | MenuProps | PulseProps) {
   return <Graphics model={props} />;
 }
 export default function Scene(props: GameProps) { return <View {...props} />; }

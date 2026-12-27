@@ -65,16 +65,9 @@ export function track(parent: T.Group, states: Vec3[], rotations: GateRotation[]
 
 // One vertex per ensemble member. The short individual streaks make the
 // direction and spread intelligible even if the mean has shrunk to zero.
-export function experimentTrace(parent: T.Group, run: ExperimentRun, showPorts: boolean, ink: Ink) {
+// Both the lab and the free editor stream member positions through these buffers.
+export function ensembleCloud(parent: T.Group, samples: number, ink: Ink) {
   const [state,warm,violet] = ink.probes;
-  const n = 160;
-  const frames = Array.from({length:n+1},(_,i) => run.at(i/n));
-  const means = frames.map(f => world(f.mean));
-  const average = line(means,state,1);
-  average.renderOrder=3;
-  parent.add(average);
-  // Building a tube across a stationary interval would give undefined normals.
-  const samples = frames[0].vectors.length;
   const cloud = samples > 1;
   const colorA = new T.Color(warm), colorB = new T.Color(violet);
   const tint = Array.from({length:samples},(_,i) => {
@@ -92,7 +85,6 @@ export function experimentTrace(parent: T.Group, run: ExperimentRun, showPorts: 
   members.renderOrder=5;
   members.visible=cloud;
   parent.add(members);
-  const streaks:T.Line[]=[];
   const fanCount=40;
   const rays=new T.BufferGeometry();
   const endpoints=new T.BufferAttribute(new Float32Array(6*(fanCount+1)),3);
@@ -110,6 +102,33 @@ export function experimentTrace(parent: T.Group, run: ExperimentRun, showPorts: 
       colors.setXYZ(i*2+1,c.r,c.g,c.b);
       colors.setXYZ(i*2,c.r*.04,c.g*.04,c.b*.04);
     }
+  }
+  return { tint, move(vectors: Vec3[]) {
+    vectors.forEach(([x,y,z],i)=>pos.setXYZ(i,x,z,-y));
+    pos.needsUpdate=true;
+    for(let i=0;i<=fanCount;i++) {
+      const [x,y,z]=vectors[Math.round(i*(samples-1)/fanCount)];
+      endpoints.setXYZ(i*2+1,x,z,-y);
+    }
+    endpoints.needsUpdate=true;
+  } };
+}
+
+export function experimentTrace(parent: T.Group, run: ExperimentRun, showPorts: boolean, ink: Ink) {
+  const [state,warm] = ink.probes;
+  const n = 160;
+  const frames = Array.from({length:n+1},(_,i) => run.at(i/n));
+  const means = frames.map(f => world(f.mean));
+  const average = line(means,state,1);
+  average.renderOrder=3;
+  parent.add(average);
+  // Building a tube across a stationary interval would give undefined normals.
+  const samples = frames[0].vectors.length;
+  const cloud = samples > 1;
+  const streaks:T.Line[]=[];
+  const ensemble=ensembleCloud(parent,samples,ink);
+  if(cloud) {
+    const { tint }=ensemble;
     for(let k=0;k<samples;k+=Math.max(1,Math.floor(samples/24))) {
       const stroke=line(frames.map(f=>world(f.vectors[k])),tint[k].getHex(),.22);
       parent.add(stroke);
@@ -146,13 +165,7 @@ export function experimentTrace(parent: T.Group, run: ExperimentRun, showPorts: 
     const step=Math.floor(t*n);
     average.geometry.setDrawRange(0,step+1);
     if (cloud) {
-      frame.vectors.forEach(([x,y,z],i)=>pos.setXYZ(i,x,z,-y));
-      pos.needsUpdate=true;
-      for(let i=0;i<=fanCount;i++) {
-        const [x,y,z]=frame.vectors[Math.round(i*(samples-1)/fanCount)];
-        endpoints.setXYZ(i*2+1,x,z,-y);
-      }
-      endpoints.needsUpdate=true;
+      ensemble.move(frame.vectors);
       for(const path of streaks) {
         const length = Math.min(14,step);
         path.geometry.setDrawRange(step-length,length+1);

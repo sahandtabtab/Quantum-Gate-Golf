@@ -10,6 +10,7 @@ import type { ExperimentMode, ExperimentRun } from "./dynamics";
 import { UP, beam, figure, lettering, release, rotationAxis, target, world } from "./Optics";
 import { eye } from "./coordinates";
 import { illustration } from "./Polar";
+import { pulseDrawing, type PulseProps } from "./PulseScene";
 import { experimentTrace, track } from "./Traces";
 
 export type LabProps = {
@@ -45,7 +46,7 @@ export type GameProps = PickOptions & {
   ghostVectors?: Vec3[][];
   presentation?: boolean;
 };
-type Props = GameProps | LabProps | MenuProps;
+type Props = GameProps | LabProps | MenuProps | PulseProps;
 
 function rotations(sequence:string[], error:number) {
   return sequence.map(name => {
@@ -54,7 +55,7 @@ function rotations(sequence:string[], error:number) {
   });
 }
 
-function player(scene:T.Scene, clock:Playback, ink:Ink) {
+function player(scene:T.Group, clock:Playback, ink:Ink) {
   const labTrails=new T.Group();
   const axis=rotationAxis(ink);
   const probes=ink.probes.map(c=>({ ...beam(c), trail:new T.Group(), ghost:new T.Group() }));
@@ -195,14 +196,26 @@ export default function BlochScene(props: Props & {clock:Playback}) {
     function drawFigure(ink:Ink) {
       const diagram=figure(scene,ink);
       const model=title?illustration(scene,ink):undefined;
-      const game=title?undefined:player(scene,props.clock,ink);
+      const regular = new T.Group(), pulse = new T.Group();
+      scene.add(regular,pulse);
+      const game=title?undefined:player(regular,props.clock,ink);
+      let paint: ReturnType<typeof pulseDrawing> | undefined;
+      function update(p: GameProps | LabProps | PulseProps, time: number, dirty: boolean) {
+        const isPulse = "pulse" in p;
+        dirty ||= pulse.visible !== isPulse;
+        pulse.visible = isPulse;
+        regular.visible = !isPulse;
+        if (!isPulse) return game!.update(p,time,camera,dirty);
+        paint ??= pulseDrawing(pulse,ink);
+        return paint(p,camera,dirty);
+      }
       const picker=game ? surfacePicker(renderer.domElement,camera,ink.target,()=>{
         const p=live.current;
-        return "gateSequence" in p ? p : {};
+        return "gateSequence" in p || "pulse" in p ? p : {};
       },()=>{dirty=true;}) : undefined;
       if(picker) scene.add(picker.guide);
       const tags=lettering(host,scene);
-      return {ink,diagram,model,game,picker,tags,dispose(){
+      return {ink,diagram,model,update,picker,tags,dispose(){
         picker?.dispose();
         tags.dispose();
         release(scene);
@@ -239,7 +252,7 @@ export default function BlochScene(props: Props & {clock:Playback}) {
         figureView=drawFigure(latestInk.current);
         first=dirty=true;
       }
-      const {picker,diagram,model,game,tags}=figureView;
+      const {picker,diagram,model,update,tags}=figureView;
       if(!("picking" in p && p.picking)) picker?.hide();
       if(detail.current!==detailed) {
         detailed=detail.current;
@@ -262,7 +275,7 @@ export default function BlochScene(props: Props & {clock:Playback}) {
           moving=model!(p.preview,elapsed,first||reduced.matches);
           dirty=true;
         }
-      } else dirty=game!.update(p,time,camera,dirty);
+      } else dirty=update(p,time,dirty);
       if(dirty) {
         diagram(camera,!!detailed,!("presentation" in p&&p.presentation));
         // Resizing clears the drawing buffer. Paint in the same frame.

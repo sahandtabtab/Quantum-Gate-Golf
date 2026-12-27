@@ -56,3 +56,30 @@
   .showcase nav { gap: 4px; }
   .showcase nav button { text-align: center; letter-spacing: -.02em; }
 }
+
+.showcase nav { gap: clamp(8px,1.5vw,28px); }
+.showcase .transport, .showcase input { min-width: 0; }
+.showcase .pulseDemo, .homeCaption .pulseDemo {
+  display: grid;
+  gap: 4px;
+  justify-content: start;
+  font-size: 15px;
+}
+.demoWave { display: flex; align-items: center; gap: 10px; }
+.demoWave svg { width: clamp(175px,17vw,300px); height: 47px; }
+.homeCaption .pulseDemo { justify-content: center; }
+.homeCaption .demoWave svg { height: 35px; }
+.homeShow:has(.pulseDemo) .homeStage { bottom: 21%; }
+@media(max-width:950px) {
+  .showcase .pulseDemo { justify-content: center; }
+  .showcase nav { display: grid; grid-template-columns: repeat(3,1fr); gap: 0; }
+  .showcase nav button { padding: 8px 1px; font-size: clamp(11px,3.1vw,14px); }
+}
+@media(max-width:760px) {
+  .homeShow:has(.pulseDemo) .homeStage { bottom: 24%; }
+  .homeShow .homeCaption .pulseDemo { display:grid; font-size: 12px; gap: 0; }
+  .homeCaption .demoWave svg { height: 21px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .exhibitCopy,.exhibitCopy p,.exhibitStage { animation:none; }
+}

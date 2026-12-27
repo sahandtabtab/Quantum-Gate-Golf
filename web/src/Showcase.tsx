@@ -7,12 +7,48 @@ import { PAIR_SANDBOX, simulatePair } from "./pairs";
 import { View, PairScene } from "./Scene";
 import { ThemeToggle, type Preferences } from "./Tools";
 import { useSignal } from "./signal";
+import { evolvePulse, initialPulse, TAU, tracePulse } from "./pulse";
+import { LarmorHz } from "./PulseMath";
 import "./showcase.css";
 
 const sequence = ["H", "T", "X", "S", "H", "Z", "T", "Y"];
 const probes = [[0,0],[Math.PI/2,0],[Math.PI/2,Math.PI/2]].map(([theta,phi]) =>
   sequenceStates(sequence,stateFromBloch(theta,phi)).map(blochVector));
 const bell=simulatePair(PAIR_SANDBOX,["HA","CNOT_AB","ZA"]);
+// Both views use the editor's midpoint samples and the same propagator.
+const inversion = evolvePulse(initialPulse());
+const labOmega = TAU * inversion.pulse.hz;
+const rotation = tracePulse(inversion,0);
+const spiral = tracePulse(inversion,labOmega);
+const raisedCosine = inversion.pulse.fields.map(([x],i) => (i+.5) + "," + (38-35*x/TAU)).join(" ");
+
+function pulseExhibit(time: number) {
+  const lab = time >= .51;
+  const u = Math.min(1, Math.max(0, lab ? (time-.55)/.37 : (time-.15)/.30));
+  const drawn = Math.min(1,time/.145);
+  const frame = inversion.at(u,lab ? labOmega : 0);
+  const name = lab ? "Lab frame" : "Rotating frame";
+  const scene = <View cinematic orbit={false} resetView={0} pulse={lab ? spiral : rotation}
+    vectors={frame.states} progress={u}/>;
+  const readout = <div className="demonstration pulseDemo">
+    <div>Pulse sandbox &ensp;·&ensp; {name}</div>
+    <div className="demoWave">
+      <Tex>b_x(t)</Tex>
+      <svg viewBox="0 0 256 40" preserveAspectRatio="none" aria-label="Raised cosine pulse">
+        <path stroke="currentColor" d="M0 38H256" opacity=".35"/>
+        <polyline stroke="currentColor" strokeWidth="1.6" fill="none" points={raisedCosine}
+          style={{clipPath:"inset(0 " + (100-100*drawn) + "% 0 0)"}}/>
+        <path stroke="var(--ink)" d={"M"+256*(drawn<1?drawn:u)+" 0v40"}/>
+      </svg>
+    </div>
+  </div>;
+  const story = time < .15
+    ? <>Draw a raised cosine. Its area is <Tex>π</Tex>.</>
+    : lab ? <>At <LarmorHz/> = <Tex>3/T</Tex> Hz, the same inversion winds three times around <Tex>+z</Tex>.</>
+    : <>A positive <Tex>b_x</Tex> tips the spin toward <Tex>+y</Tex>, then down to <Tex>|1⟩</Tex>.</>;
+  return {scene,readout,story};
+}
+
 const exhibits = [
   { title: "Three probes", focus: "Unitary motion", duration: 12200, experiment: "", pulses: sequence,
     story: ["Three perpendicular arrows. One circuit.", "Each gate turns all three arrows together.", "Watch the angles between them. They stay at 90°."] },
@@ -24,6 +60,7 @@ const exhibits = [
     story: ["The input splits into two paths. One keeps the spin at |0⟩. The sphere shows the spin on the other path.", "After 360° the arrow returns, but the spinor has changed sign. The dark port lights up.", "Keep turning to 720°. The sign is restored and the bright port fills again."] },
   { title: "Off resonance", focus: "Ensemble control", duration: 11200, experiment: "ensemble-detuning", pulses: ["Y90","X180","Y180","YM90"],
     story: ["One field drives 401 spins with different detunings.", "Each spoke follows one sample of the frequency spread.", "Watch the central spin reach the south pole while its neighbours fall short."] },
+  { title: "One pulse, two frames", focus: "Pulse sandbox", duration: 14500, experiment: "pulse", pulses: [], story: [] },
 ];
 
 // The menu and full player sample the same unitary or experiment at the
@@ -66,14 +103,16 @@ function useExhibit(chapter: number, time: number, playing: boolean) {
     {linked && <><span><Tex>C</Tex> &nbsp;{linked.concurrence.toFixed(2)}</span> <Tex>⟨XX⟩</Tex> &nbsp;{linked.correlations[0].toFixed(2)}</>}
     {!linked && !frame && sequence.map((gate,j)=><b key={j} className={i===j?"on":""}><Tex>{gate}</Tex></b>)}
   </div>;
-  return {exhibit,item,linked,scene,readout,caption,ports,frame,motion,t};
+  const pulse = exhibit.experiment === "pulse" ? pulseExhibit(time) : undefined;
+  return {exhibit,item,linked,scene:pulse?.scene ?? scene,readout:pulse?.readout ?? readout,
+    caption,story:pulse?.story ?? prose(exhibit.story[caption]),ports,frame,motion,t};
 }
 
 export function MenuShowcase({chapter,select}: {chapter:number;select:(i:number)=>void}) {
   const [time,setTime]=useState(.215);
   const clock=useRef(time);
   const [playing,play]=useState(()=>!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const {scene,readout,exhibit,caption}=useExhibit(chapter,time,playing);
+  const {scene,readout,exhibit,story}=useExhibit(chapter,time,playing);
 
   function jump(next:number) {
     clock.current=.08;
@@ -113,7 +152,7 @@ export function MenuShowcase({chapter,select}: {chapter:number;select:(i:number)
           <button aria-label="Next preview" onClick={()=>jump(chapter+1)}><Icon name="right" size={16}/></button>
         </div>
         {readout}
-        <p>{prose(exhibit.story[caption])}</p>
+        <p>{story}</p>
       </div>
     </section>
   );
@@ -132,9 +171,10 @@ type Props = Preferences & {
 export default function Showcase({exit,experiment,sandbox,options,change,pair,initialChapter}:Props) {
   const [chapter,select]=useState(initialChapter);
   const [time,setTime]=useState(0);
-  const [playing,play]=useState(true);
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const [playing,play]=useState(!reduced);
   const clock=useRef(0);
-  const {exhibit,item,linked,scene,readout,caption,ports,frame,motion,t}=useExhibit(chapter,time,playing);
+  const {exhibit,item,linked,scene,readout,caption,story,ports,frame,motion,t}=useExhibit(chapter,time,playing);
 
 
   function seek(t:number) {
@@ -144,7 +184,7 @@ export default function Showcase({exit,experiment,sandbox,options,change,pair,in
   function jump(i:number) {
     seek(0);
     select((i+exhibits.length)%exhibits.length);
-    play(true);
+    play(!reduced);
   }
   useEffect(()=>{
     if(!playing) return;
@@ -191,9 +231,9 @@ export default function Showcase({exit,experiment,sandbox,options,change,pair,in
             onClick={()=>change({...options,sound:!options.sound})}>
             <Icon name={options.sound?"sound":"muted"}/>
           </button>
-          <button className="quiet" onClick={()=>linked ? pair() : item ? experiment(item) : sandbox(sequence)}>
+          {exhibit.experiment !== "pulse" && <button className="quiet" onClick={()=>linked ? pair() : item ? experiment(item) : sandbox(sequence)}>
             {item || linked ? "Try in lab" : "Try in sandbox"} <Icon name="arrow" size={16} />
-          </button>
+          </button>}
         </div>
       </header>
       <div className={"exhibit"+(linked?" twinExhibit":"")}>
@@ -203,7 +243,7 @@ export default function Showcase({exit,experiment,sandbox,options,change,pair,in
         <section className="exhibitCopy" key={chapter}>
           <small className="eyebrow">0{chapter+1} &nbsp; / &nbsp; {exhibit.focus}</small>
           <h1>{exhibit.title}</h1>
-          <p key={caption}>{prose(exhibit.story[caption])}</p>
+          <p key={caption}>{story}</p>
           {readout}
         </section>
       </div>
