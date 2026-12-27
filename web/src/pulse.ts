@@ -91,7 +91,7 @@ export function resample(fields: Vec3[], n: number): Vec3[] {
   });
 }
 
-export function polar(v: Vec3) {
+export function polar(v: Vec3): [number, number] {
   return [Math.acos(clamp(v[2], -1, 1)), Math.atan2(v[1], v[0])];
 }
 export function vector(theta: number, phi: number): Vec3 {

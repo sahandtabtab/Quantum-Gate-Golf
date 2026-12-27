@@ -13,6 +13,7 @@ import { PAIR_PUZZLES } from "./pairs";
 import Detective from "./Detective";
 import Showcase, { MenuShowcase } from "./Showcase";
 import { MenuScene } from "./Scene";
+import type { Pulse } from "./pulse";
 import Lab, { labProgress } from "./Lab";
 import { EXPERIMENTS, LAB_MODES, type ExperimentMode } from "./dynamics";
 
@@ -39,6 +40,7 @@ type MenuProps = Preferences & {
   today: number;
   daily: DailyRecord | null;
   startPuzzle: (id: string) => void;
+  explore: (pulse: Pulse) => void;
   startSandbox: (gates?:string[]) => void;
   startDaily: () => void;
   startRush: () => void;
@@ -74,7 +76,7 @@ export default function Menu(props: MenuProps) {
     }} />;
   if (mode === "detective") return <Detective {...shared} />;
   if (mode === "pairs") return <PairLab initialId={featured} {...shared} />;
-  if (mode) return <Lab initialId={featured} initialMode={mode} {...shared} />;
+  if (mode) return <Lab explore={props.explore} initialId={featured} initialMode={mode} {...shared} />;
 
   const next = resumeLevel(PUZZLES, progress, puzzleModeFor, "campaign");
   const records = {...labProgress(), ...pairProgress()};

@@ -1,0 +1,209 @@
+import { useState } from "react";
+import { Icon } from "./Icon";
+import { Tex } from "./Tex";
+import { axes, clamp, presets, resample, shape, type Preset } from "./pulse";
+import { factor, representation, setMultiplier, type Wave, type useWaveDraft } from "./pulseDraft";
+import { B, channel, compact } from "./WaveEditor";
+import type { Vec3 } from "./quantum";
+
+type NumericProps = {
+  name: string; value: number; set: (n: number) => void;
+  min?: number; max?: number; integer?: boolean;
+};
+// A typed decimal (including incomplete signs and exponents) commits once.
+export function Numeric({ name, value, set, min=-1e6, max=1e6, integer=false }: NumericProps) {
+  const [text, type] = useState<string>();
+  return <input type="number" step={integer ? 1 : "any"} aria-label={name} min={min} max={max}
+    title={String(value)} value={text ?? Number(value.toPrecision(7))}
+    onChange={e=>type(e.target.value)} onKeyDown={e=>{
+      if (e.key === "Enter") e.currentTarget.blur();
+      if (e.key === "Escape") { e.currentTarget.value = ""; e.currentTarget.blur(); }
+    }}
+    onBlur={e=>{
+      const x = e.currentTarget.valueAsNumber;
+      type(undefined);
+      if (text === undefined || !Number.isFinite(x)) return;
+      const next = clamp(integer ? Math.round(x) : x, min, max);
+      if (next !== value) set(next);
+    }} />;
+}
+
+type Change = (updates: Partial<Wave>) => void;
+type Panel = { wave: Wave; edit: Change };
+const states = [["|0⟩",0,0],["|1⟩",180,0],["|+x⟩",90,0],["|+y⟩",90,90]] as const;
+
+export function SpinSettings({wave:p, edit, picking, pick, inspect, inspectSpin}: Panel & {
+  picking: boolean; pick: () => void; inspect: number; inspectSpin: (i: number)=>void;
+}) {
+  const e = p.ensemble;
+  const update = (change: Partial<typeof e>) => edit({ensemble:{...e,...change}});
+  return <>
+    {p.mode !== "probes" && <section>
+      <div className="pulseLine">
+        <h3>Initial state</h3>
+        <button className="pulseLink" aria-pressed={picking} onClick={pick}>
+          <Icon name="aim" size={16}/>{picking ? "Cancel pick" : "Pick on sphere"}
+        </button>
+      </div>
+      <div className="pulseChips">
+        {states.map(([name,theta,phi]) => <button key={name} aria-pressed={theta===p.theta && phi===p.phi}
+          onClick={()=>edit({theta,phi})}><Tex>{name}</Tex></button>)}
+      </div>
+      <div className="waveInputs">
+        <label><Tex>θ</Tex> (°)<Numeric name="Initial theta" value={p.theta} set={theta=>edit({theta})} min={0} max={180}/></label>
+        <label><Tex>φ</Tex> (°)<Numeric name="Initial phi" value={p.phi} set={phi=>edit({phi})}/></label>
+      </div>
+    </section>}
+    {p.mode === "ensemble" && <section>
+      <h3>Ensemble</h3>
+      <select aria-label="Ensemble errors" value={e.kind} onChange={event=>update({kind:event.target.value as typeof e.kind})}>
+        <option value="rabi">Rabi inhomogeneity</option>
+        <option value="offset">Resonance offsets</option>
+        <option value="both">Rabi and resonance offsets</option>
+        <option value="global">Calibration · all three axes</option>
+      </select>
+      <div className="waveInputs">
+        <label>Members<Numeric name="Member count" integer min={1} max={401} value={e.count} set={count=>update({count})}/></label>
+        <label>Distribution<select value={e.distribution} onChange={ev=>update({distribution:ev.target.value as typeof e.distribution})}>
+          <option value="uniform">Uniform</option><option value="gaussian">Gaussian</option>
+        </select></label>
+        {e.kind !== "offset" && <>
+          <label>Scale center<Numeric name="Scale center" value={e.scale} set={scale=>update({scale})}/></label>
+          <label>Spread {e.distribution==="uniform"?"(±)":<Tex source={String.raw`(\sigma)`}>(σ)</Tex>}<Numeric name="Scale spread" value={e.spread} min={0} set={spread=>update({spread})}/></label>
+        </>}
+        {(e.kind==="offset" || e.kind==="both") && <>
+          <label>Center (rad/s)<Numeric name="Offset center" value={e.center} set={center=>update({center})}/></label>
+          <label>Spread (rad/s)<Numeric name="Offset spread" value={e.width} min={0} set={width=>update({width})}/></label>
+        </>}
+      </div>
+      <p>{e.distribution==="uniform"?"Spread is the half-width.":"Spread is one standard deviation."}
+        {e.kind==="global"?" Calibration scales all three channels.":e.kind!=="offset"?" Scale 1 is the programmed transverse drive.":""}</p>
+      <div className="pulseLine">
+        <label><input type="checkbox" checked={inspect>=0} onChange={ev=>inspectSpin(ev.target.checked?0:-1)}/> Inspect member</label>
+        {inspect>=0 && <Numeric name="Member number" value={inspect+1} set={v=>inspectSpin(v-1)} min={1} max={e.count} integer/>}
+      </div>
+    </section>}
+  </>;
+}
+
+export function Settings({wave:p,edit, visible, show}: Panel & {visible:boolean[];show:(v:boolean[])=>void}) {
+  const [preset, choose] = useState<Preset>("Raised cosine");
+  const update = (a: boolean[], i: number) => a.map((v,k)=>k===i?!v:v);
+  return <>
+    <section>
+      <h3>Waveform</h3>
+      <div className="pulseLine">
+        <select aria-label="Pulse preset" value={preset} onChange={e=>choose(e.target.value as Preset)}>
+          {presets.map(name=><option key={name}>{name}</option>)}
+        </select>
+        <button className="quiet" onClick={()=>edit({fields:shape(preset,p.fields.length,p.duration)})}>Apply preset</button>
+      </div>
+      <div className="waveInputs">
+        <label>Duration (s)<Numeric name="Duration (s)" value={p.duration} min={.000001} max={1000} set={duration=>edit({duration})}/></label>
+        <label>Samples<Numeric name="Samples" value={p.fields.length} integer min={2} max={1024} set={n=>edit({fields:resample(p.fields,n)})}/></label>
+        <label>Field units<select aria-label="Field units" value={p.normalized?"normalized":"direct"}
+          onChange={e=>edit(representation(p,e.target.value==="normalized"))}>
+          <option value="direct">rad/s</option><option value="normalized">Normalized</option>
+        </select></label>
+        <label title="Minimum vertical range. The graph expands to fit a larger pulse or pin.">Min. range (±)<Numeric name="Amplitude range" min={.000001} value={p.range} set={range=>edit({range})}/></label>
+      </div>
+    </section>
+    <section>
+      <div className="pulseLine">
+        <h3>Resonance offset</h3><label className="pulseOffset">
+          <Numeric name="Resonance offset (rad/s)" value={p.offset} set={offset=>edit({offset})}/> rad/s</label>
+      </div>
+    </section>
+    <details>
+      <summary>Channels{p.normalized ? " and multipliers" : ""}</summary>
+      <div className="channelGrid" data-normalized={p.normalized}>
+        <span>Field</span><span>Show</span><span>Drive</span>{p.normalized && <span>× rad/s</span>}
+        {axes.map(k=><div key={k} data-axis={k}>
+          <B k={k}/>
+          <input type="checkbox" checked={visible[k]} aria-label={"Show "+channel(k)+" channel"} onChange={()=>show(update(visible,k))}/>
+          <input type="checkbox" checked={p.enabled[k]} aria-label={"Drive "+channel(k)+" channel"} onChange={()=>edit({enabled:update(p.enabled,k)})}/>
+          {p.normalized && <Numeric name={channel(k)+" multiplier (rad/s)"} value={p.factors[k]} min={.000001} set={v=>edit(setMultiplier(p,k,v))}/>}
+        </div>)}
+      </div>
+      <p>Show controls visibility. Drive includes the field in the simulation. The static offset always applies.</p>
+    </details>
+  </>;
+}
+
+type Operation = "reverse" | "clear" | "smooth" | "scale" | "invert";
+export function SampleTools({wave:p, edit, selected, u, seek, adjust}:Panel & {
+  selected: number; u:number; seek:(u:number, k:number)=>void;
+  adjust:(k:number,i:number,v:number)=>void;
+}) {
+  const [scale,multiply] = useState(.5);
+  const [all,setAll] = useState(false);
+  const n = p.fields.length, i = Math.min(n-1,Math.floor(u*n));
+  function apply(op: Operation) {
+    const f = p.fields;
+    const fields = f.map((v,j) => {
+      const next: Vec3 = [...v];
+      for (const k of axes) {
+        if (!all && k !== selected) continue;
+        if (op === "clear") next[k] = 0;
+        if (op === "invert") next[k] = -v[k];
+        if (op === "scale") next[k] *= scale;
+        if (op === "reverse") next[k] = f[n-1-j][k];
+        if (op === "smooth") next[k] = ((f[j-1]??v)[k] + 2*v[k] + (f[j+1]??v)[k])/4;
+      }
+      return next;
+    });
+    edit({fields});
+  }
+  return <details>
+    <summary>Sample editor and transforms</summary>
+    <div className="pulseLine">
+      <label>Sample <Numeric name="Sample number" integer value={i+1} min={1} max={n} set={j=>seek((j-.5)/n,selected)}/></label>
+      <small><Tex>Δt</Tex> = {compact(p.duration/n)} s</small>
+    </div>
+    <div className="waveInputs three">
+      {axes.map(k=><label key={k} data-axis={k}><B k={k}/>
+        <Numeric name={channel(k)+" sample value"} value={p.fields[i][k]/factor(p,k)}
+          set={v=>adjust(k,i,v*factor(p,k))}/>
+      </label>)}
+    </div>
+    <div className="pulseLine">
+      <select aria-label="Transform channels" value={all?"all":String(selected)} onChange={e=>{
+        setAll(e.target.value==="all");
+        if(e.target.value!=="all") seek(u,Number(e.target.value));
+      }}>
+        {axes.map(k=><option value={k} key={k}>{channel(k)} channel</option>)}
+        <option value="all">All channels</option>
+      </select>
+      <Numeric name="Scale factor" value={scale} set={multiply}/>
+      <button className="quiet" onClick={()=>apply("scale")}>Scale</button>
+    </div>
+    <div className="pulseChips">
+      <button onClick={()=>apply("reverse")}>Reverse</button>
+      <button onClick={()=>apply("invert")}>Invert</button>
+      <button onClick={()=>apply("smooth")}>Smooth</button>
+      <button onClick={()=>apply("clear")}>Clear</button>
+    </div>
+  </details>;
+}
+
+export function WaveLibrary({book,load}: {book: ReturnType<typeof useWaveDraft>; load:(p:Wave)=>void}) {
+  const [name,type] = useState("");
+  const [notice,say] = useState("");
+  function save(duplicate: boolean) {
+    const title = book.save(name,duplicate);
+    type(title);
+    say("Saved “"+title+"”");
+  }
+  return <details>
+    <summary>Saved waveforms · {book.library.length}</summary>
+    <input aria-label="Waveform name" type="text" maxLength={64} placeholder="Waveform name" value={name} onChange={e=>{type(e.target.value);say("");}}/>
+    <div className="pulseChips">
+      <button onClick={()=>save(false)}>{book.library.some(x=>x.name===(name.trim()||"Waveform"))?"Update":"Save"}</button>
+      <button onClick={()=>save(true)}>Duplicate</button>
+    </div>
+    <p role="status">{!book.storageError && notice}</p>
+    {book.library.map(x=><div key={x.name} className="pulseLine"><span>{x.name}</span>
+      <button className="pulseLink" aria-label={"Load "+x.name} onClick={()=>{type(x.name); say("Loaded “"+x.name+"”"); load(x.wave);}}>Load</button>
+    </div>)}
+  </details>;
+}

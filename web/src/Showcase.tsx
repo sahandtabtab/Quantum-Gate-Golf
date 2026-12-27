@@ -115,9 +115,10 @@ export function MenuShowcase({chapter,select}: {chapter:number;select:(i:number)
   const {scene,readout,exhibit,story}=useExhibit(chapter,time,playing);
 
   function jump(next:number) {
-    clock.current=.08;
+    const index = (next+exhibits.length)%exhibits.length;
+    clock.current=exhibits[index].experiment==="pulse" ? (playing ? 0 : .8) : .08;
     setTime(clock.current);
-    select((next+exhibits.length)%exhibits.length);
+    select(index);
   }
   useEffect(()=>{
     if (!playing) return;
@@ -170,10 +171,10 @@ type Props = Preferences & {
 // scored run, reveals a solution in the editor or changes stored progress.
 export default function Showcase({exit,experiment,sandbox,options,change,pair,initialChapter}:Props) {
   const [chapter,select]=useState(initialChapter);
-  const [time,setTime]=useState(0);
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const [time,setTime]=useState(reduced && exhibits[initialChapter].experiment === "pulse" ? .8 : 0);
   const [playing,play]=useState(!reduced);
-  const clock=useRef(0);
+  const clock=useRef(time);
   const {exhibit,item,linked,scene,readout,caption,story,ports,frame,motion,t}=useExhibit(chapter,time,playing);
 
 

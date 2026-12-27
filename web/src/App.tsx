@@ -43,6 +43,8 @@ import { ResultCue } from "./ResultCue";
 import Rush, { resetRush } from "./Rush";
 import { PulseError } from "./PulseError";
 import { Circuit, CircuitLibrary } from "./Circuit";
+import PulseSandbox from "./PulseSandbox";
+import type { Pulse } from "./pulse";
 import { PairSandbox, resetPairs } from "./PairLab";
 import { resetDetective } from "./Detective";
 import { resetLab } from "./Lab";
@@ -71,7 +73,7 @@ const CERTIFICATE_CONFETTI = Array.from({ length: 96 }, (_, index) => ({
   rotation: `${index * 31}deg`,
 }));
 
-type GameView = "shared" | "rush" | "daily" | "levels" | "play" | "sandbox" | "pairSandbox" | "complete";
+type GameView = "shared" | "rush" | "daily" | "levels" | "play" | "sandbox" | "pairSandbox" | "pulseSandbox" | "complete";
 
 type ActiveRun = {
   token: number;
@@ -173,8 +175,10 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
   const runTokenRef = useRef(0);
 
 
+  const [imported, transfer] = useState<Pulse>();
   const pairActive = view === "pairSandbox";
-  const isSandbox = view === "sandbox" || pairActive;
+  const pulseActive = view === "pulseSandbox";
+  const isSandbox = view === "sandbox" || pairActive || pulseActive;
   const sandboxInitialState = useMemo(
     () => stateFromBloch(
       degreesToRadians(clampNumber(parseDegreeInput(sandboxThetaDegrees, 0), 0, 180)),
@@ -407,6 +411,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
   const startSandbox = (draft?:string[]) => {
     playClick();
     setPuzzleId(SANDBOX_PUZZLE.id);
+    transfer(undefined);
     setView("sandbox");
     clearRun();
     if (draft) {
@@ -595,7 +600,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
   };
 
   useEffect(() => {
-    if (pairActive || view === "levels" || view === "rush" || view === "complete") return;
+    if (pairActive || pulseActive || view === "levels" || view === "rush" || view === "complete") return;
     const keyDown = (event: KeyboardEvent) => {
       if (event.repeat || event.altKey || document.querySelector("dialog[open]")) return;
       const input = event.target instanceof HTMLInputElement;
@@ -693,13 +698,14 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
     );
   }
 
-  const sandboxMode = pairActive ? "pair" : sandboxProbeMode;
-  function changeSandbox(mode: SandboxProbeMode | "pair") {
+  const sandboxMode = pulseActive ? "pulse" : pairActive ? "pair" : sandboxProbeMode;
+  function changeSandbox(mode: SandboxProbeMode | "pair" | "pulse") {
     if (isRunning || mode === sandboxMode) return;
     playClick();
     pick(null);
-    if (mode !== "pair") setSandboxProbeMode(mode);
-    setView(mode === "pair" ? "pairSandbox" : "sandbox");
+    if (mode !== "pair" && mode !== "pulse") setSandboxProbeMode(mode);
+    setView(mode === "pair" ? "pairSandbox" : mode === "pulse" ? "pulseSandbox" : "sandbox");
+    window.scrollTo(0,0);
   }
 
   if (view === "rush") {
@@ -719,9 +725,19 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
     );
   }
 
-  if (view === "levels") {
-    return (
+  // A lab transfer suspends the source session, including its keyboard,
+  // renderer and clock. Returning revives the same mission and replay.
+  const lobby = (view === "levels" || (isSandbox && imported)) && (
+    <Activity key="lobby" mode={view === "levels" ? "visible" : "hidden"}>
       <Menu
+        explore={pulse=>{
+          playClick();
+          transfer(pulse);
+          setPuzzleId(SANDBOX_PUZZLE.id);
+          clearRun();
+          setView("pulseSandbox");
+          window.scrollTo(0,0);
+        }}
         progress={progress}
         options={options}
         change={setOptions}
@@ -740,13 +756,15 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
         showCompletion={() => { playClick(); setView("complete"); }}
         startSandbox={startSandbox}
       />
-    );
-  }
+    </Activity>
+  );
+  if (view === "levels") return <>{lobby}</>;
 
   const menu = () => {
     playClick();
     setIsRunning(false);
     activeRunRef.current = null;
+    transfer(undefined);
     if(shared) history.replaceState(null,"",location.href.split("#")[0]);
     setView("levels");
   };
@@ -786,6 +804,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
       <button aria-pressed={sandboxMode === "single"} onClick={() => changeSandbox("single")} disabled={isRunning}>Single state</button>
       <button aria-pressed={sandboxMode === "trio"} onClick={() => changeSandbox("trio")} disabled={isRunning}>Unitary probes</button>
       <button aria-pressed={pairActive} onClick={() => changeSandbox("pair")} disabled={isRunning}>Pair sandbox</button>
+      <button aria-pressed={pulseActive} onClick={() => changeSandbox("pulse")} disabled={isRunning}>Pulse sandbox</button>
     </nav>
   );
 
@@ -1094,14 +1113,20 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
   );
 
   if (!isSandbox) return editor;
-  // Keep both drafts and playheads while disconnecting the inactive
+  // Keep sandbox drafts and playheads while disconnecting the inactive
   // renderer, keyboard shortcuts and audio until the player switches back.
   return <>
-    <Activity mode={pairActive ? "hidden" : "visible"}>{editor}</Activity>
+    {lobby}
+    <Activity mode={pairActive || pulseActive ? "hidden" : "visible"}>{editor}</Activity>
     <Activity mode={pairActive ? "visible" : "hidden"}>
       <PairSandbox options={options} change={setOptions} click={playClick} exit={menu}>
         {sandboxModes}
       </PairSandbox>
+    </Activity>
+    <Activity mode={pulseActive ? "visible" : "hidden"}>
+      <PulseSandbox options={options} change={setOptions} exit={menu} imported={imported}>
+        {sandboxModes}
+      </PulseSandbox>
     </Activity>
   </>;
 }

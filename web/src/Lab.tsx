@@ -1,3 +1,4 @@
+import { importPulse, type Pulse } from "./pulse";
 import { connect } from "./stroke";
 import { reordered, useGateDrag } from "./useGateDrag";
 import { Tex, prose } from "./Tex";
@@ -20,6 +21,7 @@ import { InterferenceGoal, Interferometer, ViewGuide, viewMission, type Perspect
 const LAB_KEY = "qubit-golf-lab";
 type RecordBook = Record<string, { solved: boolean; score: number }>;
 type LabProps = Preferences & {
+  explore: (pulse: Pulse) => void;
   initialMode: ExperimentMode;
   initialId?: string;
   exit: () => void;
@@ -65,7 +67,7 @@ function experiments(mode: ExperimentMode) {
   return EXPERIMENTS.filter((item) => item.mode === mode);
 }
 
-export default function Lab({ initialMode, initialId, exit, options, change, ...sounds }: LabProps) {
+export default function Lab({ explore, initialMode, initialId, exit, options, change, ...sounds }: LabProps) {
   const [records, setRecords] = useState(labProgress);
   const [view, changeView] = useState<Perspective>("paths");
   const [stateView, setStateView] = useState<StateView>("Conditional spin");
@@ -111,7 +113,7 @@ export default function Lab({ initialMode, initialId, exit, options, change, ...
         <Tools compact lab guide={experiment.mode === "interference" ? { title: "Interference", content: <InterferenceGuide /> } : undefined}
           options={options} change={change} onDialog={setDialog} />
       </header>
-      <ExperimentView key={experiment.id} stateView={stateView} setStateView={setStateView} view={view} changeView={changeView} extended={options.extended} experiment={experiment} speed={options.speed} sound={options.sound}
+      <ExperimentView explore={explore} key={experiment.id} stateView={stateView} setStateView={setStateView} view={view} changeView={changeView} extended={options.extended} experiment={experiment} speed={options.speed} sound={options.sound}
         click={sounds.click} inDialog={inDialog} onFinish={record} onNext={next ? () => choose(next) : exit}
         last={!next} best={records[experiment.id]?.score}
         navigation={
@@ -132,6 +134,7 @@ export default function Lab({ initialMode, initialId, exit, options, change, ...
 }
 
 type ExperimentProps = {
+  explore: (pulse: Pulse) => void;
   stateView: StateView;
   setStateView: (value: StateView) => void;
   view: Perspective;
@@ -151,7 +154,7 @@ type ExperimentProps = {
 type Draft = { gates: string[]; selected: number };
 type Edit = (gates: string[], selected: number, checkpoint?: boolean) => void;
 
-function ExperimentView({ experiment, stateView, setStateView, view, changeView, navigation, extended, sound, speed, inDialog, click, onFinish, onNext, last, best }: ExperimentProps) {
+function ExperimentView({ explore, experiment, stateView, setStateView, view, changeView, navigation, extended, sound, speed, inDialog, click, onFinish, onNext, last, best }: ExperimentProps) {
   const { mode, preset, gateLimit, allowedGates } = experiment;
   const control = mode === "control";
   const interference = mode === "interference";
@@ -341,7 +344,12 @@ function ExperimentView({ experiment, stateView, setStateView, view, changeView,
             </div>
           </div>
           {control ? (
-            <Waveform gates={gates} selected={selected} disabled={playing} edit={edit} />
+            <>
+              <Waveform gates={gates} selected={selected} disabled={playing} edit={edit} />
+              <button className="labExplore" disabled={playing} onClick={()=>explore(importPulse(experiment,gates))}>
+                <Icon name="flask" size={15}/>Explore in Sandbox
+              </button>
+            </>
           ) : (
             <div {...sort.row} className="labWire" style={{ gridTemplateColumns: `repeat(${gateLimit}, minmax(0, 1fr))` }}>
               {sort.indices.map(i => (

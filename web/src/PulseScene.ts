@@ -31,7 +31,7 @@ function trajectory(root: T.Group, color: string, dashed: boolean) {
   path.frustumCulled = false;
   path.renderOrder = 3;
   root.add(path);
-  const future = new T.Line(new T.BufferGeometry(), new T.LineBasicMaterial({...options,opacity:.32}));
+  const future = new T.Line(new T.BufferGeometry(), new T.LineBasicMaterial({...options,opacity:.46}));
   future.frustumCulled = false;
   if (!dashed) root.add(future);
   let saved: Vec3[] | undefined;

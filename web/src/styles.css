@@ -708,9 +708,27 @@
   border-color: currentColor;
 }
 @media (min-width: 861px) {
-  .sandbox .gameHeader, .pairFreePlay .labHeader { position: relative; }
-  /* On narrow tablets leave room for the tools and half of the mode switch. */
-  .sandboxModes { position: absolute; left: min(50%, 100% - 480px); transform: translateX(-50%); }
+  /* Center the tabs when there is room. Both toolbars may grow as the
+     selected theme, HUD and back destination change. */
+  :is(.sandbox .gameHeader, .pairFreePlay .labHeader, .pulseLab .labHeader) {
+    display: grid;
+    grid-template-columns: minmax(max-content,1fr) auto minmax(max-content,1fr);
+    column-gap: 15px;
+  }
+  :is(.sandbox .gameHeader, .pairFreePlay .labHeader, .pulseLab .labHeader) > :first-child { justify-self:start; }
+  :is(.sandbox .gameHeader, .pairFreePlay .labHeader, .pulseLab .labHeader) > :last-child { justify-self:end; }
+}
+@media (min-width:1201px) and (max-width:1360px) {
+  .sandbox .gameHeader .courseLabel { display:none; }
+  :root[data-board^=minimal] .sandbox .gameHeader .boardToggle { font-size:0; gap:0; min-width:39px; }
+}
+@media (min-width:861px) and (max-width:1200px) {
+  .sandboxModes { gap: clamp(10px, 1.5vw, 22px); }
+  .sandboxModes button { font-size: 13px; }
+  .sandbox .gameHeader .brand { display:none; }
+  .sandbox .gameHeader .tool, .pulseLab .labHeader .tool { min-width:34px; padding-inline:4px; }
+  .sandbox .gameHeader .tools, .pulseLab .labHeader .tools { gap:1px; }
+  .sandbox .gameHeader .boardToggle, .pulseLab .labHeader .boardToggle { font-size:0; gap:0; }
 }
 @media (max-width: 1200px) {
   .sandbox .gameHeader .hudToggle span { display: none; }
@@ -725,8 +743,8 @@
     height: auto;
     padding-top: 6px;
   }
-  .sandboxModes { width: 100%; order: 3; gap: clamp(14px, 5vw, 32px); }
-  .sandboxModes button { font-size: clamp(12px, 3.6vw, 14px); }
+  .sandboxModes { width: 100%; order: 3; gap: clamp(5px, 2.4vw, 24px); }
+  .sandboxModes button { font-size: clamp(10.5px, 3.04vw, 14px); }
 }
 .sandboxTools { padding-bottom: 20px; }
 .sandboxTools .panelSection { border-top: 1px solid var(--line); padding-top: 15px; margin-top: 16px; }
