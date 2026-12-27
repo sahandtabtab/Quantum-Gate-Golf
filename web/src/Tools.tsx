@@ -1,4 +1,4 @@
-import type { Board } from "./ink";
+import { boardNames, type Board } from "./ink";
 import { Tex, prose } from "./Tex";
 import { createContext, useEffect, useRef, useState } from "react";
 import { Icon, type IconName } from "./Icon";
@@ -18,7 +18,7 @@ export function loadOptions(): Options {
     const oldMix = saved.audioVersion === undefined && saved.music === 30 && saved.effects === 70;
     return { music: oldMix ? defaults.music : volume(saved.music, defaults.music),
       effects: oldMix ? defaults.effects : volume(saved.effects, defaults.effects),
-      board: saved.board === "charcoal" ? "charcoal" : defaults.board, detail: saved.detail === true, extended: saved.extended === true, sound: saved.sound !== false, speed: [0.5, 1, 2].includes(saved.speed) ? saved.speed : 1 };
+      board: typeof saved.board === "string" && Object.hasOwn(boardNames, saved.board) ? saved.board : defaults.board, detail: saved.detail === true, extended: saved.extended === true, sound: saved.sound !== false, speed: [0.5, 1, 2].includes(saved.speed) ? saved.speed : 1 };
   } catch {
     return defaults;
   }
@@ -39,12 +39,15 @@ export type Preferences = {
 
 // Keep the existing storage key and palette for players who chose Dark.
 export function ThemeToggle({ options, change }: Preferences) {
-  const light = options.board === "light";
+  const light = options.board === "light" || options.board === "minimalLight";
+  const opposite: Record<Board, Board> = {
+    light: "charcoal", charcoal: "light", minimalLight: "minimalDark", minimalDark: "minimalLight",
+  };
   const label = light ? "Switch to dark mode" : "Switch to light mode";
   return (
     <button className="tool boardToggle" title={label} aria-label={label}
-      onClick={() => change({ ...options, board: light ? "charcoal" : "light" })}>
-      {light ? "Light" : "Dark"}
+      onClick={() => change({ ...options, board: opposite[options.board] })}>
+      {boardNames[options.board]}
     </button>
   );
 }
@@ -111,9 +114,10 @@ export function Tools({ options, change, reset, compact = false, lab, guide, pai
                 </label>
               ))}
               <div className="optionRow">Theme
-                <div className="switches">
-                  <button aria-pressed={options.board==="charcoal"} onClick={()=>change({...options,board:"charcoal"})}>Dark</button>
-                  <button aria-pressed={options.board==="light"} onClick={()=>change({...options,board:"light"})}>Light</button>
+                <div className="switches boardChoices" role="group" aria-label="Theme">
+                  {(Object.keys(boardNames) as Board[]).map(board =>
+                    <button key={board} aria-pressed={options.board === board}
+                      onClick={() => change({ ...options, board })}>{boardNames[board]}</button>)}
                 </div>
               </div>
               {!rush && <div className="optionRow">HUD

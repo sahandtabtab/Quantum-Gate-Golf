@@ -220,7 +220,7 @@ export function Interferometer({ frame, scan = 180, onScan, view, changeView }: 
   return <figure className="labInterferometer" aria-label={view === "paths" ? "Two-path interferometer" : views[view].title}>
     <figcaption>
       <InterferenceGoal />
-      <p>Choose a physical setup or the equivalent quantum circuit to explore the same interference.</p>
+      <p className="viewPrompt">Choose a physical setup or the equivalent quantum circuit to explore the same interference.</p>
     </figcaption>
     <div className="apparatus">
       <ViewSwitch view={view} changeView={changeView} />

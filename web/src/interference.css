@@ -7,14 +7,34 @@
 }
 .apparatus { container-type: inline-size; width: min(620px, 100%); margin: auto; }
 .labBrief .interferenceGoal { display: none; }
+.labInterferometer { container: apparatus-header / inline-size; }
 .labInterferometer figcaption {
-  text-align: center;
+  text-align: left;
   font-size: 14px;
   line-height: 1.4;
   color: var(--muted);
 }
-.interferenceGoal { color: var(--ink); font-size: 15px; margin-bottom: 6px; }
-.interferenceGoal strong { display: block; font-size: 17px; margin-bottom: 4px; }
+.interferenceGoal { font-size: 15px; line-height: 1.42; text-wrap: pretty; }
+.interferenceGoal strong { display: block; color: var(--ink); font-weight: 500; font-size: clamp(18px, 2.1cqw, 24px); margin-bottom: 5px; }
+.viewPrompt { margin: 8px 0 4px; text-align: center; text-wrap: balance; }
+@media (min-width: 861px) {
+  .labInterferometer figcaption {
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 10px;
+    margin-bottom: 6px;
+  }
+  .labInterferometer .viewPrompt { text-align: left; text-wrap: pretty; margin: 4px 0 0; }
+  @container apparatus-header (min-width: 760px) {
+    .labInterferometer figcaption { display: grid; align-items: center; }
+    .labInterferometer .interferenceGoal { grid-area: 1/1; padding-right: 30%; }
+    .labInterferometer .viewPrompt {
+      grid-area: 1/1;
+      margin: 0 0 0 73%;
+      padding: 3px 0 3px 2cqw;
+      border-left: 1px solid var(--line);
+    }
+  }
+}
 .spinPanel {
   position: relative;
   display: flex;
@@ -264,7 +284,7 @@
   .labBrief .interferenceGoal strong { font-size: 16px; }
   .labInterferometer figcaption { text-wrap: balance; }
   .labInterference .labScopeHead { margin-bottom: 6px; }
-  .labBrief .interferenceGoal { display: block; margin-bottom: 12px; color: var(--ink); }
+  .labBrief .interferenceGoal { display: block; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); color: var(--muted); }
   .labInterferometer .interferenceGoal { display: none; }
   .labInterferometer { padding-top: 0; }
 }

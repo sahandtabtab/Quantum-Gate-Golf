@@ -451,3 +451,41 @@ button, .row, .tools { display: inline-flex; align-items: center; justify-conten
   .minimal .modeEntry { min-height: 47px; }
   .courseHeader { margin-top: 23px; }
 }
+
+/* Neutral papers match the two minimal Windows-Widgets palettes. Preserve
+   lightness differences in plots, including illustrations using local colors. */
+:root[data-board="minimalLight"] {
+  color-scheme: light;
+  --bg: #f8f8f8;
+  --panel: #fff;
+  --ink: #171717;
+  --muted: #575757;
+  --cyan: #393939;
+}
+:root[data-board="minimalDark"] {
+  --bg: #141414;
+  --panel: #1d1d1d;
+  --ink: #f2f2f2;
+  --muted: #aaa;
+  --cyan: #c4c4c4;
+}
+:root[data-board^="minimal"] {
+  --coral: var(--ink);
+  --line: color-mix(in srgb, var(--ink) 14%, transparent);
+  filter: grayscale(1);
+}
+:root[data-board^="minimal"] dialog { filter: grayscale(1); }
+:root[data-board^="minimal"] .tool { color: var(--ink); }
+:root[data-board^="minimal"] .primaryButton { color: var(--bg); }
+:root[data-board^="minimal"] .boardToggle::before { background: linear-gradient(115deg,#f8f8f8 50%,#141414 50%); }
+:root[data-board^="minimal"] .game { --probe-2: light-dark(#595959,#b2b2b2); --probe-3: light-dark(#868686,#858585); --target: var(--cyan); }
+:root[data-board^="minimal"] .switches [aria-pressed=true] { background: var(--line); color: var(--ink); }
+.boardChoices { display: grid; grid-template-columns: 1fr 1fr; }
+.boardChoices button { padding: 9px 7px; }
+@media (max-width: 395px) {
+  .optionRow:has(.boardChoices) { flex-wrap: wrap; }
+  .boardChoices { width: 100%; }
+}
+@media (max-width: 1100px) {
+  :root[data-board^="minimal"] .tool.boardToggle { font-size: 0; gap: 0; min-width: 39px; }
+}
