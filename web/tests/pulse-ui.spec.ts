@@ -64,16 +64,21 @@ test("fast reverse stroke, cancellation, undo, redo and separate saved pulse dra
 
 test("moving and paused frame switches, exact reverse seek, independent replay and a pinned circuit comparison",async({page})=>{
   await open(page);
+  const note=page.getByText("Circularly polarized field",{exact:true});
+  await expect(note).toHaveCount(0);
   await press(page,"Unitary probes exploration");
   const canvas=await page.locator(".pulseViewport canvas").elementHandle();
   await press(page,"Pin waveform");
   await expect(page.locator(".pulseCompare")).toContainText("Gate match 100.00%");
   await press(page,"Play");
   await press(page,"Lab frame");
+  await expect(note).toBeVisible();
+  await expect(note).toHaveCSS("font-size",await page.locator(".pulseLegend").evaluate(el=>getComputedStyle(el).fontSize));
   await expect(button(page,"Pause")).toBeVisible();
   await press(page,"Pause");
   const t=await time(page).inputValue();
   await press(page,"Rotating frame");
+  await expect(note).toHaveCount(0);
   expect(await time(page).inputValue()).toBe(t);
   expect(await canvas!.evaluate(el=>el.isConnected)).toBe(true);
   await time(page).fill("0.8");

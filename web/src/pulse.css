@@ -50,15 +50,27 @@
   container: pulse-bench / inline-size;
 }
 .frameBar { padding: 9px var(--inset) 0; }
+.polarizationNote {
+  margin-left:auto; margin-right:8px; white-space:nowrap;
+}
+@container pulse-bench (max-width:620px) {
+  .frameBar { position:relative; }
+  .polarizationNote {
+    position:absolute; right:var(--inset); top:calc(100% + 2px); z-index:3;
+    margin:0; pointer-events:none;
+  }
+}
 .larmor { white-space: nowrap; color: var(--muted); }
 .pulseLab .larmor input { width: 8em; height: 31px; }
 .pulseViewport { position:relative; flex: 1; min-height:185px; isolation:isolate; }
 .pulseViewport .labOrbit { top: 18px; right: calc(var(--inset) - 7px); }
+.polarizationNote, .pulseLegend, .pulseProbes, .pulseViewport .pulseComponents {
+  color:var(--muted);
+  font-size:13px;
+}
 .pulseLegend, .pulseProbes, .pulseViewport .pulseComponents {
   position:absolute;
   display:grid;
-  color:var(--muted);
-  font-size:13px;
   gap:9px;
   top: 15px;
   left: var(--inset);
@@ -238,7 +250,8 @@
   .frameBar .pulseTabs { gap:10px; }
   .pulseLab .larmor { gap:4px; }
   .pulseLab .larmor input { width:6em; padding:4px; font-size:14px; }
-  .pulseLegend { font-size:11px; gap:5px; }
+  .polarizationNote, .pulseLegend { font-size:11px; }
+  .pulseLegend { gap:5px; }
   .pulseProbes { gap:1px; left:6px; }
   .pulseProbes button { font-size:12px; padding:4px; }
   .pulseViewport .pulseComponents { flex-direction:row; display:flex; bottom:1px; font-size:12px; }

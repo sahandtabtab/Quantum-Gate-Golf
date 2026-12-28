@@ -215,6 +215,7 @@ export default function PulseSandbox({options,change,exit,children,imported}: Pr
             <button aria-pressed={!lab} onClick={()=>setLab(false)}>Rotating frame</button>
             <button aria-pressed={lab} onClick={()=>setLab(true)}>Lab frame</button>
           </div>
+          {lab && <small className="polarizationNote">Circularly polarized field</small>}
           <label className="larmor"><LarmorHz/>
             <Quantity name="ω₀/(2π)" value={wave.hz} unit="Hz" set={hz=>{
               if (replay) reviewing(false);
