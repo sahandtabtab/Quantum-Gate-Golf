@@ -6,7 +6,7 @@ A quantum puzzle game about reaching a target in as few gates as possible. It ru
 
 ![Qubit Golf in the default minimal view](docs/qubit-golf.jpg)
 
-The home screen cycles through five live simulations. Use the arrows to choose one, or pause and drag the sphere to examine a path. **Watch showcase** opens that demonstration with a timeline, an explanation and a link to try it yourself.
+The home screen cycles through six live simulations. Use the arrows to choose one, or pause and drag the sphere to examine a path. **Watch showcase** opens the selected demonstration with a timeline and explanation. In **One pulse, two frames**, watch the same inversion trace a meridian and then a spiral.
 
 **Game modes** lists three courses and six labs. The progress counter covers 60 challenges, with 31 course levels and 29 lab missions. Course levels unlock in sequence. You can try any lab immediately. **Continue** remembers where you were playing.
 
@@ -16,17 +16,22 @@ The home screen cycles through five live simulations. Use the arrows to choose o
 
 ### Display and sound
 
-In courses and Sandbox the **Simple** HUD keeps the labeled Bloch sphere, objective and circuit in view. Use **Extended HUD** in the top bar or press **I** for state and probe readouts and mode-specific tools. Switch during a shot to inspect the math. **F** enters presentation mode and hides the circuit too. The game remembers your HUD preference.
+In courses and the single-qubit circuit editor the **Simple** HUD keeps the labeled Bloch sphere, objective and circuit in view. Use **Extended HUD** in the top bar or press **I** for state and probe readouts and mode-specific tools. Switch during a shot to inspect the math. **F** enters presentation mode and hides the circuit too. The game remembers your HUD preference.
 
 Music starts when the game opens. If your browser blocks autoplay, click, tap or press a key in the game to start it. The hum follows each gate and fades on pause. Use **Settings → Ambient music** and **Sound effects** to mix them separately. The speaker button mutes both.
 
 ## Sandbox
 
-Choose **Sandbox** on the home screen to experiment without scores or gate targets. Switch modes at the top of the editor. Your single-qubit and pair circuits stay separate while you switch.
+Choose **Sandbox** on the home screen to experiment without scores or gate targets. Switch modes at the top of the editor. The single-qubit circuit, pair circuit and waveform keep separate drafts while you switch.
 
 - **Single state** starts from a preset or a point you choose on the sphere.
 - **Unitary probes** runs the same circuit on three perpendicular vectors. Watch how one rotation moves all three.
 - **Pair sandbox** gives you two wires, entangling gates and a choice of detector bases. Try H on A followed by A → B to prepare a Bell pair. You can also enter this editor through **Two-qubit lab**.
+- **Pulse sandbox** lets you draw three control fields, then follow one spin, three probes or an ensemble. The [pulse guide](docs/pulse-sandbox.md) covers drawing tools, units, frame conventions, and response plots.
+
+### One pulse, two frames
+
+In **Pulse sandbox**, try the default raised cosine with a duration of 1 s and $\omega_0/(2\pi)$ set to 3 Hz. Start at $|0\rangle$ and pause halfway. In **Rotating frame** the spin points toward $+y$. Switch to **Lab frame** at the same instant and it points toward $-y$. Both views end at $|1\rangle$.
 
 ## Campaign
 
@@ -42,7 +47,7 @@ In **Unitary design**, select a probe below the sphere to follow its path. The g
 
 Try Z in **Design X gate**. Both gates take |+y⟩ to |−y⟩, so that probe matches perfectly. Now select |0⟩. Z leaves it at the north pole and X takes it to the south pole. Gate fidelity compares the whole rotation and gives this shot 0%.
 
-**Light** is the default theme. Use the two-tone button in the menu or during play to switch between **Light** and **Dark**. You can also choose a theme in **Settings → Theme**. The game remembers your choice. On a course selection screen the diagram shows the angles of a pure state. The gold arc measures tilt from the north pole and the green arc measures azimuth from the positive x axis. Both match the colors in the equation.
+**Settings → Theme** offers **Light** (default), **Dark**, **Minimal Light** and **Minimal Dark**. The two-tone button switches light and dark within your chosen color or monochrome pair. The game remembers your choice. On a course selection screen the diagram shows the angles of a pure state. The gold arc measures tilt from the north pole and the green arc measures azimuth from the positive x axis. Both match the colors in the equation.
 
 On the sphere, the solid half of the equator faces you. The dashed half is behind the center. The gold dashed diameter marks the active gate axis, and the path follows the full signed rotation. Choose **Full** to add the other two coordinate great circles. **Settings** also lets you set playback speed, mute sound, or reset progress. Records, settings and saved drafts stay in local browser storage. Progress reset preserves saved circuits.
 
@@ -61,7 +66,7 @@ The lab records best results separately from campaign XP. Most experiments start
 
 ### Interference
 
-Run the preset in **The hidden sign**. Compare the interferometer, double slit, Stern–Gerlach, Ramsey and circuit diagrams. Switching setups keeps your pulse sequence and the same instant on the timeline.
+The introduction explains how the two paths interfere. The setup selector above the diagram lets you change the physical realization. Run the preset in **The hidden sign**. Compare the interferometer, double slit, Stern–Gerlach, Ramsey and circuit diagrams. Switching setups keeps your pulse sequence and the same instant on the timeline.
 
 **Conditional spin** follows the spin on path B. **Path qubit** shows how much interference remains. **Both qubits** shows the path and spin reductions of the same four-dimensional state. Expand **Amplitudes** to see its four complex coefficients as you scrub. The book icon opens the instructions, the physical realizations and a short derivation.
 
@@ -72,6 +77,8 @@ Run the preset in **The hidden sign**. Compare the interferometer, double slit, 
 Drag across the x, y or z row to shape a pulse. Each slice lasts 0.25 time units, so a unit drive on one axis turns the spin through π/4 per slice. Watch the worst fidelity as you edit, then run the waveform to score it.
 
 **Rabi inhomogeneity** scales the transverse drive across the ensemble. **Resonance offsets** adds a constant offset along z for each spin, even during idle slices. Try comparing a simple pulse with a sequence that changes direction halfway through.
+
+**Explore in Sandbox** copies the current drive, initial spin and error distribution into a free experiment. The top-left arrow returns to the same mission with its draft, replay and progress intact.
 
 ### Two-qubit lab
 

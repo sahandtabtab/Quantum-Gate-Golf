@@ -37,6 +37,20 @@ try {
   await expect.poll(()=>cues.length).toBe(1);
   await button("Main menu").click();
   await button("Start sandbox").click();
+  await button("Pulse sandbox").click();
+  await button("Extended HUD").click();
+  const pulse = page.getByRole("slider", {name:"Scrub pulse"});
+  await pulse.fill("0.5");
+  const y = page.locator(".pulseViewport .pulseComponents [data-axis='1']");
+  await expect(y).toHaveText("y 1.000");
+  await button("Lab frame").click();
+  await expect(y).toHaveText("y -1.000");
+  await button("Pin waveform").click();
+  await button("Clear all channels").click();
+  await expect(page.locator(".pulseCompare")).toContainText("Gate match 0.00%");
+  await button("Undo").click();
+  await button("Simple HUD").click();
+  await button("Single state").click();
   await button("H Hadamard").click();
   await button("Circuit library").click();
   await button("Create challenge").click();
@@ -52,7 +66,7 @@ try {
   await button("Show maximum").click();
   await expect(page.locator(".bellMeter strong")).toHaveText("2.828");
   expect(errors).toEqual([]);
-  console.log("Offline fonts, graphics, music, gate hum, level-clear cue, campaign, challenges and Bell test passed.");
+  console.log("Offline fonts, graphics, music, gate hum, level-clear cue, campaign, Pulse sandbox, challenges and Bell test passed.");
 } finally {
   await browser.close();
 }

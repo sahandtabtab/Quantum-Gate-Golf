@@ -1,0 +1,70 @@
+# Pulse sandbox
+
+Open **Sandbox → Pulse sandbox**. Drag across any waveform row. The solid path ends at the arrow, which follows the pointer in time. The pale continuation ends at an open circle, the predicted final state. On a phone, the controls and analysis are below the drawing area.
+
+![The extended HUD with a lab-frame spiral, rotating-frame fields and synchronized magnetization plot](pulse-sandbox.jpg)
+
+## Try a spin inversion
+
+1. Choose **Single spin** and $|0\rangle$. Set duration to 1 s, offset to zero and $\omega_0/(2\pi)$ to 3 Hz. Enable all three channels.
+2. Choose **Raised cosine**, then **Apply preset**. Play in **Rotating frame**. At half time the spin points along $+y$.
+3. Switch to **Lab frame** during playback or while paused. The spin makes three revolutions about the vertical axis during the inversion. At half time it points along $-y$.
+4. Pin the waveform and change one row. The dashed lines retain the original path and field samples. The horizontal position in both waveforms represents the same fraction of their respective durations.
+
+The example samples the following field at the midpoint of each slice. Its integrated area is $\pi$.
+
+$$
+b_x(t) = \frac{\pi}{T}\left[1-\cos\left(\frac{2\pi t}{T}\right)\right],
+\qquad b_y(t)=b_z(t)=0,\quad 0\le t\le T.
+$$
+
+For any duration $T$ in seconds, choose $\omega_0/(2\pi)$ equal to $3/T$ Hz for three turns. Reapply the preset after changing duration if you want the same pulse area. Changing duration alone stretches the existing samples in time.
+
+## Editing and playback
+
+- Use **Freehand**, **Line**, **Rectangle** or **Erase** in either direction. **Snap** quantizes the amplitude in steps of one sixteenth of the displayed half-range. One stroke is one undo. Escape cancels a stroke.
+- Focus a row with Tab. Left and right choose samples, up and down adjust the amplitude, and Delete zeros the sample. Use Home and End for the first and last sample. Ctrl or ⌘ with Z undoes an edit. Add Shift to redo.
+- Set 2–1,024 samples. Regridding averages over the new time cells to preserve each component's area. Noncommuting rotations can still yield a different final state. The vertical range expands to show a larger waveform or pin.
+- Open **Sample editor and transforms** for exact numeric entries, smoothing, scaling, time reversal, sign inversion and clearing. Press Enter or leave a numeric field to commit. Choose one channel or all three. All presets are editable.
+- Under **Channels**, **Show** controls visibility and **Drive** controls whether a row contributes to the Hamiltonian. The static offset is independent of the programmed rows.
+- **Play** follows the current draft. Use Space to pause or resume, or drag the time slider. **Loop** repeats. **Replay** shows the last completed run even after edits. **Back to draft** restores the current editor. Speed affects viewing time only.
+- The working waveform saves locally. **Saved waveforms** lets you save a named version, update it, duplicate it or load a copy. Gate circuits use separate storage. Pins, undo history and completed runs last for the current editor session.
+
+## Field and frame conventions
+
+The three programmed channels always specify the rotating-frame field. Direct values are angular frequencies in rad/s. In **Normalized** mode each row is dimensionless. Multiply it by that channel's angular frequency in rad/s to recover the programmed field. Switching representation preserves the physical waveform. Editing a multiplier scales the corresponding field.
+
+$$
+\mathbf b(t) = b_x(t)\hat{\mathbf x} + b_y(t)\hat{\mathbf y} + b_z(t)\hat{\mathbf z}
+$$
+
+$$
+H(t)=-\mathbf b(t)\cdot\boldsymbol{\sigma}/2,\qquad
+\hbar=1,\qquad \dot{\mathbf M}(t)=\mathbf M(t)\times\mathbf b(t).
+$$
+
+During each slice all components act together. A constant field gives a signed rotation of $-|\mathbf b|\Delta t$ about its direction. A positive $b_x$ tips a north-pole spin toward $+y$.
+
+Enter $\omega_0/(2\pi)$ in Hz. Multiply by $2\pi$ to get $\omega_0$ in rad/s. The frames coincide at $t=0$. With active right-handed rotations,
+
+$$
+\mathbf M_{\mathrm{lab}}(t)=R_z(-\omega_0 t)\mathbf M_{\mathrm{rot}}(t),
+\qquad
+\mathbf b_{\mathrm{lab}}(t)=R_z(-\omega_0 t)\mathbf b_{\mathrm{rot}}(t)+\omega_0\hat{\mathbf z}.
+$$
+
+The field arrow uses the frame on screen. **Extended HUD** shows its components, the magnetization plot, probabilities and, for a pure input, complex amplitudes and the full unitary at the playhead. The sphere and time plot share a cursor. Axis labels stay fixed when switching frames. The renderer samples each slice at least 40 times per turn using an upper bound on rotation speed. Playback slows for fast precession. If more than 16,384 intervals would be needed, the editor hides the dense path and keeps exact time seeks available.
+
+## Comparing experiments
+
+- **Single spin** accepts presets, polar and azimuthal angles in degrees, or a point selected on the visible hemisphere. Orbit to expose the far side.
+- **Unitary probes** sends $|0\rangle$, $|+x\rangle$ and $|+y\rangle$ through the same field. Select a ket to isolate it. Select it again to restore all three. With a pin, state match is $|\langle\psi_{\rm pin}|\psi\rangle|^2$ and gate match is $|\operatorname{Tr}(U_{\rm pin}^\dagger U)|/2$. Without an isolated probe, the state comparison uses the first input.
+- **Ensemble** supports up to 401 members. Rabi inhomogeneity multiplies the transverse components only. Static resonance offsets add to the longitudinal component, including in idle slices. Each member keeps the same offset for the whole sequence. All members use one reference frequency.
+- Uniform spread is a half-width. Gaussian spread is one standard deviation. A combined sweep pairs deterministic samples from both distributions. During a stroke the editor previews up to 25 representative members plus the inspected member. Release to recompute the complete ensemble.
+- Dots represent members, spokes sample the distribution and the main arrow shows mean magnetization. **Inspect member** adds that spin's trajectory. **Extended HUD** shows final components versus offset or drive scale. For combined errors, choose **Both · heatmap** to inspect one final component across the two-dimensional sweep.
+
+## Importing a mission
+
+In **Pulse control**, choose **Explore in Sandbox**. The mission convention is a positive angle of $\pi d\Delta t$ for a drive $d$ along one axis. The sandbox therefore imports each component as $-\pi d$ rad/s and keeps each 0.25 s slice. It converts the static detuning with the same minus sign. **Broadband inversion** retains calibration error on all three axes, distinct from transverse Rabi error.
+
+Return with **Pulse control** at the top left. The transfer leaves mission results, draft and replay untouched. The previous sandbox waveform is the first undo point after importing.
