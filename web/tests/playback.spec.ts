@@ -61,7 +61,7 @@ test("a paused shot can inspect the endpoint without scoring and replay preserve
   await button(page, "RUN").click();
   await button(page, "Pause run").click();
   await expect(page.getByText("Paused", { exact: true })).toBeVisible();
-  await expect(button(page, "Undo")).toBeDisabled();
+  await expect(button(page, "Undo")).toBeEnabled();
   await expect(button(page, "Replay")).toBeDisabled();
   await slider.fill("0.5");
   await expect(page.getByLabel("Shot review")).toContainText("90° around x + z");
@@ -85,7 +85,8 @@ test("a paused shot can inspect the endpoint without scoring and replay preserve
   const after = await saved();
   await button(page, "Replay").click();
   await page.keyboard.press("ArrowRight");
-  await expect(page.locator(".wireGate")).toHaveText("H");
+  await expect(page.locator(".wireGate")).toHaveText("X");
+  await expect(page.getByLabel("Shot review")).toContainText("H");
   await button(page, "Finish run").click();
   await expect(page.locator(".wireGate")).toHaveText("X");
   await expect(page.getByText("+115 XP")).toHaveCount(0);

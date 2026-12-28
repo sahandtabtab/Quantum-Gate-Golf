@@ -36,7 +36,7 @@ test("a spin echo refocuses the edges of the ensemble and survives draft edits a
   await expect(page.locator(".labComparison b")).toHaveText("50.00%");
 
   await pulses.nth(1).dragTo(page.locator(".labPalette"));
-  await expect(time).toHaveAttribute("aria-valuetext", "Time 2.00 of 3.00");
+  await expect(time).toHaveAttribute("aria-valuetext", "Time 2.00 of 2.00");
   await button(page, "Replay").click();
   await expect(time).toHaveAttribute("aria-valuetext", "Time 3.00 of 3.00", { timeout: 10000 });
   await expect(page.getByText("Draft changed")).toBeVisible();
@@ -108,7 +108,8 @@ test("the interferometer tracks the played spin, while changing the reference on
   expect(centers).toHaveLength(2);
   for (const x of centers) expect(x).toBeCloseTo(.176, 2);
   await button(page, "Add πₓ").click();
-  await expect(ports).toHaveText(["Bright 100.00%", "Dark 0.00%"]);
+  await expect(ports).toHaveText(["Bright 0.00%", "Dark 100.00%"]);
+  await expect(button(page, "Next")).toHaveCount(0);
   await button(page, "Run").click();
   await expect(page.getByText("Solved · 100.00%")).toBeVisible({ timeout: 10000 });
   await expect(ports).toHaveText(["Bright 0.00%", "Dark 100.00%"]);

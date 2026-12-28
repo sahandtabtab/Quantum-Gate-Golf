@@ -242,7 +242,7 @@ test("replaying a completed level does not reopen the certificate screen", async
   await expect(page.getByText("Solved").first()).toBeVisible({ timeout: 5000 });
   await expect(page.getByRole("heading", { name: "Certified Quantum Engineer!" })).not.toBeVisible({ timeout: 8000 });
 });
-test("solving the final level opens the certificate screen", async ({ page }) => {
+test("solving the final course earns a milestone and Continue leads into the labs", async ({ page }) => {
   test.setTimeout(90000);
   await page.setViewportSize({ width: 1280, height: 840 });
   await seedProgressThroughPenultimateLevel(page);
@@ -260,8 +260,11 @@ test("solving the final level opens the certificate screen", async ({ page }) =>
   }
 
   await page.getByRole("button", { name: "RUN" }).click();
-  await expect(page.getByRole("heading", { name: "Certified Quantum Engineer!" })).toBeVisible({ timeout: 40000 });
-  await expect(page.locator(".completionConfettiPiece").first()).toBeVisible();
+  await expect(page.locator(".milestone")).toContainText("Robust gate designer", {timeout: 40000});
+  await page.getByRole("button", {name:"Main menu"}).click();
+  await expect(page.getByRole("button", {name:"Certificate"})).toHaveCount(0);
+  await page.getByRole("button", {name:"Continue"}).click();
+  await expect(page.getByRole("heading", {name:"Shared fate"})).toBeVisible();
 });
 
 

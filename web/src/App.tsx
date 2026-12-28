@@ -33,7 +33,7 @@ import type { Puzzle, PuzzleCase, PuzzleResult, Vec3 } from "./quantum";
 
 import {
   HINT_COST, RANK_XP, isPuzzleUnlocked, loadProgress, numberOrZero, puzzleModeFor, modeTitle, xpForPuzzle,
-  puzzlesForMode, recordWin, runCompletesWholeGame, saveProgress, type ProgressState,
+  puzzlesForMode, recordWin, saveProgress, type ProgressState,
 } from "./campaign";
 import { dailyPuzzle, dailyWin, dayLabel, loadDaily, localDay, saveDaily } from "./daily";
 import Menu, { twoDigits } from "./Menu";
@@ -43,11 +43,14 @@ import { ResultCue } from "./ResultCue";
 import Rush, { resetRush } from "./Rush";
 import { PulseError } from "./PulseError";
 import { Circuit, CircuitLibrary, useCircuitDrag } from "./Circuit";
+import { useDraftPreview } from "./useDraftPreview";
+import { usePhoneBoard } from "./usePhoneBoard";
 import PulseSandbox from "./PulseSandbox";
 import type { Pulse } from "./pulse";
-import { PairSandbox, resetPairs } from "./PairLab";
+import { PairSandbox, pairProgress, resetPairs } from "./PairLab";
+import { LAB_LEVELS, LEVEL_COUNT, milestoneFor, type LabBook } from "./milestones";
 import { resetDetective } from "./Detective";
-import { resetLab } from "./Lab";
+import { labProgress, resetLab } from "./Lab";
 import { Analysis, ProbePicker, Review, lessonFor, reviewResult } from "./Analysis";
 import { ComparePaths } from "./ComparePaths";
 import { describeTurn, gateFamily, gateSymbolText, plainMathText, renderGateSymbol, renderMathLabel } from "./notation";
@@ -80,7 +83,7 @@ type ActiveRun = {
   puzzle: Puzzle;
   sequence: string[];
   result: PuzzleResult;
-  completesWholeGame: boolean;
+  milestone?: string;
 };
 
 function formatFidelityExpansion(expansion: { constant: number; linear: number; quadratic: number; absoluteLinear?: number }): ReactNode {
@@ -138,7 +141,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
   const [puzzleId, setPuzzleId] = useState(PUZZLES[0]?.id ?? "plus_x");
   const wire = useCircuitDraft();
   const sequence = wire.gates;
-  const [displaySequence, setDisplaySequence] = useState<string[]>([]);
+  const [played, setPlayed] = useState<string[]>([]);
   const [replayNonce, setReplayNonce] = useState(0);
   const [reviewStep, setReviewStep] = useState<number | null>(null);
   const [progressStep, setProgressStep] = useState(0);
@@ -149,17 +152,48 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
   const toggleHud = () => setOptions({ ...options, extended: !options.extended });
   const [resetView, setResetView] = useState(0);
   const [isRunning, setIsRunning] = useState(false);
-  // Keep the wire locked for the entire shot. A review position during the
-  // shot pauses its clock, with the same circuit and pending result.
   const paused = isRunning && reviewStep !== null;
-  const step = reviewStep ?? (isRunning ? progressStep : displaySequence.length);
+  const playedStep = reviewStep ?? (isRunning ? progressStep : played.length);
+  const preview = useDraftPreview(sequence, played, playedStep);
+  const displaySequence = preview.live?.gates ?? played;
+  const step = preview.live?.step ?? playedStep;
+  const previewMoving = !!preview.live && (displaySequence !== sequence || step !== sequence.length);
   const activeGate = Math.max(0, Math.ceil(step) - 1);
   const [resultRevealed, setResultRevealed] = useState(false);
   const [progress, setProgress] = useState<ProgressState>(() => loadProgress());
+  const [labs, setLabs] = useState(labProgress);
+  const [pairs, setPairs] = useState(pairProgress);
+  const [milestone, setMilestone] = useState("");
+  const [finale, setFinale] = useState(LAB_LEVELS.at(-1)!.id);
+  const [initialLab, setInitialLab] = useState<string>();
+  useEffect(() => {
+    if (!milestone) return;
+    const timer = window.setTimeout(() => setMilestone(""), 4200);
+    return () => clearTimeout(timer);
+  }, [milestone]);
+  // Opening a lab from the certificate is a one-time navigation request.
+  useEffect(() => { if (initialLab) setInitialLab(undefined); }, [initialLab]);
+  const notice = milestone && <div role="status" className="milestone" key={milestone}>
+    <Icon name="trophy" size={22} /><div><small>Milestone earned</small><strong>{milestone}</strong></div>
+  </div>;
+  function award(id: string, earned?: string) {
+    if (earned === "complete") {
+      setMilestone("");
+      setFinale(id);
+      setView("complete");
+    } else if (earned) setMilestone(earned);
+  }
+  function book(records: LabBook["records"], save: (next: LabBook["records"]) => void): LabBook {
+    return { records, record(updated, id) {
+      save(updated);
+      if (updated[id].solved) award(id, milestoneFor(id, {...progress, ...labs, ...pairs}));
+    } };
+  }
   const [earned, setEarned] = useState(0);
   const [hintNotice, setHintNotice] = useState("");
   const [picking, pick] = useState<PickMode | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const board = usePhoneBoard(view, presenting);
   const feedbackRef = useRef<HTMLDivElement>(null);
   const [feedbackHeight, setFeedbackHeight] = useState(0);
   const axisRef = useRef<HTMLElement>(null);
@@ -251,10 +285,10 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
   );
   const result = useMemo(() => evaluatePuzzle(puzzle, displaySequence, activeOverrotationEpsilon), [activeOverrotationEpsilon, puzzle, displaySequence]);
   const scoredShot = view === "play" || isDaily || !!shared;
-  const trace = useMemo(() => scoredShot && displaySequence.length
-    ? fidelityTrace(puzzle, displaySequence, activeOverrotationEpsilon) : undefined,
-  [scoredShot, puzzle, displaySequence, activeOverrotationEpsilon]);
-  const earlierPeak = trace && Math.round(trace.peak.fidelity * 10000) > Math.round(result.fidelity * 10000)
+  const trace = useMemo(() => scoredShot && played.length
+    ? fidelityTrace(puzzle, played, activeOverrotationEpsilon) : undefined,
+  [scoredShot, puzzle, played, activeOverrotationEpsilon]);
+  const earlierPeak = trace && Math.round(trace.peak.fidelity * 10000) > Math.round(trace.points.at(-1)!.fidelity * 10000)
     ? trace.peak : undefined;
   const robustFidelityExpansion = useMemo(() => isRobust && sequence.length > 0 ? fidelityExpansionForSequence(puzzle, sequence) : null, [isRobust, puzzle, sequence]);
   const unitarySpec = useMemo(() => unitarySpecForPuzzle(puzzle), [puzzle]);
@@ -262,10 +296,10 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
   const outcome = resultRevealed && !isSandbox ? (solved ? "win" : "miss") : undefined;
   // At the cap, an explicit selection (or the just-missed shot) can be
   // corrected in place. Never replace a draft on the basis of a stale replay.
-  const missedDraft = resultRevealed && !solved && !isSandbox && sequence.length === displaySequence.length
-    && sequence.every((gate, i) => gate === displaySequence[i]);
-  const replaceAt = gateLimitReached && !isRunning ? wire.selection ?? (missedDraft ? sequence.length - 1 : null) : null;
-  const canPlace = !isRunning && (!gateLimitReached || replaceAt !== null);
+  const playingDraft = sequence.length === played.length && sequence.every((gate, i) => gate === played[i]);
+  const missedDraft = resultRevealed && !solved && !isSandbox && playingDraft;
+  const replaceAt = gateLimitReached ? wire.selection ?? (missedDraft ? sequence.length - 1 : null) : null;
+  const canPlace = !gateLimitReached || replaceAt !== null;
   const circuitStartLabel = showProbeVectors ? "probes" : primaryCase.startLabel;
   const circuitEndLabel = puzzleKind === "gate-design" ? "targets" : sandboxProbeMode === "trio" && isSandbox ? "outputs" : "|ψ⟩";
   const statusText = isRunning && !resultRevealed ? (paused ? "Paused" : "Running")
@@ -283,7 +317,6 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
   const rank = Math.floor(totalXp / RANK_XP) + 1;
   const xpIntoRank = totalXp % RANK_XP;
   const nextLevel = activeModePuzzles[puzzleIndex + 1];
-  const finalPuzzleId = PUZZLES[PUZZLES.length - 1]?.id;
 
   // A shot already in play keeps its date even if the clock crosses midnight.
   useEffect(() => {
@@ -310,7 +343,8 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
       return;
     }
 
-    setDisplaySequence([]);
+    setPlayed([]);
+    if (sequence.length) preview.preview();
     setReviewStep(null);
     setIsRunning(false);
     setResultRevealed(false);
@@ -370,7 +404,8 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
     compare(undefined);
     setFocusedProbe(undefined);
     present(false);
-    setDisplaySequence([]);
+    setPlayed([]);
+    preview.stop();
     setReviewStep(null);
     setIsRunning(false);
     setResultRevealed(false);
@@ -435,6 +470,9 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
     }
 
     setProgress({});
+    setLabs({});
+    setPairs({});
+    setMilestone("");
     setDaily(null);
     resetRush();
     resetLab();
@@ -472,16 +510,16 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
   };
 
   const markCircuitEdited = () => {
+    if (isRunning && resultRevealed) award(puzzle.id, activeRunRef.current?.milestone);
     setHintNotice("");
+    setIsRunning(false);
+    if (isRunning) setReviewStep(playedStep);
     setResultRevealed(false);
     activeRunRef.current = null;
+    preview.preview();
   };
 
   const updateDraftSequence = (updater: (current: string[]) => string[]) => {
-    if (isRunning) {
-      return;
-    }
-
     pick(null);
     wire.edit(updater);
     markCircuitEdited();
@@ -508,7 +546,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
   };
 
   const historyStep = (redo: boolean) => {
-    if (isRunning || !(redo ? wire.canRedo : wire.canUndo)) return;
+    if (!(redo ? wire.canRedo : wire.canUndo)) return;
     playClick();
     pick(null);
     if (redo) wire.redo();
@@ -556,11 +594,11 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
     }));
   };
 
-  const launch = (gates: string[], replaying: boolean) => {
+  const launch = (gates: string[]) => {
     if (!gates.length || isRunning) return;
     playClick();
     setHintNotice("");
-    if (window.matchMedia("(max-width: 900px)").matches) window.scrollTo(0, 0);
+    preview.stop();
     pick(null);
     // Keep the space occupied by the previous lesson while its replacement
     // is playing. The next result can still take as many lines as it needs.
@@ -572,11 +610,11 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
       puzzle,
       sequence: runSequence,
       result,
-      completesWholeGame: !replaying && view === "play" && isPuzzleSolved(puzzle, result.fidelity, runSequence.length)
-        && runCompletesWholeGame(progress, puzzle.id),
+      milestone: view === "play" && isPuzzleSolved(puzzle, result.fidelity, runSequence.length)
+        ? milestoneFor(puzzle.id, {...progress, ...labs, ...pairs}) : undefined,
     };
     setEarned(0);
-    setDisplaySequence(runSequence);
+    setPlayed(runSequence);
     setProgressStep(0);
     setReviewStep(null);
     setIsRunning(true);
@@ -585,8 +623,8 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
     setReplayNonce((current) => current + 1);
   };
 
-  const runCircuit = () => launch(sequence, false);
-  const replay = () => launch(displaySequence, true);
+  const runCircuit = () => launch(sequence);
+  const replay = () => launch(played);
 
   const togglePause = () => {
     if (!isRunning || revealedRunKeyRef.current) return;
@@ -596,6 +634,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
 
   const seek = (position: number) => {
     if (isRunning && revealedRunKeyRef.current) return;
+    preview.stop();
     setReviewStep(position);
   };
 
@@ -622,13 +661,12 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
       }
       if (input) return;
       if (!presenting && event.key.toLowerCase() === "i") { toggleHud(); return; }
-      if (displaySequence.length && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+      if (played.length && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
         event.preventDefault();
-        seek(event.key === "ArrowLeft" ? Math.max(0, Math.ceil(step) - 1)
-          : Math.min(displaySequence.length, Math.floor(step) + 1));
+        seek(event.key === "ArrowLeft" ? Math.max(0, Math.ceil(playedStep) - 1)
+          : Math.min(played.length, Math.floor(playedStep) + 1));
         return;
       }
-      if (isRunning) return;
       const gate = visibleGateOrder[Number(event.key) - 1];
       if (!presenting && gate && canPlace) addGate(gate);
       else if (event.key.toLowerCase() === "r") runCircuit();
@@ -648,13 +686,11 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
 
     setIsRunning(false);
 
-    if (activeRun.completesWholeGame) {
-      activeRunRef.current = null;
-      setView("complete");
-    }
+    activeRunRef.current = null;
+    award(activeRun.puzzle.id, activeRun.milestone);
   };
 
-  const showReadout = resultRevealed || isRunning || reviewStep !== null;
+  const showReadout = resultRevealed || isRunning || reviewStep !== null || !!preview.live;
   const readoutValue = (value: string) => showReadout ? (value.includes("°")?<Tex>{value}</Tex>:value) : "—";
 
   const setSandboxPreset = (thetaDegrees: string, phiDegrees: string) => {
@@ -708,9 +744,10 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
     window.scrollTo(0,0);
   }
 
-  const drag = useCircuitDrag(isRunning ? displaySequence : sequence,
-    isRunning || presenting || pairActive || pulseActive, puzzle.gateLimit,
-    isRunning ? activeGate : wire.selection ?? sequence.length - 1, (next, selected) => {
+  const draftFocus = isRunning && playingDraft ? activeGate : null;
+  const drag = useCircuitDrag(sequence,
+    presenting || pairActive || pulseActive, puzzle.gateLimit,
+    draftFocus ?? wire.selection ?? sequence.length - 1, (next, selected) => {
       playClick();
       pick(null);
       wire.edit(() => next, selected < 0 ? null : selected);
@@ -726,7 +763,12 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
       <CompletionScreen
         availableXp={availableXp}
         rank={rank}
-        replayFinal={() => finalPuzzleId ? startPuzzle(finalPuzzleId) : undefined}
+        replayFinal={() => {
+          if (PUZZLES.some(level => level.id === finale)) return startPuzzle(finale);
+          playClick();
+          setInitialLab(finale);
+          setView("levels");
+        }}
         resetProgress={resetProgress}
         showLevels={() => { playClick(); setView("levels"); }}
         totalXp={totalXp}
@@ -739,6 +781,9 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
   const lobby = (view === "levels" || (isSandbox && imported)) && (
     <Activity key="lobby" mode={view === "levels" ? "visible" : "hidden"}>
       <Menu
+        initialLab={initialLab}
+        labBook={book(labs, setLabs)}
+        pairBook={book(pairs, setPairs)}
         explore={pulse=>{
           playClick();
           transfer(pulse);
@@ -767,7 +812,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
       />
     </Activity>
   );
-  if (view === "levels") return <>{lobby}</>;
+  if (view === "levels") return <>{lobby}{notice}</>;
 
   const menu = () => {
     playClick();
@@ -777,9 +822,11 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
     if(shared) history.replaceState(null,"",location.href.split("#")[0]);
     setView("levels");
   };
-  const showReview = Boolean(displaySequence.length);
-  const inspect = reviewStep !== null && reviewStep < displaySequence.length;
+  const showReview = Boolean(played.length);
+  const inspect = !preview.live && reviewStep !== null && reviewStep < played.length;
   const viewing = step < displaySequence.length ? reviewResult(puzzle, displaySequence, step, activeOverrotationEpsilon) : result;
+  const lastFidelity = preview.live && showReview && scoredShot
+    ? reviewResult(puzzle, played, playedStep, activeOverrotationEpsilon).fidelity : viewing.fidelity;
   const isDesign = puzzleKind === "gate-design";
   const comparisonProbe = focusedProbe === undefined ? undefined : activePuzzleCases[focusedProbe];
   const target = isDesign ? (focusedProbe === undefined ? null : result.cases[focusedProbe].targetBloch)
@@ -790,7 +837,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
   const best = isDaily ? wonDaily ? daily : null : progress[puzzle.id];
   const caption = shared ? "Shared shot" : isSandbox ? "Sandbox" : isDaily ? "Daily shot" : modeTitle(activePuzzleMode);
 
-  const pin = () => compare(comparison ? undefined : displaySequence);
+  const pin = () => compare(comparison ? undefined : played);
   const focusTitle = presenting ? "Exit presentation" : "Presentation mode";
   const library = (
     <CircuitLibrary
@@ -818,7 +865,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
   );
 
   const editor = (
-    <div className={`game ${theme}${presenting ? " presenting" : simpleHud ? " simpleHud" : ""}`}>
+    <div ref={board} className={`game ${theme}${presenting ? " presenting" : simpleHud ? " simpleHud" : ""}`}>
       <header className="gameHeader">
         <div className="row">
           <button className="tool" onClick={menu} aria-label="Main menu" title="Main menu"><Icon name="back" /></button>
@@ -949,7 +996,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
                   </label>
                   <button type="button" className="primaryButton compactButton sandboxRotationButton"
                     {...(sandboxCustomRotationGate && drag.tool(sandboxCustomRotationGate))}
-                    title="Drag onto the wire or click to add" onClick={addSandboxCustomRotation} disabled={isRunning || !sandboxCustomRotationGate}>
+                    title="Drag onto the wire or click to add" onClick={addSandboxCustomRotation} disabled={!sandboxCustomRotationGate}>
                     {replaceAt === null || !options.extended ? "Add rotation" : "Replace gate " + (replaceAt + 1)}
                   </button>
                 </div>
@@ -979,7 +1026,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
         <section className="sceneStage" aria-label="Bloch sphere">
           <div className="stage" ref={stageRef}>
             <Scene
-              movie={showReview ? {name:"circuit",seconds:circuitSeconds(displaySequence.length,options.speed)} : undefined}
+              movie={showReview && !preview.live ? {name:"circuit",seconds:circuitSeconds(played.length,options.speed)} : undefined}
               picking={isSandbox ? picking : null}
               onPick={choosePoint}
               keyVectors={keyVectors}
@@ -994,7 +1041,8 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
               onProgress={setProgressStep}
               solved={solved}
               speed={options.speed}
-              reviewStep={reviewStep}
+              draftPreview={!!preview.live}
+              reviewStep={preview.live?.step ?? reviewStep}
               resetView={resetView}
               onGate={() => {}}
               replayNonce={replayNonce}
@@ -1002,6 +1050,9 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
               onAnimationComplete={handleAnimationComplete}
             />
             {outcome && <ResultCue outcome={outcome} />}
+            {preview.live && (showReview || !!sequence.length) && <span className="livePreview">
+              Preview{!isSandbox && " · " + (viewing.fidelity * 100).toFixed(2) + "%"}
+            </span>}
             {isSandbox && picking && (
               <button className="pickPrompt" aria-label="Cancel picking" onClick={()=>pick(null)}>
                 {picking==="axis"?"Tap the sphere to set the axis":"Tap the sphere to set the start"} <Icon name="close" size={15}/>
@@ -1033,15 +1084,22 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
             </div>
           </div>
           {comparison && showReview && (
-            <ComparePaths played={displaySequence} pinned={comparison} step={step} epsilon={activeOverrotationEpsilon}
+            <ComparePaths played={played} pinned={comparison} step={playedStep} epsilon={activeOverrotationEpsilon}
               input={showProbeVectors ? comparisonProbe?.startState : primaryCase.startState}
               moving={isRunning && !paused} />
           )}
-          {showReview && <Review gates={displaySequence} step={step} running={isRunning}
+          {showReview && <Review gates={played} step={playedStep} running={isRunning} previous={!!preview.live}
             paused={paused} togglePause={resultRevealed ? undefined : togglePause}
-            metric={isSandbox ? undefined : { label: isDesign ? "Gate fidelity" : "Fidelity", value: viewing.fidelity }}
+            metric={isSandbox ? undefined : { label: isDesign ? "Gate fidelity" : "Fidelity", value: lastFidelity }}
             points={isRunning ? undefined : trace?.points} peak={earlierPeak}
             setStep={seek} epsilon={activeOverrotationEpsilon} />}
+          {!showReview && <div className="draftStrip">
+            {preview.live && sequence.length ? <>
+              <span>Live preview</span>
+              {isSandbox ? <span>{sequence.length} / {puzzle.gateLimit} gates</span>
+                : <span>{isDesign ? "Gate fidelity" : "Fidelity"} <b>{(viewing.fidelity * 100).toFixed(2)}%</b></span>}
+            </> : <span>Drag a gate onto the wire to preview its effect.</span>}
+          </div>}
           {presenting && (showReview || sequence.length > 0) && (
             <button className="quiet focusRun" disabled={isRunning} onClick={showReview ? replay : runCircuit}>
               <Icon name={showReview ? "replay" : "play"} />{showReview ? "Replay" : "Run circuit"}
@@ -1059,7 +1117,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
                 <>
                   <div><small>{inspect ? "Step fidelity" : isDesign ? "Gate fidelity" : "Fidelity"}</small><b>{readoutValue((viewing.fidelity * 100).toFixed(2) + "%")}</b></div>
                   <div><small>{isDesign ? "Gates" : "Error"}</small><b>{readoutValue(isDesign ? Math.ceil(step) + "/" + puzzle.gateLimit : viewing.angularErrorDegrees.toFixed(1) + "°")}</b></div>
-                  <div><small>{inspect && !isRunning ? "Final score" : "Score"}</small><b>{resultRevealed || (!isRunning && reviewStep !== null) ? String(result.score) : "—"}</b></div>
+                  <div><small>{inspect && !isRunning ? "Final score" : "Score"}</small><b>{!preview.live && (resultRevealed || (!isRunning && reviewStep !== null)) ? String(result.score) : "—"}</b></div>
                 </>
               )}
             </div>
@@ -1068,21 +1126,21 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
             result={viewing}
             probes={showProbeVectors}
             focusedProbe={focusedProbe}
-            moving={isRunning && !paused}
+            moving={previewMoving || (isRunning && !paused)}
             unitary={unitarySpec}
             step={step}
             show={showReadout}
             expansion={isRobust && (robustFidelityExpansion ? formatFidelityExpansion(robustFidelityExpansion) : "Add gates to estimate.")}
           />
           {isRobust && showReview && !isRunning && (
-            <PulseError puzzle={puzzle} gates={displaySequence} pinned={comparison}
+            <PulseError puzzle={puzzle} gates={played} pinned={comparison}
               epsilon={activeOverrotationEpsilon} focusedProbe={focusedProbe} />
           )}
         </aside>
         <Circuit
-          extended={options.extended} draft={sequence} played={displaySequence} limit={puzzle.gateLimit} start={circuitStartLabel}
+          extended={options.extended} draft={sequence} played={played} limit={puzzle.gateLimit} start={circuitStartLabel}
           end={circuitEndLabel} running={isRunning} click={playClick}
-          active={isRunning ? activeGate : null}
+          active={draftFocus}
           selection={wire.selection} select={wire.select} canUndo={wire.canUndo}
           drag={drag} edit={updateDraftSequence} undo={() => historyStep(false)} redo={wire.canRedo ? () => historyStep(true) : undefined}
           reset={reset} run={runCircuit} replay={replay}
@@ -1106,7 +1164,6 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
                       className={"gateButton " + gateFamily(gateName)}
                       onClick={() => addGate(gateName)}
                       aria-description={replaceAt !== null ? "Replace gate " + (replaceAt + 1) : undefined}
-                      disabled={isRunning}
                       aria-disabled={!canPlace}
                     >
                       <span>{renderGateSymbol(gateName)}</span>
@@ -1124,7 +1181,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
     </div>
   );
 
-  if (!isSandbox) return editor;
+  if (!isSandbox) return <>{editor}{notice}</>;
   // Keep sandbox drafts and playheads while disconnecting the inactive
   // renderer, keyboard shortcuts and audio until the player switches back.
   return <>
@@ -1209,10 +1266,11 @@ function CompletionScreen({
         <p className="completionEyebrow">Qubit Golf complete</p>
         <h1>Certified Quantum Engineer!</h1>
         <p className="completionCopy">
-          Every Bloch target cleared. Every gate challenge conquered. This certificate is extremely unofficial and fully deserved.
+          You completed every course and lab, from preparing a single qubit to designing robust pulses. This certificate is extremely unofficial and fully deserved.
         </p>
         <div className="completionStats" aria-label="Completion stats">
-          <span>{PUZZLES.length} levels cleared</span>
+          <span>{LEVEL_COUNT} challenges cleared</span>
+          <span>{PUZZLES.length} course levels · {LAB_LEVELS.length} lab missions</span>
           <span>Rank {rank}</span>
           <span>{availableXp} XP available</span>
           <span>{totalXp} XP earned</span>

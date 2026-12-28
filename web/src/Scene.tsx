@@ -45,6 +45,11 @@ export class Playback {
   // Apply seeks when React commits, even if the player resumes before the
   // next animation frame. A paused shot still owns the original run.
   sync(p: GameProps) {
+    if (p.draftPreview) {
+      this.running = false;
+      this.gate = -1;
+      return;
+    }
     if (this.nonce !== p.replayNonce) {
       this.nonce = p.replayNonce;
       this.running = !p.cinematic && p.gateSequence.length > 0;

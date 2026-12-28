@@ -65,6 +65,7 @@ test("simple HUD on a small phone keeps editing and access to measurements", asy
   await button("Settings").click();
   await button("Extended").click();
   await button("Close dialog").click();
+  await button("Measure in X basis").click();
   await button("Sample 100").click();
   await expect(page.locator(".shotDots .hit")).toHaveCount(100);
   await button("Extended HUD").click();

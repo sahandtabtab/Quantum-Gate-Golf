@@ -2,8 +2,10 @@ import { importPulse, type Pulse } from "./pulse";
 import { connect } from "./stroke";
 import { reordered, useGateDrag } from "./useGateDrag";
 import { useCircuitDraft } from "./useCircuitDraft";
+import { stepAtTime, timeAtStep, useDraftPreview } from "./useDraftPreview";
+import type { LabBook, LabRecords } from "./milestones";
 import { Tex, prose } from "./Tex";
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import {
   EXPERIMENTS, LAB_MODES, brightPort, gateInfo, reachesThreshold, simulateExperiment, waveformGate, waveformInfo,
   type Experiment, type ExperimentFrame, type ExperimentMode, type ExperimentRun,
@@ -21,8 +23,7 @@ import "./lab.css";
 import { InterferenceGoal, Interferometer, ViewGuide, viewMission, type Perspective } from "./Interference";
 
 const LAB_KEY = "qubit-golf-lab";
-type RecordBook = Record<string, { solved: boolean; score: number }>;
-type LabProps = Preferences & {
+type LabProps = Preferences & LabBook & {
   explore: (pulse: Pulse) => void;
   initialMode: ExperimentMode;
   initialId?: string;
@@ -32,10 +33,10 @@ type LabProps = Preferences & {
   miss: () => void;
 };
 
-export function labProgress(): RecordBook {
+export function labProgress(): LabRecords {
   try {
     const records = JSON.parse(localStorage.getItem(LAB_KEY) ?? "{}");
-    const valid: RecordBook = {};
+    const valid: LabRecords = {};
     for (const { id } of EXPERIMENTS) {
       const entry = records[id];
       if (Number.isFinite(entry?.score) && entry.score >= 0 && entry.score <= 1) {
@@ -69,8 +70,7 @@ function experiments(mode: ExperimentMode) {
   return EXPERIMENTS.filter((item) => item.mode === mode);
 }
 
-export default function Lab({ explore, initialMode, initialId, exit, options, change, ...sounds }: LabProps) {
-  const [records, setRecords] = useState(labProgress);
+export default function Lab({ explore, initialMode, initialId, exit, options, change, records, record: save, ...sounds }: LabProps) {
   const [view, changeView] = useState<Perspective>("paths");
   const [stateView, setStateView] = useState<StateView>("Conditional spin");
   const [inDialog, setDialog] = useState(false);
@@ -97,7 +97,7 @@ export default function Lab({ explore, initialMode, initialId, exit, options, ch
     const prior = records[id];
     const best = { solved: run.solved || Boolean(prior?.solved), score: Math.max(run.final.score, prior?.score ?? 0) };
     const updated = { ...records, [id]: best };
-    setRecords(updated);
+    save(updated, id);
     try { localStorage.setItem(LAB_KEY, JSON.stringify(updated)); } catch { /* Session only. */ }
   }
 
@@ -166,31 +166,36 @@ function ExperimentView({ explore, experiment, stateView, setStateView, view, ch
   const [resetView, setResetView] = useState(0);
   const [scan, setScan] = useState<number>();
   const [played, setPlayed] = useState<string[]>([]);
-  const [progress, setProgress] = useState(0);
+  const [playedTime, setProgress] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [finished, setFinished] = useState(false);
   const [showLesson, setShowLesson] = useState(false);
   const [inspectedGate, inspect] = useState("");
   const stage = useRef<HTMLDivElement>(null);
   const playhead = useRef(0);
-  const run = useMemo(() => simulateExperiment(experiment, played), [experiment, played]);
+  const recorded = useMemo(() => simulateExperiment(experiment, played), [experiment, played]);
+  const preview = useDraftPreview(gates, played, stepAtTime(recorded.boundaries, playedTime));
+  const shown = preview.live?.gates ?? played;
+  const run = useMemo(() => shown === played ? recorded : simulateExperiment(experiment, shown),
+    [experiment, shown, played, recorded]);
+  const progress = preview.live ? timeAtStep(run.boundaries, preview.live.step) : playedTime;
   // Playback and export use the same time scale for every pulse.
   const duration = Math.max(2100, Math.min(8000, run.duration * 1800)) / speed;
   const plot = useMemo<WavePlot|undefined>(()=>control && played.length ? {
     fields:played.map(gate=>{ const {x,y,z}=waveformInfo(gate); return [x,y,z]; }),
     visible:[true,true,true],scales:[1,1,1],duration:run.duration,labUnits:true,
   } : undefined,[control,played,run]);
-  const movie = played.length ? {name:mode,seconds:duration/1000,plot} : undefined;
+  const movie = !preview.live && played.length ? {name:mode,seconds:duration/1000,plot} : undefined;
   const frame = useMemo(() => run.at(progress), [run, progress]);
-  // Only the response curve previews edits. The sphere and time trace
-  // always belong to the last run, including when replaying an older draft.
+  // A painted waveform keeps its own response plot and run controls.
   const response = useMemo(() => control && experiment.noise
     ? simulateExperiment(experiment, gates).final : null, [control, experiment, gates]);
   useSignal(sound && playing && !inDialog, interference ? .75 : frame.coherence,
     interference ? 2*frame.probability-1 : frame.mean[0]);
   const dirty = played.length !== gates.length || gates.some((gate, i) => gate !== played[i]);
-  const paused = !playing && played.length > 0 && progress < 1;
-  const result = finished && !playing && !dirty;
+  const paused = !preview.live && !playing && played.length > 0 && progress < 1;
+  const result = finished && !playing && !dirty && (!preview.live || (shown === gates && progress === 1));
+  const locked = control && playing;
   const outcome = run.solved ? "win" : "miss";
   const full = gates.length === gateLimit;
 
@@ -203,7 +208,7 @@ function ExperimentView({ explore, experiment, stateView, setStateView, view, ch
     }
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!playing || inDialog) return;
     const start = performance.now() - playhead.current * duration;
     let timer = requestAnimationFrame(tick);
@@ -219,7 +224,20 @@ function ExperimentView({ explore, experiment, stateView, setStateView, view, ch
   function start(replay = false) {
     if (playing || !(replay ? played : gates).length) return;
     click();
-    frameLabRun(stage.current);
+    if (control) frameLabRun(stage.current);
+    else if (interference && matchMedia("(max-width: 860px)").matches) {
+      // A phase adjustment can leave the player below both figures. Keep
+      // them together when they fit, without scrolling on ordinary edits.
+      const diagram = stage.current?.querySelector(".labInterferometer");
+      const sphere = stage.current?.querySelector(".labViewport");
+      if (diagram && sphere && diagram.getBoundingClientRect().top < 0 &&
+          sphere.getBoundingClientRect().bottom - diagram.getBoundingClientRect().top <= window.innerHeight) {
+        diagram.scrollIntoView({block:"start"});
+      } else {
+        sphere?.scrollIntoView({block:"nearest"});
+      }
+    }
+    preview.stop();
     if (!replay) {
       setPlayed(gates);
       setFinished(false);
@@ -228,24 +246,32 @@ function ExperimentView({ explore, experiment, stateView, setStateView, view, ch
     setPlaying(true);
   }
 
+  function beginEdit() {
+    inspect("");
+    if (!control) {
+      setPlaying(false);
+      preview.preview();
+    }
+  }
+
   function edit(next: string[], index: number, checkpoint?: boolean) {
-    if (playing || next.length > gateLimit) return;
+    if (locked || next.length > gateLimit) return;
+    beginEdit();
     draft.edit(() => next, Math.max(0, Math.min(index, next.length - 1)),
       checkpoint === undefined ? undefined : checkpoint ? "start" : "continue");
-    inspect("");
   }
 
   function add(gate: string) {
-    if (playing) return;
+    if (locked) return;
     click();
     if (full) edit(gates.map((prev, i) => i === selected ? gate : prev), selected);
     else edit([...gates, gate], gates.length);
   }
 
   function historyStep(redo = false) {
-    if (playing || !(redo ? draft.canRedo : draft.canUndo)) return;
+    if (locked || !(redo ? draft.canRedo : draft.canUndo)) return;
     click();
-    inspect("");
+    beginEdit();
     if (redo) draft.redo();
     else draft.undo();
   }
@@ -253,6 +279,7 @@ function ExperimentView({ explore, experiment, stateView, setStateView, view, ch
   function clear() {
     click();
     edit(control ? Array(gateLimit).fill(waveformGate(0, 0, 0)) : [], 0);
+    preview.stop();
     setPlayed([]);
     setFinished(false);
     seek(0);
@@ -262,7 +289,7 @@ function ExperimentView({ explore, experiment, stateView, setStateView, view, ch
     click();
     edit(reordered(gates, from, to), to);
   }
-  const sort = useGateDrag(gates, playing || control, gateLimit, (next, index) => {
+  const sort = useGateDrag(gates, control, gateLimit, (next, index) => {
     click();
     edit(next, index);
   });
@@ -335,11 +362,15 @@ function ExperimentView({ explore, experiment, stateView, setStateView, view, ch
           <div className="labViewport">
             <LabScene movie={movie} scan={scan} run={run} progress={progress} mode={mode} target={experiment.target} resetView={resetView} />
             {cue}
+            {controls}
           </div>
-          {controls}
         </>}
-        <Scope experiment={experiment} run={run} frame={frame} played={played} progress={progress}
-          scrub={(value) => { setPlaying(false); seek(value); }} />
+        <Scope experiment={experiment} run={run} frame={frame} played={shown} progress={progress}
+          scrub={(value) => {
+            if (preview.live) return preview.seek(stepAtTime(run.boundaries, value));
+            setPlaying(false);
+            seek(value);
+          }} />
       </div>
       <div className={response ? "labConsole labRobust" : "labConsole"}>
         <div className="labBrief">
@@ -357,10 +388,10 @@ function ExperimentView({ explore, experiment, stateView, setStateView, view, ch
           <div className="labPanelRow">
             <span className="labLabel">{control ? "Waveform" : "Sequence"}&ensp;{gates.length} / {gateLimit}</span>
             <div className="labEditTools">
-              <button title="Load the starting example" disabled={playing} onClick={() => { click(); edit(preset, 0); }}>Preset</button>
-              <button title="Undo" aria-label="Undo" disabled={playing || !draft.canUndo} onClick={() => historyStep()}><Icon name="undo" size={17} /></button>
-              {draft.canRedo && <button title="Redo" aria-label="Redo" disabled={playing} onClick={() => historyStep(true)}><Icon name="redo" size={17} /></button>}
-              <button title="Clear sequence" aria-label="Clear sequence" disabled={playing || !gates.length} onClick={clear}><Icon name="reset" size={17} /></button>
+              <button title="Load the starting example" disabled={locked} onClick={() => { click(); edit(preset, 0); }}>Preset</button>
+              <button title="Undo" aria-label="Undo" disabled={locked || !draft.canUndo} onClick={() => historyStep()}><Icon name="undo" size={17} /></button>
+              {draft.canRedo && <button title="Redo" aria-label="Redo" disabled={locked} onClick={() => historyStep(true)}><Icon name="redo" size={17} /></button>}
+              <button title="Clear sequence" aria-label="Clear sequence" disabled={locked || (!gates.length && !played.length)} onClick={clear}><Icon name="reset" size={17} /></button>
             </div>
           </div>
           {control ? (
@@ -374,7 +405,7 @@ function ExperimentView({ explore, experiment, stateView, setStateView, view, ch
             <div {...sort.row} className="labWire" style={{ gridTemplateColumns: `repeat(${gateLimit}, minmax(0, 1fr))` }}>
               {sort.tiles.map(({index:i, gate}) => (
                 <button key={i} {...sort.gate(i)} aria-label={`Select pulse ${i + 1}, ${gateInfo(gate).description}`}
-                  aria-pressed={i === (sort.preview?.from ?? selected)} disabled={playing} onClick={() => draft.select(i)}>
+                  aria-pressed={i === (sort.preview?.from ?? selected)} onClick={() => draft.select(i)}>
                   <GateLabel gate={gate} />
                 </button>
               ))}
@@ -391,17 +422,17 @@ function ExperimentView({ explore, experiment, stateView, setStateView, view, ch
               : extended && full && !playing && <strong>Replace {numberLabel(selected)} · </strong>}
               {selectedGate ? prose(gateInfo(selectedGate).description) : "Drag pulses here"}</span>}
             {(control || extended) && <div className="labEditTools">
-                <button aria-label="Move left" title="Move left" disabled={playing || selected <= 0} onClick={() => move(selected, selected - 1)}><Icon name="left" size={17} /></button>
-                <button aria-label="Move right" title="Move right" disabled={playing || selected >= gates.length - 1} onClick={() => move(selected, selected + 1)}><Icon name="right" size={17} /></button>
+                <button aria-label="Move left" title="Move left" disabled={locked || selected <= 0} onClick={() => move(selected, selected - 1)}><Icon name="left" size={17} /></button>
+                <button aria-label="Move right" title="Move right" disabled={locked || selected >= gates.length - 1} onClick={() => move(selected, selected + 1)}><Icon name="right" size={17} /></button>
               <button aria-label={control ? "Zero selected slice" : "Remove pulse"} title={control ? "Zero slice" : "Remove pulse"}
-                disabled={playing || !gates.length} onClick={remove}><Icon name="close" size={17} /></button>
+                disabled={locked || !gates.length} onClick={remove}><Icon name="close" size={17} /></button>
             </div>}
           </div>
           {!control && (
             <div {...sort.palette} className="labPalette" style={{ gridTemplateColumns: `repeat(${allowedGates.length > 5 ? Math.ceil(allowedGates.length / 2) : allowedGates.length}, 1fr)` }}>
               {allowedGates.map((name) => (
                 <button key={name} {...sort.tool(name)} aria-label={`${full ? "Replace with" : "Add"} ${gateInfo(name).symbol}`} title={gateInfo(name).description}
-                  disabled={playing} onClick={() => add(name)} onMouseEnter={() => inspect(name)} onMouseLeave={() => inspect("")}
+                  onClick={() => add(name)} onMouseEnter={() => inspect(name)} onMouseLeave={() => inspect("")}
                   onFocus={() => inspect(name)} onBlur={() => inspect("")}>
                   <GateLabel gate={name} />
                 </button>
@@ -415,7 +446,7 @@ function ExperimentView({ explore, experiment, stateView, setStateView, view, ch
             <span aria-live="polite" data-outcome={result ? outcome : undefined}>
               {result && <Icon name={run.solved ? "check" : "close"} size={18} />}
               {result ? (run.solved ? "Solved" : "Try again") + " · " + scorePercent(run.final.score, experiment.threshold)
-                : playing ? "Running" : paused && !dirty ? "Paused" : played.length ? "Draft changed"
+                : playing ? "Running" : preview.live ? "Live preview" : paused && !dirty ? "Paused" : played.length ? "Draft changed"
                 : gates === preset ? "Run the preset or edit it" : gates.length ? "Ready to run" : "Empty sequence"}
             </span>
             <button aria-expanded={showLesson} onClick={() => setShowLesson(!showLesson)}>

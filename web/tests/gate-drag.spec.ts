@@ -150,7 +150,7 @@ test("two-wire columns and discrete pulses use the same targets and history", as
 });
 
 test("dragging a custom rotation scrolls to the wire on a short screen", async ({page}) => {
-  await page.setViewportSize({width:320,height:568});
+  await page.setViewportSize({width:320,height:440});
   const gates = await start(page,"");
   const rotation = page.getByRole("button",{name:"Add rotation"});
   const wire = page.getByLabel("Current gate sequence");

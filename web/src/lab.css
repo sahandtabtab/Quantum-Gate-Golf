@@ -249,6 +249,31 @@
 .labSelection strong { font-weight: 400; color: var(--cyan); }
 .labRepeat { color: var(--cyan); height: 32px; }
 .labPalette button { background: light-dark(#1c416005, #cce7ff05); }
+
+/* Keep the discrete editor adjacent to its diagram. Detailed plots and
+   detector readouts follow the transport, outside the drag path. */
+@media (max-width: 860px) {
+  .lab .labBench:has(.labPalette, .pairPalette) {
+    overflow-anchor: none;
+    .labStage { display: contents; }
+    .labBrief { padding-block:6px; }
+    .labBrief h1 { margin-block: 3px; font-size:22px; }
+    .labBrief p { font-size:13px; }
+    .labLevels { margin-bottom: 2px; }
+    .labGoal { margin-top: 4px; }
+    .labStage > .labViewport { height:clamp(208px, 100svh - 535px, 44svh); }
+    .labEdit { order:1; padding-top:1px; }
+    .labSelection { min-height:28px; margin-top:2px; }
+    .labWire, .labPalette, .pairPalette { margin-block:3px; }
+    .labPalette button, .labWire > * { min-height:41px; }
+    .labResponse { order:2; border:none; padding-block:3px; }
+    .labTransport { order:3; position:static; padding-block:2px 8px; }
+    .labScope, .pairReadout { order:4; }
+    .pairCompare, .labProbe { order:5; }
+    .labProbe { margin-block: 16px; }
+  }
+  .pairLab .labBench:has(.pairPalette) .labStage > .labViewport { height:clamp(174px, 57vw, 34svh); }
+}
 .labProbe {
   color: var(--muted);
   font-size: 13px;

@@ -8,13 +8,14 @@ import { Tex, prose } from "./Tex";
 import { Icon } from "./Icon";
 import { Tools, type Preferences } from "./Tools";
 
-import PairLab, { pairProgress } from "./PairLab";
+import PairLab from "./PairLab";
+import { distinctions, LAB_LEVELS, type LabBook } from "./milestones";
 import { PAIR_PUZZLES } from "./pairs";
 import Detective from "./Detective";
 import Showcase, { MenuShowcase } from "./Showcase";
 import { MenuScene } from "./Scene";
 import type { Pulse } from "./pulse";
-import Lab, { labProgress } from "./Lab";
+import Lab from "./Lab";
 import { EXPERIMENTS, LAB_MODES, type ExperimentMode } from "./dynamics";
 
 const COURSES = [
@@ -33,6 +34,9 @@ export function twoDigits(n: number) {
 }
 
 type MenuProps = Preferences & {
+  pairBook: LabBook;
+  labBook: LabBook;
+  initialLab?: string;
   progress: ProgressState;
   rank: number;
   xpIntoRank: number;
@@ -56,9 +60,10 @@ export default function Menu(props: MenuProps) {
   const ink = palettes[options.board];
   const [selected, select] = useState<PuzzleMode | null>(null);
   const [watch, show] = useState(false);
-  const [featured, feature] = useState<string>();
+  const [featured, feature] = useState(props.initialLab);
   const [chapter,setChapter] = useState(0);
-  const [mode, launch] = useState<ExperimentMode | "pairs" | "detective" | null>(null);
+  const [mode, launch] = useState<ExperimentMode | "pairs" | "detective" | null>(() =>
+    props.initialLab ? EXPERIMENTS.find(level => level.id === props.initialLab)?.mode ?? "pairs" : null);
   const shared = {
     options, change, click: props.click, win: props.win, miss: props.miss,
     exit: () => { launch(null); window.scrollTo(0, 0); },
@@ -76,17 +81,17 @@ export default function Menu(props: MenuProps) {
   if (watch) return <Showcase initialChapter={chapter} activities={activities}
     options={options} change={change} exit={()=>show(false)} />;
   if (mode === "detective") return <Detective {...shared} />;
-  if (mode === "pairs") return <PairLab initialId={featured} {...shared} />;
-  if (mode) return <Lab explore={props.explore} initialId={featured} initialMode={mode} {...shared} />;
+  if (mode === "pairs") return <PairLab initialId={featured} {...shared} {...props.pairBook} />;
+  if (mode) return <Lab explore={props.explore} initialId={featured} initialMode={mode} {...shared} {...props.labBook} />;
 
   const next = resumeLevel(PUZZLES, progress, puzzleModeFor, "campaign");
-  const records = {...labProgress(), ...pairProgress()};
-  const labs = [...PAIR_PUZZLES, ...EXPERIMENTS];
+  const records = {...props.labBook.records, ...props.pairBook.records};
+  const labs = LAB_LEVELS;
   const complete = PUZZLES.filter((level) => progress[level.id]?.solved).length;
   const labCount = labs.filter((item) => records[item.id]?.solved).length;
   const labMode = (item: typeof labs[number]) => "mode" in item ? item.mode : "pairs" as const;
   const nextLab = resumeLevel(labs, records, labMode, "lab") ?? labs[0];
-  const resumeLab = lastTrack()==="lab" && labCount<labs.length;
+  const resumeLab = (!next || lastTrack()==="lab") && labCount<labs.length;
   const activity = resumeLab ? nextLab.title : next?.title;
   const modes = [
     ...COURSES.map(course => ({
@@ -157,11 +162,11 @@ export default function Menu(props: MenuProps) {
             </div>
             <div className="modeList">
               {modes.map(({mode,name,label,open,copy,count,total},i) => (
-                <button key={mode} className="modeEntry" title={copy} aria-label={label} onClick={open}>
+                <button key={mode} className="modeEntry" title={count === total ? distinctions[mode] : copy} aria-label={label} onClick={open}>
                   <span className="modeNumber">{twoDigits(i+1)}</span>
                   <span className="modeWords"><strong>{name}</strong><small>{copy}</small></span>
                   <span className="courseCount">{count} / {total}</span>
-                  <Icon name="arrow" size={18} />
+                  <Icon name={count === total ? "trophy" : "arrow"} size={18} />
                 </button>
               ))}
             </div>
@@ -169,7 +174,6 @@ export default function Menu(props: MenuProps) {
       </div>
       <footer className="lobbyFooter">
         <div>
-          {!next && resumeLab && <button onClick={showCompletion}>Certificate</button>}
           <button aria-label="Daily shot" onClick={startDaily} title={`${dayLabel(today)} · ${streak} day streak`}>
             <Icon name={wonToday ? "check" : "calendar"} size={18}/>Daily shot{streak>0 && <b>{streak}d</b>}
           </button>

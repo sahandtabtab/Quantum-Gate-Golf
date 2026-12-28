@@ -10,7 +10,7 @@ The home screen cycles through six live simulations. Use the arrows to choose on
 
 **Game modes** lists three courses and six labs. The progress counter covers 60 challenges, with 31 course levels and 29 lab missions. Course levels unlock in sequence. You can try any lab immediately. **Continue** remembers where you were playing.
 
-**Play now** starts the campaign. Drag gates from the toolbox onto the wire, then press **RUN**. Gates act from left to right. In the first course the initial state is |0⟩ and the gold point marks the target. Drag to orbit. Use the crosshair to return to the original view.
+**Play now** starts the campaign. Drag gates from the toolbox onto the wire. Gates act from left to right. The sphere previews each edit immediately. Editing again interrupts the animation, even during playback. Press **RUN** to record and score your circuit. In the first course the initial state is |0⟩ and the gold point marks the target. Drag to orbit. Use the crosshair to return to the original view.
 
 **How to play → Gates** lets you compare the physical path, complex amplitudes and Z probabilities for four inputs. Try S and its inverse on |+x⟩. Their measurement odds agree in Z even though the Bloch vectors turn in opposite directions.
 
@@ -43,7 +43,9 @@ In **Pulse sandbox**, choose **Default pulse** for a 10 kHz rectangular drive an
 | Unitary design | 10 | Match a rotation on the whole sphere. Reach 99.9% gate fidelity measured by half the absolute trace of V†U. |
 | Robust gate design | 3 | Use the specified number of pulses and reach 99.8% fidelity with 10% systematic overrotation. |
 
-Clear all 31 levels to earn the **Certified Quantum Engineer!** certificate. First clears earn XP. **Gate hint** spends 220 XP to append one gate from a shortest solution that keeps your draft intact. If the draft already meets the goal or you need to edit a gate to finish within the limit, you keep your XP.
+Prepare the first three equatorial states to earn your first milestone. Completing each course or lab earns a distinction and marks the mode with a trophy. Clear all 31 course levels and 29 lab missions in any order to earn the **Certified Quantum Engineer!** certificate. Open it again from the main menu. Daily puzzles, arcade modes and free play are optional.
+
+First clears in the courses earn XP. **Gate hint** spends 220 XP to append one gate from a shortest solution that keeps your draft intact. If the draft already meets the goal or you need to edit a gate to finish within the limit, you keep your XP.
 
 In **Unitary design**, select a probe below the sphere to follow its path. The gold point marks its target. **Match** shows that probe’s squared overlap with its target as you run or scrub. Select the same probe again to restore all three paths. This also works in Robust X and shared rotation challenges.
 
@@ -64,7 +66,7 @@ On the sphere, the solid half of the equator faces you. The dashed half is behin
 | Open systems | 3 | Use dephasing and relaxation to reach points *inside* the Bloch sphere. |
 | Pulse control | 5 | Shape the driving field and test the same waveform across an ensemble of spins. |
 
-The lab records best results separately from campaign XP. Most experiments start with an editable example. **How it works** explains each mission. Pause and scrub through a run, switch the comparison trace, and drag across the smaller graph to inspect the state or preview a measurement.
+The lab records best results separately from campaign XP. Most experiments start with an editable example. Gate and pulse sequences update the spheres and readouts as you edit. **Run** checks the mission and **Replay** plays the last recorded sequence. **How it works** explains each mission. Pause and scrub through a run, switch the comparison trace, and drag across the smaller graph to inspect the state or preview a measurement.
 
 ### Interference
 

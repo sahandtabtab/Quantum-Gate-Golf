@@ -57,10 +57,12 @@ test("compare target reveals a hidden Bell sign and follows the displayed copy o
   await press("Add CZ");
   await expect(cells).toHaveText([...odd, ...odd]);
   const cursor = page.getByRole("slider", { name: "Scrub circuit" });
-  await cursor.fill("0.5");
+  // The live timeline now spans X and CZ. Halfway through X is t=1/4.
+  await expect(cursor).toHaveAttribute("aria-valuetext", /Gate 2 of 2, 100/);
+  await cursor.fill("0.25");
   await expect(cells).toHaveText([...Array(4).fill("25.00%"), ...odd]);
   await press("Joint state");
-  await expect(cursor).toHaveValue("0.5");
+  await expect(cursor).toHaveValue("0.25");
   await expect(button(page, "Select gate 2, CZ")).toBeVisible();
   expect(await records()).toBe(before);
   await expect(button(page, "Next")).toHaveCount(0);
@@ -91,7 +93,7 @@ test.describe("phone detector comparison", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
     await tap("Use wire A");
     await tap("Replace with S on A");
-    await expect(table.getByRole("cell")).toHaveText([...even, ...odd]);
+    await expect(table.getByRole("cell")).toHaveText([...odd, ...odd]);
     await expect(button(page, "Next")).toHaveCount(0);
     await tap("Run");
     await expect(button(page, "Next")).toBeVisible({ timeout: 9000 });
@@ -109,9 +111,10 @@ test("a Bell circuit entangles both wires, responds to detector changes and meas
   const concurrence = page.locator(".pairConcurrence b");
   await button(page, "Add H on A").click();
   await button(page, "Add A→B").click();
-  await expect(concurrence).toHaveText("0.000");
+  await expect(concurrence).toHaveText("1.000");
   await expect(button(page, "Next")).toHaveCount(0);
-  expect(await probabilities(page)).toEqual(["100.00%", "0.00%", "0.00%", "0.00%"]);
+  expect(await probabilities(page)).toEqual(even);
+  expect(await page.evaluate(()=>localStorage.getItem("qubit-golf-pairs"))).toBeNull();
   await button(page, "Run").click();
   await expect(page.getByText("Solved · 100.00%")).toBeVisible({ timeout: 10000 });
   await expect(concurrence).toHaveText("1.000");
@@ -161,9 +164,10 @@ test("reordering and replacing a full circuit leave the played sequence availabl
   await expect(button(page, "Select gate 1, X on B")).toBeVisible();
   await expect(page.locator(".pairWires button")).toHaveCount(2);
   await expect(button(page, "Next")).toHaveCount(0);
+  await expect(page.locator(".pairAmplitudes b")).toHaveText(["0.00%", "0.00%", "0.00%", "100.00%"]);
   await button(page, "Previous gate").click();
   await expect(cursor).toHaveValue("0.5");
-  expect(await probabilities(page)).toEqual(["50.00%", "50.00%", "0.00%", "0.00%"]);
+  expect(await probabilities(page)).toEqual(["0.00%", "100.00%", "0.00%", "0.00%"]);
   await button(page, "Replay").click();
   await expect(cursor).toHaveValue("1", { timeout: 10000 });
   expect(await probabilities(page)).toEqual(even);
@@ -173,7 +177,7 @@ test("reordering and replacing a full circuit leave the played sequence availabl
   await columns.first().dragTo(page.locator(".pairPalette"));
   await columns.first().dragTo(page.locator(".pairPalette"));
   await expect(button(page, "Clear circuit")).toBeEnabled();
-  expect(await probabilities(page)).toEqual(even);
+  await expect(page.locator(".pairAmplitudes b")).toHaveText(["100.00%", "0.00%", "0.00%", "0.00%"]);
   await button(page, "Clear circuit").click();
   await expect(cursor).toBeDisabled();
   expect(await probabilities(page)).toEqual(["100.00%", "0.00%", "0.00%", "0.00%"]);

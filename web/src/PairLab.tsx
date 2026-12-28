@@ -1,11 +1,13 @@
 import { reordered, useGateDrag } from "./useGateDrag";
 import { useCircuitDraft } from "./useCircuitDraft";
+import { stepAtTime, timeAtStep, useDraftPreview } from "./useDraftPreview";
+import type { LabBook, LabRecords } from "./milestones";
 import { Tex, prose } from "./Tex";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { rememberLevel } from "./resume";
 import BellBench from "./BellBench";
 import { Icon } from "./Icon";
-import { frameLabRun, ResultCue } from "./ResultCue";
+import { ResultCue } from "./ResultCue";
 import { PairScene } from "./Scene";
 import { Tools, type Preferences } from "./Tools";
 import { useSignal } from "./signal";
@@ -21,13 +23,12 @@ const QUBITS = ["A", "B"] as const;
 const BASES: Basis[] = ["X", "Y", "Z"];
 const LABELS = { X: ["+", "−"], Y: ["+i", "−i"], Z: ["0", "1"] };
 type Wire = typeof QUBITS[number];
-type RecordBook = Record<string, { solved: boolean; score: number }>;
-type PairProps = Preferences & { initialId?: string; exit: () => void; click: () => void; win: () => void; miss: () => void };
+type PairProps = Preferences & LabBook & { initialId?: string; exit: () => void; click: () => void; win: () => void; miss: () => void };
 
-export function pairProgress(): RecordBook {
+export function pairProgress(): LabRecords {
   try {
     const parsed = JSON.parse(localStorage.getItem(PAIR_KEY) ?? "{}");
-    const records: RecordBook = {};
+    const records: LabRecords = {};
     for (const { id } of PAIR_PUZZLES) {
       const entry = parsed[id];
       if (Number.isFinite(entry?.score) && entry.score >= 0 && entry.score <= 1) {
@@ -47,8 +48,7 @@ export function resetPairs() {
 const percent = (n: number) => (100 * n).toFixed(2) + "%";
 const number = (i: number) => String(i + 1).padStart(2, "0");
 
-export default function PairLab({ options, change, exit, click, win, miss, initialId }: PairProps) {
-  const [records, setRecords] = useState(pairProgress);
+export default function PairLab({ options, change, exit, click, win, miss, initialId, records, record }: PairProps) {
   const [puzzle, setPuzzle] = useState(() => PAIR_PUZZLES.find(p => p.id === initialId)
     ?? PAIR_PUZZLES.find(p => !records[p.id]?.solved) ?? PAIR_PUZZLES[0]);
   const [dialog, setDialog] = useState(false);
@@ -70,7 +70,7 @@ export default function PairLab({ options, change, exit, click, win, miss, initi
     const prior = records[puzzle.id];
     const entry = { solved: run.solved || Boolean(prior?.solved), score: Math.max(run.final.score, prior?.score ?? 0) };
     const saved = { ...records, [puzzle.id]: entry };
-    setRecords(saved);
+    record(saved, puzzle.id);
     try { localStorage.setItem(PAIR_KEY, JSON.stringify(saved)); } catch { /* Session only. */ }
   }
 
@@ -383,7 +383,7 @@ function Editor({ extended, wire, setWire, puzzle, draft, playing, activeStep, s
   function move(from: number, to: number) {
     edit(reordered(gates, from, to), to);
   }
-  const sort = useGateDrag(gates, playing, gateLimit, (next, index) => {
+  const sort = useGateDrag(gates, false, gateLimit, (next, index) => {
     setPreview(undefined);
     edit(next, index);
   });
@@ -401,7 +401,7 @@ function Editor({ extended, wire, setWire, puzzle, draft, playing, activeStep, s
     return (
       <button key={gate} {...sort.tool(gate, info.qubits.length === 1 ? onWire : undefined)}
         title={info.description} aria-label={`${full ? "Replace with" : "Add"} ${gateLabel(gate)}`}
-        disabled={playing} onClick={() => add(gate)} onFocus={() => setPreview(gate)} onBlur={() => setPreview(undefined)}
+        onClick={() => add(gate)} onFocus={() => setPreview(gate)} onBlur={() => setPreview(undefined)}
         onMouseEnter={() => setPreview(gate)} onMouseLeave={() => setPreview(undefined)}>
         <Tex>{info.symbol}</Tex>
       </button>
@@ -413,9 +413,9 @@ function Editor({ extended, wire, setWire, puzzle, draft, playing, activeStep, s
       <div className="labPanelRow">
         <span className="labLabel">Circuit &ensp;{gates.length} / {gateLimit}</span>
         <div className="labEditTools">
-          <button title="Undo" aria-label="Undo" disabled={playing || !canUndo} onClick={undo}><Icon name="undo" size={17} /></button>
-          {redo && <button title="Redo" aria-label="Redo" disabled={playing} onClick={redo}><Icon name="redo" size={17} /></button>}
-          <button title="Clear circuit" aria-label="Clear circuit" disabled={playing || !canClear} onClick={reset}><Icon name="reset" size={17} /></button>
+          <button title="Undo" aria-label="Undo" disabled={!canUndo} onClick={undo}><Icon name="undo" size={17} /></button>
+          {redo && <button title="Redo" aria-label="Redo" onClick={redo}><Icon name="redo" size={17} /></button>}
+          <button title="Clear circuit" aria-label="Clear circuit" disabled={!canClear} onClick={reset}><Icon name="reset" size={17} /></button>
         </div>
       </div>
       <div {...sort.row} className="pairWires" role="group" aria-label="Gate sequence"
@@ -424,7 +424,7 @@ function Editor({ extended, wire, setWire, puzzle, draft, playing, activeStep, s
         {sort.tiles.map(({index:i, gate}) => (
           <button key={i} {...sort.gate(i)} aria-label={`Select gate ${i + 1}, ${gateLabel(gate)}`}
             aria-pressed={i === (sort.preview?.from ?? selected) && !playing} className={activeStep === i ? "pairLiveGate" : ""}
-            disabled={playing} onClick={() => select(i)}><GateColumn gate={gate} /></button>
+            onClick={() => select(i)}><GateColumn gate={gate} /></button>
         ))}
         {Array.from({ length: gateLimit - sort.occupied }, (_, i) =>
           <span className="pairSlot" key={i}>{number(sort.occupied + i)}</span>)}
@@ -434,16 +434,16 @@ function Editor({ extended, wire, setWire, puzzle, draft, playing, activeStep, s
           : extended && full && !playing && <strong>Replace {number(selected)} · </strong>}
           {inspecting ? prose(pairGateInfo(inspecting).description) : "Drag gates here"}</span>
         {extended && <div className="labEditTools">
-            <button disabled={playing || !selected} onClick={() => move(selected, selected - 1)} aria-label="Move left" title="Move left"><Icon name="left" size={18} /></button>
-            <button disabled={playing || selected >= gates.length - 1} onClick={() => move(selected, selected + 1)} aria-label="Move right" title="Move right"><Icon name="right" size={18} /></button>
-          <button disabled={playing || !gates.length} onClick={() => edit(gates.filter((_, i) => i !== selected), selected)}
+            <button disabled={!selected} onClick={() => move(selected, selected - 1)} aria-label="Move left" title="Move left"><Icon name="left" size={18} /></button>
+            <button disabled={selected >= gates.length - 1} onClick={() => move(selected, selected + 1)} aria-label="Move right" title="Move right"><Icon name="right" size={18} /></button>
+          <button disabled={!gates.length} onClick={() => edit(gates.filter((_, i) => i !== selected), selected)}
             aria-label="Remove gate" title="Remove gate"><Icon name="close" size={17} /></button>
         </div>}
       </div>
       <div {...sort.palette} className="pairPalette">
         <div className="pairWireChoice" role="group" aria-label="Single-qubit gate destination">
           {QUBITS.map((q) => <button key={q} aria-label={`Use wire ${q}`} aria-pressed={q === wire}
-            onClick={() => setWire(q)} disabled={playing}>{q}</button>)}
+            onClick={() => setWire(q)}>{q}</button>)}
         </div>
         <div className="pairGateKeys" style={{ gridTemplateColumns: `repeat(${Math.min(4, symbols.length)}, 1fr)` }}>
           {symbols.map((symbol) => {
@@ -473,24 +473,27 @@ function Session({ puzzle, index, best, dialog, options, click, finish, advance 
   const [played, setPlayed] = useState<PairGate[]>([]);
   const [playing, setPlaying] = useState(false);
   const [complete, setComplete] = useState(false);
-  const [progress, setProgress] = useState(0);
+  const [playedTime, setProgress] = useState(0);
   const [resetView, setResetView] = useState(0);
   const [lesson, setLesson] = useState(false);
   const [bases, setBases] = useState<[Basis, Basis]>(["Z", "Z"]);
   const [sample, setSample] = useState<Measurement | null>(null);
   const [source, setSource] = useState(puzzle);
-  const stage = useRef<HTMLDivElement>(null);
   const playhead = useRef(0);
-  const run = useMemo(() => simulatePair(source, played), [source, played]);
+  const recorded = useMemo(() => simulatePair(source, played), [source, played]);
+  const preview = useDraftPreview(draft.gates, played, stepAtTime(recorded.boundaries, playedTime));
+  const shown = preview.live?.gates ?? played;
+  const run = useMemo(() => shown === played ? recorded : simulatePair(source, shown), [source, played, shown, recorded]);
+  const progress = preview.live ? timeAtStep(run.boundaries, preview.live.step) : playedTime;
   const duration = Math.max(1300, Math.min(9000, run.duration * 1200)) / options.speed;
   // A measurement acts on a copy, so it cannot change the circuit, replay or score.
   const view = useMemo(() => sample ? simulatePair({ ...source, initial: sample.state }, []) : run, [source, run, sample]);
   const frame = useMemo(() => view.at(sample ? 0 : progress), [view, sample, progress]);
   const sandbox = !puzzle.target;
   const dirty = played.length !== draft.gates.length || played.some((gate, i) => gate !== draft.gates[i]);
-  const finished = complete && progress === 1 && !dirty && !playing;
+  const finished = complete && progress === 1 && !dirty && !playing && (!preview.live || shown === draft.gates);
   const outcome = run.solved ? "win" : "miss";
-  const resume = played.length > 0 && progress < 1 && !dirty;
+  const resume = !preview.live && played.length > 0 && progress < 1 && !dirty;
   const active = playing && !dialog;
   const current = played[frame.gateIndex];
   const activeWire = current && pairGateInfo(current).qubits;
@@ -507,7 +510,7 @@ function Session({ puzzle, index, best, dialog, options, click, finish, advance 
     }
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!active) return;
     const start = performance.now() - playhead.current * duration;
     let id = requestAnimationFrame(tick);
@@ -523,7 +526,7 @@ function Session({ puzzle, index, best, dialog, options, click, finish, advance 
   function start(replay = false) {
     if (playing || !(replay ? played : draft.gates).length) return;
     click();
-    frameLabRun(stage.current);
+    preview.stop();
     if (!replay && !resume) {
       setPlayed(draft.gates);
       setComplete(false);
@@ -533,15 +536,22 @@ function Session({ puzzle, index, best, dialog, options, click, finish, advance 
     setPlaying(true);
   }
 
-  function edit(gates: PairGate[], selected: number) {
-    if (playing || gates.length > puzzle.gateLimit) return;
+  function beginEdit() {
+    setPlaying(false);
+    setSample(null);
+    preview.preview();
     click();
+  }
+
+  function edit(gates: PairGate[], selected: number) {
+    if (gates.length > puzzle.gateLimit) return;
+    beginEdit();
     history.edit(() => gates, Math.max(0, Math.min(selected, gates.length - 1)));
   }
 
   function undo(redo = false) {
-    if (playing || !(redo ? history.canRedo : history.canUndo)) return;
-    click();
+    if (!(redo ? history.canRedo : history.canUndo)) return;
+    beginEdit();
     if (redo) history.redo();
     else history.undo();
   }
@@ -549,6 +559,8 @@ function Session({ puzzle, index, best, dialog, options, click, finish, advance 
   function reset() {
     if (draft.gates.length) edit([], 0);
     else click();
+    setPlaying(false);
+    preview.stop();
     setPlayed([]);
     setComplete(false);
     seek(0);
@@ -606,10 +618,10 @@ function Session({ puzzle, index, best, dialog, options, click, finish, advance 
 
   return (
     <section className="labBench">
-      <div className="labStage" ref={stage}>
+      <div className="labStage">
         <div className="labViewport">
           <PairScene run={view} progress={sample ? 0 : progress} resetView={resetView} bases={bases} target={puzzle.target}
-            movie={played.length && !sample ? {name:"pair",seconds:duration/1000} : undefined}/>
+            movie={!preview.live && played.length && !sample ? {name:"pair",seconds:duration/1000} : undefined}/>
           {complete && !sandbox && <ResultCue outcome={outcome} hidden={!finished} />}
           <button className="labOrbit" title="Reset view" aria-label="Reset view" onClick={() => setResetView((v) => v + 1)}>
             <Icon name="orbit" size={23} />
@@ -618,8 +630,15 @@ function Session({ puzzle, index, best, dialog, options, click, finish, advance 
             <span className="labLabel">Concurrence</span><b>{frame.concurrence.toFixed(3)}</b>
           </div>
         </div>
-        <Timeline run={run} progress={progress} played={played} measuring={!!sample}
-          scrub={(value) => { setPlaying(false); seek(value); }} />
+        <Timeline run={run} progress={progress} played={shown} measuring={!!sample}
+          scrub={(value) => {
+            if (preview.live) {
+              setSample(null);
+              return preview.seek(stepAtTime(run.boundaries, value));
+            }
+            setPlaying(false);
+            seek(value);
+          }} />
         <Readout frame={frame} target={puzzle.target} bases={bases} setBases={setBases} sample={sample} measure={measure}
           restore={() => { click(); setSample(null); }} playing={playing} />
       </div>
@@ -668,7 +687,7 @@ function Session({ puzzle, index, best, dialog, options, click, finish, advance 
             <span aria-live="polite" data-outcome={finished && !sandbox ? outcome : undefined}>
               {finished && !sandbox && <Icon name={run.solved ? "check" : "close"} size={18} />}
               {finished && run.final.score !== null ? (run.solved ? "Solved" : "Try again") + " · " + percent(run.final.score)
-                : playing ? "Running" : resume ? "Paused" : played.length ? dirty ? "Draft changed" : "Run complete"
+                : playing ? "Running" : preview.live ? "Live preview" : resume ? "Paused" : played.length ? dirty ? "Draft changed" : "Run complete"
                 : draft.gates.length ? "Ready to run" : "Choose a gate to begin"}
             </span>
             <button aria-expanded={lesson} onClick={() => setLesson(!lesson)}>

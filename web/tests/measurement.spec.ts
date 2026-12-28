@@ -90,7 +90,8 @@ test("X, Z, Z on one copy changes the next X odds while fresh samples, the draft
   await button(page, "H Hadamard").click();
   await button(page, "RUN").click();
   await expect(button(page, "Replay")).toBeEnabled({ timeout: 9000 });
-  await button(page, "S Quarter phase").click(); // Leave a different draft on the wire.
+  // X preserves the +x eigenstate while leaving a different live draft on the wire.
+  await button(page, "X Bit flip").click();
   await button(page, "Measure in X basis").click();
   await button(page, "Sample 100").click();
   await expect(page.locator(".shotDots .hit")).toHaveCount(100);
@@ -124,11 +125,11 @@ test("X, Z, Z on one copy changes the next X odds while fresh samples, the draft
   await expect(dialog).toHaveCount(0);
   await expect(button(page, "Measure one")).toBeFocused();
   await expect(page.locator(".shotDots .hit")).toHaveCount(100);
-  await expect(page.locator(".wireGate")).toHaveText(["H", "S"]);
+  await expect(page.locator(".wireGate")).toHaveText(["H", "X"]);
   expect(await saved()).toBe(before);
   await button(page, "Replay").click();
   await expect(page.getByLabel("Shot review")).toContainText("Review · 1/1", { timeout: 9000 });
-  await expect(page.locator(".wireGate")).toHaveText(["H", "S"]);
+  await expect(page.locator(".wireGate")).toHaveText(["H", "X"]);
 });
 
 test.describe("phone measurements", () => {

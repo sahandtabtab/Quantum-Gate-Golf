@@ -67,14 +67,6 @@ export function isPuzzleUnlocked(puzzleId: string, progress: ProgressState): boo
   return modeIndex >= 0 && modeIndex <= unlockedIndexForMode(mode, progress);
 }
 
-export function allLevelsSolvedAfterRun(progress: ProgressState, solvedPuzzleId: string): boolean {
-  return PUZZLES.every((item) => item.id === solvedPuzzleId || progress[item.id]?.solved);
-}
-
-export function runCompletesWholeGame(progress: ProgressState, solvedPuzzleId: string): boolean {
-  return !progress[solvedPuzzleId]?.solved && allLevelsSolvedAfterRun(progress, solvedPuzzleId);
-}
-
 export function xpForPuzzle(puzzle: Puzzle, gateCount: number): number {
   const efficiencyBonus = Math.max(0, puzzle.gateLimit - gateCount) * 12;
   return 80 + puzzle.gateLimit * 35 + efficiencyBonus;

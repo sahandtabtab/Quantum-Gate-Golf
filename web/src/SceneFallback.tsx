@@ -225,14 +225,14 @@ function Game({ p, lens, clock }: { p: GameProps; lens: Camera; clock: Playback 
       if (clock.running) id = requestAnimationFrame(tick);
     }
     return () => cancelAnimationFrame(id);
-  }, [clock, p.replayNonce, p.reviewStep]);
+  }, [clock, p.replayNonce, p.reviewStep, p.draftPreview]);
 
   const t = p.reviewStep ?? turns;
   const gate = p.gateSequence[clock.running ? clock.gate : Math.ceil(t)-1];
   const visible = (i: number) => p.focusedProbe === undefined || p.focusedProbe === i;
   return <>
     <Surface lens={lens} labelsVisible={!p.presentation} />
-    {gate && (clock.running || p.reviewStep!==null) && <Axis lens={lens} v={gateRotation(gate).axis}/>}
+    {gate && !(p.draftPreview && t === p.gateSequence.length) && (clock.running || p.reviewStep!==null) && <Axis lens={lens} v={gateRotation(gate).axis}/>}
 
     {p.ghostVectors?.map((states, i) => {
       if (!visible(i)) return null;

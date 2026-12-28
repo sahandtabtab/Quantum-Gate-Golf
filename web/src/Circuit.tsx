@@ -40,7 +40,9 @@ export function useCircuitDrag(gates: string[], locked: boolean, limit: number, 
 }
 
 export function Circuit({ draft, played, limit, start, end, running, extended, active, selection, select, edit, drag, canUndo, undo, redo, reset, run, replay, click, palette }: CircuitProps) {
-  const gates = running ? played : draft;
+  // Even during Replay the wire is the editable draft. A replay that
+  // differs from the draft has its own step indicator below the sphere.
+  const gates = draft;
   const last = gates.length - 1;
   const focus = Math.min(last, active ?? selection ?? last);
   const { offset, occupied, tiles, preview, row, gate: bindGate } = drag;
@@ -61,9 +63,9 @@ export function Circuit({ draft, played, limit, start, end, running, extended, a
       <div className="row spread">
         <h2><Icon name="circuit" />Circuit <small>{gates.length}/{limit}</small></h2>
         <div className="row">
-          <button className="textButton" onClick={undo} disabled={!canUndo || running} title="Undo (Backspace)"><Icon name="undo" size={16} /> Undo</button>
-          {redo && <button className="textButton" aria-label="Redo" onClick={redo} disabled={running} title="Redo (Ctrl+Shift+Z)"><Icon name="redo" size={16} /></button>}
-          <button className="textButton" onClick={reset} disabled={(!draft.length && !played.length) || running}><Icon name="reset" size={16} /> Reset</button>
+          <button className="textButton" onClick={undo} disabled={!canUndo} title="Undo (Backspace)"><Icon name="undo" size={16} /> Undo</button>
+          {redo && <button className="textButton" aria-label="Redo" onClick={redo} title="Redo (Ctrl+Shift+Z)"><Icon name="redo" size={16} /></button>}
+          <button className="textButton" onClick={reset} disabled={!draft.length && !played.length} title="Reset"><Icon name="reset" size={16} /> Reset</button>
         </div>
       </div>
       <div className={`circuitBoard ${occupied >= 6 ? "dense" : ""}`}>
@@ -80,7 +82,6 @@ export function Circuit({ draft, played, limit, start, end, running, extended, a
                 className={"wireGate " + gateFamily(gate) + (isPulseGate(gate) ? " pulse" : "")}
                 aria-label={`Gate ${index + 1}: ${plainMathText(gateSymbolText(gate))}`}
                 aria-pressed={index === (preview?.from ?? focus)}
-                disabled={running}
                 {...bindGate(index)}
                 onClick={() => { click(); select(index); }}
               >
@@ -93,7 +94,7 @@ export function Circuit({ draft, played, limit, start, end, running, extended, a
           <button className="pageWire" disabled={running} aria-label="More gates" onClick={() => select(offset + windowSize)}><Icon name="right" size={16} /></button>
         ) : <span className="ket">{prose(end)}</span>}
       </div>
-      {selected && !running ? (
+      {selected ? (
         <div className="row spread editBar">
           <span>{drag.hint ?? (focus + 1) + "."} {prose(describeTurn(selected))}</span>
           {extended && <div className="row">
@@ -103,13 +104,13 @@ export function Circuit({ draft, played, limit, start, end, running, extended, a
           </div>}
         </div>
       ) : (
-        <div className="editBar empty">{running && selected ? prose(describeTurn(selected)) : <span className="wireHint">Gates run from left to right</span>}</div>
+        <div className="editBar empty"><span className="wireHint">Gates run from left to right</span></div>
       )}
       </div>
       {palette}
       <div className="runActions">
         <button className="primaryButton" aria-label="RUN" onClick={run} disabled={!draft.length || running} title="Run circuit (R)">
-          <Icon name={running ? "pulse" : "play"} />{running ? `Gate ${focus + 1} / ${gates.length}` : "RUN"}
+          <Icon name={running ? "pulse" : "play"} />{running ? active === null ? "Replaying" : `Gate ${active + 1} / ${played.length}` : "RUN"}
         </button>
         <button className="quiet" onClick={replay} disabled={!played.length || running} title="Replay the last run"><Icon name="replay" size={18} />Replay</button>
       </div>

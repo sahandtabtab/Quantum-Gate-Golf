@@ -36,6 +36,7 @@ export type GameProps = PickOptions & {
   replayNonce: number;
   speed: number;
   reviewStep: number | null;
+  draftPreview?: boolean;
   resetView: number;
   cinematic?: boolean;
   orbit?: boolean;
@@ -111,7 +112,8 @@ export function player(scene:T.Group, clock:Playback, ink:Ink) {
       }
     } else {
       current=undefined;
-      if(!previous || p.replayNonce!==previous.replayNonce) {
+      if(!previous || p.replayNonce!==previous.replayNonce || p.draftPreview!==previous.draftPreview ||
+        (p.draftPreview && p.keyVectors!==previous.keyVectors)) {
         load(p);
         dirty=true;
       }
@@ -144,7 +146,8 @@ export function player(scene:T.Group, clock:Playback, ink:Ink) {
         });
         const i=p.reviewStep!==null?Math.ceil(turns)-1:clock.gate;
         const turn=pulses[i];
-        align((clock.running||p.reviewStep!==null)&&turn?turn.axis:null);
+        const settled = p.draftPreview && turns === pulses.length;
+        align(!settled && (clock.running||p.reviewStep!==null)&&turn?turn.axis:null);
         dirty=true;
       }
       previous=p;

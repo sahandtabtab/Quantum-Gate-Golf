@@ -118,6 +118,10 @@ test.describe("phone fidelity review", () => {
     await button(page, "Open Robust gate design levels").tap();
     await button(page, /Start Robust gate design Level 3:/).tap();
     const before = await progress(page);
+    await page.evaluate(() => document.fonts.ready);
+    const target = (await page.locator(".objective .unitarySpec").boundingBox())!;
+    const error = (await page.locator(".objective .robustError").boundingBox())!;
+    expect(target.y + target.height).toBeLessThanOrEqual(error.y);
     await button(page, "Show target for |0⟩ probe").tap();
     await page.locator('.gateButton[title^="x-axis π pulse"]').tap();
     await button(page, "RUN").tap();

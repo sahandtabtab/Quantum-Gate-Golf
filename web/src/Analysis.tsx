@@ -174,7 +174,8 @@ const FidelityCurve = memo(function FidelityCurve({ points }: { points: Fidelity
 const percent = (f: number) => (100 * f).toFixed(2) + "%";
 const shortPercent = (f: number) => Number((100 * f).toFixed(2)) + "%";
 
-export function Review({ gates, step, running, paused, togglePause, setStep, epsilon, metric, points, peak }: {
+export function Review({ gates, step, running, paused, togglePause, setStep, epsilon, metric, points, peak, previous }: {
+  previous?: boolean;
   gates: string[];
   step: number;
   running: boolean;
@@ -210,7 +211,7 @@ export function Review({ gates, step, running, paused, togglePause, setStep, eps
         </button>
       ) : (
         <div className="reviewLabel">
-          <small>Review · {index}/{gates.length}</small>
+          <small>{previous ? "Last run" : "Review"} · {index}/{gates.length}</small>
           {description}
         </div>
       )}

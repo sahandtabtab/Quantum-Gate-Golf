@@ -70,7 +70,8 @@ test("one matching arrow does not solve Design X, and focus moves the target wit
   await button(page, "Z Phase flip").click();
   await probe(page, "|+y⟩").click();
   await expect.poll(() => marker(page)).toBe("upper left");
-  await expect(guide).toHaveText("Target |−y⟩");
+  await expect(guide).toHaveText("Target |−y⟩100.0% match");
+  await expect(page.getByRole("button", {name:"Next level"})).toHaveCount(0);
   await expect(button(page, "Replay")).toBeDisabled();
   await button(page, "RUN").click();
   await expect(page.getByText("Try again", { exact: true })).toBeVisible();
