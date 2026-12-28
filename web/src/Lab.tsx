@@ -11,6 +11,7 @@ import { rememberLevel } from "./resume";
 import { Icon } from "./Icon";
 import { frameLabRun, ResultCue } from "./ResultCue";
 import { LabScene } from "./Scene";
+import type { WavePlot } from "./MiniWave";
 import { InterferenceGuide } from "./InterferenceGuide";
 import { StatePanel, type StateView } from "./StatePanel";
 import { Tools, type Preferences } from "./Tools";
@@ -172,6 +173,13 @@ function ExperimentView({ explore, experiment, stateView, setStateView, view, ch
   const stage = useRef<HTMLDivElement>(null);
   const playhead = useRef(0);
   const run = useMemo(() => simulateExperiment(experiment, played), [experiment, played]);
+  // Playback and export use the same time scale for every pulse.
+  const duration = Math.max(2100, Math.min(8000, run.duration * 1800)) / speed;
+  const plot = useMemo<WavePlot|undefined>(()=>control && played.length ? {
+    fields:played.map(gate=>{ const {x,y,z}=waveformInfo(gate); return [x,y,z]; }),
+    visible:[true,true,true],scales:[1,1,1],duration:run.duration,labUnits:true,
+  } : undefined,[control,played,run]);
+  const movie = played.length ? {name:mode,seconds:duration/1000,plot} : undefined;
   const frame = useMemo(() => run.at(progress), [run, progress]);
   // Only the response curve previews edits. The sphere and time trace
   // always belong to the last run, including when replaying an older draft.
@@ -196,8 +204,6 @@ function ExperimentView({ explore, experiment, stateView, setStateView, view, ch
 
   useEffect(() => {
     if (!playing || inDialog) return;
-    // Fit long sequences on screen while preserving the relative duration of every pulse.
-    const duration = Math.max(2100, Math.min(8000, run.duration * 1800)) / speed;
     const start = performance.now() - playhead.current * duration;
     let timer = requestAnimationFrame(tick);
     function tick(now: number) {
@@ -207,7 +213,7 @@ function ExperimentView({ explore, experiment, stateView, setStateView, view, ch
       else setPlaying(false);
     }
     return () => cancelAnimationFrame(timer);
-  }, [playing, inDialog, run, speed]);
+  }, [playing, inDialog, run, duration]);
 
   function start(replay = false) {
     if (playing || !(replay ? played : gates).length) return;
@@ -310,11 +316,11 @@ function ExperimentView({ explore, experiment, stateView, setStateView, view, ch
       <div className={interference ? "labStage labInterference" : "labStage"} ref={stage}>
         {interference ? <>
           <Interferometer frame={frame} scan={scan} onScan={setScan} view={view} changeView={changeView} />
-          <StatePanel run={run} progress={progress} frame={frame} target={experiment.target} resetView={resetView}
+          <StatePanel movie={movie} run={run} progress={progress} frame={frame} target={experiment.target} resetView={resetView}
             view={stateView} changeView={setStateView} controls={controls}>{cue}</StatePanel>
         </> : <>
           <div className="labViewport">
-            <LabScene scan={scan} run={run} progress={progress} mode={mode} target={experiment.target} resetView={resetView} />
+            <LabScene movie={movie} scan={scan} run={run} progress={progress} mode={mode} target={experiment.target} resetView={resetView} />
             {cue}
           </div>
           {controls}

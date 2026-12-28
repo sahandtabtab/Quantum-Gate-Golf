@@ -1,11 +1,12 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Tools, type Preferences } from "./Tools";
 import { Tex } from "./Tex";
 import { View } from "./Scene";
 import { Icon } from "./Icon";
+import { MiniWave } from "./MiniWave";
 import { arrows, comparePulses, evolvePulse, field, polar, TAU, totalField, tracePulse,
   visibleTrace, type Evolution, type Pulse } from "./pulse";
-import { defaultWave, extent, useWaveDraft, type Wave } from "./pulseDraft";
+import { defaultWave, extent, factor, useWaveDraft, type Wave } from "./pulseDraft";
 import { EnsembleSettings, Quantity, Settings, SampleTools, SnapPicker, SpinSettings, WaveLibrary } from "./PulseControls";
 import { Components, PulseAnalysis, PulseGuide } from "./PulseAnalysis";
 import { LarmorHz } from "./PulseMath";
@@ -39,6 +40,7 @@ function useEvolution(wave: Wave, drawing: boolean, inspect: number) {
 export default function PulseSandbox({options,change,exit,children,imported}: Props) {
   const book = useWaveDraft(imported);
   const [preview, setPreview] = useState<Wave>();
+  const [penTime, setPenTime] = useState(0);
   const [last, complete] = useState<Wave>();
   const [replay, reviewing] = useState(false);
   const [pin, setPin] = useState<Wave>();
@@ -50,6 +52,7 @@ export default function PulseSandbox({options,change,exit,children,imported}: Pr
   const [frequencyStep,setFrequencyStep] = useState<number>();
   const [picking, pick] = useState(false);
   const [focus, isolate] = useState<number>();
+  const [enlarged, enlarge] = useState(false);
   const [member, inspect] = useState(-1);
   const [lab, setLab] = useState(false);
   const [resetView, reset] = useState(0);
@@ -78,11 +81,8 @@ export default function PulseSandbox({options,change,exit,children,imported}: Pr
   const comparison = useMemo(()=>pin && !ensemble && pin.mode!=="ensemble" ?
     comparePulses(wave,pin,omega,probe):undefined,[pin,wave,omega,probe,ensemble]);
   const frame = run.at(u,omega);
-  const vectors = arrows(run,frame,inspected);
   const spin = run.spins.find(s=>s.id===inspected);
   const b = totalField(field(wave,frame.index,spin),omega,frame.time);
-  const magnitude = Math.hypot(...b);
-  const direction = magnitude > 1e-10 ? b.map(v=>v/magnitude) as Vec3 : undefined;
   // Keep the amplitude scale fixed throughout a stroke, even when
   // painting over the tallest sample. Direct mode stores steps in rad/s.
   const extentBeforeStroke = extent(preview ? book.draft : wave,pin);
@@ -90,7 +90,21 @@ export default function PulseSandbox({options,change,exit,children,imported}: Pr
   const interval = wave.normalized ? normalizedStep : frequencyStep ?? base*.25;
   const step = snap ? interval : 0;
   const range = Math.max(extentBeforeStroke,step);
-  const vector = direction?.map(x=>x*.95*magnitude/(Math.max(trace.peak,magnitude))) as Vec3 | undefined;
+  const plot = {fields:wave.fields,pin:pin?.fields,visible,enabled:wave.enabled,duration:wave.duration,
+    scales:[0,1,2].map(k=>range*factor(wave,k))};
+  // Sample the exact same evolution for the live figure and every GIF frame.
+  function sceneAt(t:number,moment=run.at(t,omega),fieldNow=totalField(field(wave,moment.index,spin),omega,moment.time)) {
+    const magnitude = Math.hypot(...fieldNow);
+    const direction = magnitude > 1e-10 ? fieldNow.map(v=>v/magnitude) as Vec3 : undefined;
+    const vector = direction?.map(x=>x*.95*magnitude/Math.max(trace.peak,magnitude)) as Vec3 | undefined;
+    return {resetView,pulse:visibleTrace(trace,run,omega,inspected,t),
+      pinned:reference && ghost && visibleTrace(ghost,reference,omega,inspected,t),
+      vectors:arrows(run,moment,inspected),guideAxis:axis?direction:undefined,
+      fieldVector:arrow?vector:undefined,cloud:ensemble?moment.states:undefined,
+      progress:t,focus:trio?focus:undefined};
+  }
+  const scene=sceneAt(u,frame,b);
+  const vectors=scene.vectors;
   const snapHint = "Draw repeatable pulse heights by rounding to steps of "+amplitude(interval,wave.normalized)+
     ". Choose the step next to Snap when enabled.";
   function move(t: number) {
@@ -108,7 +122,7 @@ export default function PulseSandbox({options,change,exit,children,imported}: Pr
     pause(false); play(true); pick(false);
   }
   function edit(updates: Partial<Wave>) {
-    play(false); pause(false); reviewing(false); pick(false);
+    reviewing(false); pick(false);
     setPreview(undefined);
     book.commit({...book.draft,...updates});
   }
@@ -117,17 +131,18 @@ export default function PulseSandbox({options,change,exit,children,imported}: Pr
     fields[i] = [...fields[i]];
     fields[i][k] = value;
     edit({fields});
-    move((i+.5)/fields.length);
+    if (!playing) move((i+.5)/fields.length);
     select(k);
   }
   function draw(next:Wave,t:number,k:number,done:boolean) {
     if (done) edit(next);
-    else { play(false); pause(false); setPreview(next); }
-    select(k); move(t);
+    else { setPreview(next); setPenTime(t); }
+    select(k);
+    if (!playing) move(t);
   }
   function history(redo=false) {
     if (preview || replay) return;
-    play(false); pause(false); pick(false);
+    pick(false);
     book.undo(redo);
   }
   function pinWave() {
@@ -135,9 +150,19 @@ export default function PulseSandbox({options,change,exit,children,imported}: Pr
     else setPin(wave);
   }
   function toggleHUD() { showAnalysis(true); change({...options,extended:!options.extended}); }
+  function toggleFocus() { pick(false); enlarge(!enlarged); }
 
-  // Advance by elapsed viewing time even when a render misses frames.
-  // The reference frame and physical precession rate never change the clock.
+  // Read the latest experiment without restarting the clock on every edit.
+  // Only publish a committed waveform for Replay, never a partial pen stroke.
+  const advance = useEffectEvent((dt: number) => {
+    const next = playhead.current + dt/animationSeconds;
+    if (next >= 1) {
+      if (!replay) complete(book.draft);
+      if (!loop) { move(1); play(false); pause(false); return false; }
+    }
+    move(next%1);
+    return true;
+  });
   useEffect(()=>{
     if (!playing || dialog) return;
     let before = performance.now();
@@ -145,21 +170,21 @@ export default function PulseSandbox({options,change,exit,children,imported}: Pr
     function tick(now: number) {
       const dt = Math.max(0,now-before)/1000;
       before = now;
-      const next = playhead.current + dt/animationSeconds;
-      if (next >= 1) {
-        if (!replay) complete(wave);
-        if (!loop) { move(1); play(false); pause(false); return; }
-      }
-      move(next%1);
-      raf = requestAnimationFrame(tick);
+      if (advance(dt)) raf = requestAnimationFrame(tick);
     }
     return ()=>cancelAnimationFrame(raf);
-  },[playing,dialog,loop,animationSeconds,wave,replay]);
+  },[playing,dialog]);
   useEffect(()=>{
     function key(e: KeyboardEvent) {
-      if (dialog || e.repeat || e.altKey || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+      if (dialog || e.defaultPrevented || e.repeat || e.altKey || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
       if (e.key==="Escape") pick(false);
       if (preview) return;
+      if (e.key==="Escape" && enlarged) { enlarge(false); return; }
+      if (!e.ctrlKey && !e.metaKey && e.key.toLowerCase()==="f") { toggleFocus(); return; }
+      if (enlarged) {
+        if (e.code==="Space" && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); toggle(); }
+        return;
+      }
       if (e.ctrlKey || e.metaKey) {
         if (["z","y"].includes(e.key.toLowerCase())) {e.preventDefault();history(e.shiftKey||e.key.toLowerCase()==="y");}
       } else if (e.code==="Space" && !(e.target instanceof HTMLButtonElement || e.target instanceof HTMLElement && e.target.tagName==="SUMMARY")) {
@@ -170,7 +195,7 @@ export default function PulseSandbox({options,change,exit,children,imported}: Pr
     return ()=>window.removeEventListener("keydown",key);
   });
 
-  return <main className="lab pulseLab">
+  return <main className={"lab pulseLab"+(enlarged?" pulseFocus":"")}>
     <header className="labHeader">
       <button className="labBack" aria-label={imported?"Back to Pulse control":"Main menu"} onClick={exit}>
         <Icon name="back"/>{imported?"Pulse control":"Sandbox"}
@@ -192,20 +217,17 @@ export default function PulseSandbox({options,change,exit,children,imported}: Pr
           </div>
           <label className="larmor"><LarmorHz/>
             <Quantity name="ω₀/(2π)" value={wave.hz} unit="Hz" set={hz=>{
-              if (replay) { reviewing(false); play(false); }
+              if (replay) reviewing(false);
               book.commit({...book.draft,hz});
             }}/>
           </label>
         </div>
         <div className="pulseViewport">
-          <View resetView={resetView} pulse={visibleTrace(trace,run,omega,inspected,u)}
-            pinned={reference && ghost && visibleTrace(ghost,reference,omega,inspected,u)}
-            vectors={vectors} guideAxis={axis?direction:undefined}
-            fieldVector={arrow?vector:undefined} cloud={ensemble ? frame.states : undefined}
-            progress={u} focus={trio?focus:undefined} picking={picking?"state":null} onPick={v=>{
+          <View {...scene} movie={preview?undefined:{name:"pulse",seconds:animationSeconds,loop,at:sceneAt,plot,focus:enlarged}}
+            picking={picking?"state":null} onPick={v=>{
               const [theta,phi] = polar(v);
               edit({theta:theta*360/TAU,phi:phi*360/TAU});
-              move(0);
+              if (!playing) move(0);
             }}/>
           <div className="pulseLegend">
             <span>{ensemble? "Mean · "+run.spins.length:trio?"Probes":"Spin"}</span>
@@ -219,7 +241,17 @@ export default function PulseSandbox({options,change,exit,children,imported}: Pr
             {probeNames.map((name,i)=><button key={i} data-axis={i} aria-pressed={focus===i}
               title="Isolate probe" onClick={()=>isolate(focus===i?undefined:i)}><Tex>{name}</Tex></button>)}
           </div>}
-          {options.extended && <Components v={vectors[probe]}/>}
+          {options.extended && !enlarged && <Components v={vectors[probe]}/>}
+          {enlarged && visible.some(Boolean) && <MiniWave u={u} plot={plot}/>}
+          <div className="focusActions">
+            {enlarged && <button aria-label={playing?"Pause":paused?"Resume":"Play"} title="Play or pause (Space)" onClick={toggle}>
+              <Icon name={playing?"pause":"play"} size={15}/>
+            </button>}
+            <button aria-label={enlarged?"Exit focus mode":"Focus mode"} disabled={!!preview}
+              title={enlarged?"Exit focus mode (Esc)":"Focus mode (F)"} onClick={e=>{toggleFocus();e.currentTarget.blur();}}>
+              <Icon name={enlarged?"collapse":"expand"} size={18}/>
+            </button>
+          </div>
           {picking && <span className="pickNote">Tap the sphere to set the initial spin</span>}
         </div>
         {(trace.limited || ghost?.limited || comparison || pin || replay) && <div className="pulseCompare">
@@ -259,7 +291,7 @@ export default function PulseSandbox({options,change,exit,children,imported}: Pr
             </button>
             <span>Sample {frame.index+1} / {wave.fields.length}</span>
           </div>
-          <WaveEditor wave={wave} pin={pin} u={u} pen={pen} step={step} range={range} drawing={!!preview}
+          <WaveEditor wave={wave} pin={pin} u={preview ? penTime : u} pen={pen} step={step} range={range} drawing={!!preview}
             visible={visible} selected={selected}
             locked={replay} draw={draw} cancel={()=>setPreview(undefined)} seek={seek} adjust={adjust}/>
           <div className="pulseTime">
@@ -306,15 +338,15 @@ export default function PulseSandbox({options,change,exit,children,imported}: Pr
           </div>
           <div hidden={showReadouts}>
             <SpinSettings wave={wave} edit={edit} picking={picking} pick={()=>{
-              pick(!picking); play(false); move(0);
+              pick(!picking); if (!playing) move(0);
               stage.current?.scrollIntoView({block:"start"});
             }}/>
             <Settings wave={wave} edit={edit} extended={options.extended} visible={visible} show={show} restore={()=>{
-              edit(defaultWave()); move(0); show([true,true,true]); select(0); isolate(undefined); inspect(-1);
+              edit(defaultWave()); if (!playing) move(0); show([true,true,true]); select(0); isolate(undefined); inspect(-1);
             }}/>
             <EnsembleSettings wave={wave} edit={edit} inspect={inspected} inspectSpin={inspect}/>
             <SampleTools wave={wave} edit={edit} selected={selected} u={u} seek={seek} adjust={adjust}/>
-            <WaveLibrary book={book} load={saved=>{edit(saved);move(0);}}/>
+            <WaveLibrary book={book} load={saved=>{edit(saved);if (!playing) move(0);}}/>
           </div>
         </fieldset>
         {showReadouts && <PulseAnalysis p={wave} frame={frame} inspect={spin} focus={probe} v={vectors[probe]} b={b}

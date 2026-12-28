@@ -4,7 +4,7 @@ import { EXPERIMENTS, simulateExperiment, type Experiment } from "./dynamics";
 import { blochVector, sequenceStates, smoothstep, stateFromBloch } from "./quantum";
 import { Icon } from "./Icon";
 import { PAIR_SANDBOX, simulatePair } from "./pairs";
-import { View, PairScene } from "./Scene";
+import { View, PairScene, type SceneModel } from "./Scene";
 import { ThemeToggle, type Preferences } from "./Tools";
 import { useSignal } from "./signal";
 import { evolvePulse, initialPulse, shape, TAU, tracePulse } from "./pulse";
@@ -20,16 +20,20 @@ const inversion = evolvePulse({...initialPulse(), duration, fields: shape("Raise
 const labOmega = TAU * inversion.pulse.hz;
 const rotation = tracePulse(inversion,0);
 const spiral = tracePulse(inversion,labOmega);
+const pulsePlot = {fields:inversion.pulse.fields,visible:[true,false,false],scales:[TAU/duration],duration};
 const raisedCosine = inversion.pulse.fields.map(([x],i) => (i+.5) + "," + (38-35*x*duration/TAU)).join(" ");
 
-function pulseExhibit(time: number) {
+function pulseAt(time:number) {
   const lab = time >= .51;
   const u = Math.min(1, Math.max(0, lab ? (time-.55)/.37 : (time-.15)/.30));
-  const drawn = Math.min(1,time/.145);
   const frame = inversion.at(u,lab ? labOmega : 0);
+  return {cinematic:true,orbit:false,resetView:0,pulse:lab?spiral:rotation,vectors:frame.states,progress:u};
+}
+
+function pulseExhibit(time: number, u:number) {
+  const lab = time >= .51;
+  const drawn = Math.min(1,time/.145);
   const name = lab ? "Lab frame" : "Rotating frame";
-  const scene = <View cinematic orbit={false} resetView={0} pulse={lab ? spiral : rotation}
-    vectors={frame.states} progress={u}/>;
   const readout = <div className="demonstration pulseDemo">
     <div>Pulse sandbox &ensp;·&ensp; {name}</div>
     <div className="demoWave">
@@ -46,7 +50,7 @@ function pulseExhibit(time: number) {
     ? <>Draw a raised cosine. Its area is <Tex>π</Tex>.</>
     : lab ? <>In the lab frame, the same inversion winds many times around <Tex>+z</Tex>.</>
     : <>A positive <Tex>b_x</Tex> tips the spin toward <Tex>+y</Tex>, then down to <Tex>|1⟩</Tex>.</>;
-  return {scene,readout,story};
+  return {readout,story};
 }
 
 const exhibits = [
@@ -65,19 +69,35 @@ const exhibits = [
 
 // The menu and full player sample the same unitary or experiment at the
 // same instant. Only the full player owns audio and keyboard shortcuts.
-function useExhibit(chapter: number, time: number, playing: boolean) {
+function useExhibit(chapter: number, time: number, playing: boolean, exportable=false) {
   const exhibit=exhibits[chapter];
   const item=EXPERIMENTS.find(exp=>exp.id===exhibit.experiment);
   const run=useMemo(()=>item&&simulateExperiment(item,exhibit.pulses),[item,exhibit]);
+  function at(time:number):SceneModel {
+    const t=Math.min(1,time/.89);
+    if (exhibit.experiment==="pulse") return pulseAt(time);
+    if (exhibit.experiment==="pair") {
+      // Hold at maximum entanglement before the phase flip.
+      const progress=t<.56 ? t/.84 : t<.72 ? 2/3 : 2/3+(t-.72)/.84;
+      return {run:bell,progress,resetView:0,target:null,bases:["X","X"],orbit:playing};
+    }
+    if (item && run) {
+      const progress=item.mode==="interference" ? t<.42?t/.84:t<.59?.5:.5+(t-.59)/.82 : t;
+      return {cinematic:true,orbit:playing,mode:item.mode,target:item.target,resetView:0,run,progress};
+    }
+    const turns=t*sequence.length, i=Math.min(Math.floor(turns),sequence.length-1);
+    return {cinematic:true,orbit:playing,replayNonce:0,solved:false,speed:1,
+      gateSequence:sequence,keyVectors:probes[0],probeKeyVectors:probes,gateErrorEpsilon:0,
+      reviewStep:i+smoothstep(turns-i),resetView:0,targetVector:null,
+      onGate:()=>{},onAnimationNearEnd:()=>{},onAnimationComplete:()=>{}};
+  }
+  const model=at(time);
+  const movie=exportable?{name:"showcase-"+(chapter+1),seconds:exhibit.duration/1000,at,
+    plot:"pulse" in model?pulsePlot:undefined}:undefined;
+  const scene="bases" in model ? <PairScene {...model} movie={movie}/> : <View {...model} movie={movie}/>;
   const t=Math.min(1,time/.89);
-  // Briefly hold on the physically distinct halfway point in the interferometer.
-  const progress=item?.mode==="interference" ?
-    t<.42?t/.84:t<.59?.5:.5+(t-.59)/.82 : t;
-  const frame=run?.at(progress);
-  // Pause at maximum entanglement to compare identical local states before
-  // and after a single-qubit phase flip.
-  const pairTime=t<.56 ? t/.84 : t<.72 ? 2/3 : 2/3+(t-.72)/.84;
-  const linked=exhibit.experiment==="pair" ? bell.at(pairTime) : null;
+  const frame="run" in model ? run?.at(model.progress) : undefined;
+  const linked="bases" in model ? bell.at(model.progress) : null;
   const turns=t*sequence.length;
   const i=Math.min(Math.floor(turns),sequence.length-1);
   const caption=linked ? (t<.28 ? 0 : t<.72 ? 1 : 2)
@@ -87,14 +107,6 @@ function useExhibit(chapter: number, time: number, playing: boolean) {
   const motion = Math.sin(Math.PI * (turns-i));
   const ports = item?.mode==="interference";
   const percentage=(p:number)=>(p*100).toFixed(1)+"%";
-  const scene = linked ?
-    <PairScene run={bell} progress={pairTime} resetView={0} target={null} bases={["X","X"]} orbit={playing} /> :
-    item&&run ?
-    <View cinematic orbit={playing} mode={item.mode} target={item.target} resetView={0} run={run} progress={progress} /> :
-    <View cinematic orbit={playing} replayNonce={0} solved={false} speed={1}
-      gateSequence={sequence} keyVectors={probes[0]} probeKeyVectors={probes} gateErrorEpsilon={0}
-      reviewStep={i+smoothstep(turns-i)} resetView={0} targetVector={null}
-      onGate={()=>{}} onAnimationNearEnd={()=>{}} onAnimationComplete={()=>{}} />;
   const readout = <div className="demonstration">
     {frame && (item?.mode==="interference" ?
       <><span>Dark &nbsp;{percentage(1-frame.probability)}</span>Bright &nbsp;{percentage(frame.probability)}</> :
@@ -103,8 +115,8 @@ function useExhibit(chapter: number, time: number, playing: boolean) {
     {linked && <><span><Tex>C</Tex> &nbsp;{linked.concurrence.toFixed(2)}</span> <Tex>⟨XX⟩</Tex> &nbsp;{linked.correlations[0].toFixed(2)}</>}
     {!linked && !frame && sequence.map((gate,j)=><b key={j} className={i===j?"on":""}><Tex>{gate}</Tex></b>)}
   </div>;
-  const pulse = exhibit.experiment === "pulse" ? pulseExhibit(time) : undefined;
-  return {exhibit,item,linked,scene:pulse?.scene ?? scene,readout:pulse?.readout ?? readout,
+  const pulse = "pulse" in model ? pulseExhibit(time,model.progress) : undefined;
+  return {exhibit,item,linked,scene,readout:pulse?.readout ?? readout,
     caption,story:pulse?.story ?? prose(exhibit.story[caption]),ports,frame,motion,t};
 }
 
@@ -175,7 +187,7 @@ export default function Showcase({exit,experiment,sandbox,options,change,pair,in
   const [time,setTime]=useState(reduced && exhibits[initialChapter].experiment === "pulse" ? .8 : 0);
   const [playing,play]=useState(!reduced);
   const clock=useRef(time);
-  const {exhibit,item,linked,scene,readout,caption,story,ports,frame,motion,t}=useExhibit(chapter,time,playing);
+  const {exhibit,item,linked,scene,readout,caption,story,ports,frame,motion,t}=useExhibit(chapter,time,playing,true);
 
 
   function seek(t:number) {
@@ -194,6 +206,7 @@ export default function Showcase({exit,experiment,sandbox,options,change,pair,in
     function tick(now:number) {
       const dt=Math.max(0,Math.min(160,now-previous));
       previous=now;
+      if (document.querySelector(".gifDialog[open]")) { raf=requestAnimationFrame(tick); return; }
       const elapsed=clock.current+dt/exhibit.duration;
       if(elapsed>=1) jump(chapter+1);
       else {

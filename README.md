@@ -16,6 +16,8 @@ The home screen cycles through six live simulations. Use the arrows to choose on
 
 ### Display and sound
 
+The save icon on a Bloch sphere exports a silent animated GIF in your browser. In a course, lab or circuit sandbox it captures the last run at the selected speed. In Showcase it captures the current demonstration. Pulse sandbox also offers **Focus mode** (F), an enlarged sphere with a live waveform inset. Choose whether to include the waveforms when exporting and set **Loop** for a repeating GIF.
+
 In courses and the single-qubit circuit editor the **Simple** HUD keeps the labeled Bloch sphere, objective and circuit in view. Use **Extended HUD** in the top bar or press **I** for state and probe readouts and mode-specific tools. Switch during a shot to inspect the math. **F** enters presentation mode and hides the circuit too. The game remembers your HUD preference.
 
 Music starts when the game opens. If your browser blocks autoplay, click, tap or press a key in the game to start it. The hum follows each gate and fades on pause. Use **Settings → Ambient music** and **Sound effects** to mix them separately. The speaker button mutes both.

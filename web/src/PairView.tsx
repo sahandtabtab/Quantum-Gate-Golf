@@ -2,6 +2,7 @@ import { DiagramInk, type Ink } from "./ink";
 import { useContext, useEffect, useLayoutEffect, useRef } from "react";
 import * as T from "three";
 import { eye } from "./coordinates";
+import { viewOf, type LensRef } from "./film";
 import { FullDetail } from "./Tools";
 import { drawingSurface } from "./Scene";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -21,10 +22,10 @@ export type PairProps = {
   measurementAxes?: [Vec3, Vec3];
 };
 
-const distance = 1.59;
+export const distance = 1.59;
 const directions: Record<Basis,Vec3> = { X:[1,0,0], Y:[0,1,0], Z:[0,0,1] };
 
-function qubit(index:number,ink:Ink) {
+export function qubit(index:number,ink:Ink) {
   const color=ink.probes[index];
   const root=new T.Group();
   const local=beam(color);
@@ -67,7 +68,7 @@ function qubit(index:number,ink:Ink) {
   };
 }
 
-export default function PairView(props:PairProps) {
+export default function PairView(props:PairProps & {lensRef:LensRef}) {
   const palette=useContext(DiagramInk);
   const latestInk=useRef(palette);
   const full=useContext(FullDetail);
@@ -92,6 +93,7 @@ export default function PairView(props:PairProps) {
     controls.enableZoom=false;
     controls.enablePan=false;
     controls.rotateSpeed=.62;
+    props.lensRef.current=()=>viewOf(camera,controls.autoRotate?controls.autoRotateSpeed:0);
     function drawPair(ink:Ink) {
       const spins=[qubit(0,ink),qubit(1,ink)];
       scene.add(...spins.map(x=>x.root));
@@ -166,6 +168,7 @@ export default function PairView(props:PairProps) {
     frame=requestAnimationFrame(draw);
     return ()=>{
       cancelAnimationFrame(frame);
+      props.lensRef.current=null;
       observer.disconnect();
       controls.dispose();
       release(scene);

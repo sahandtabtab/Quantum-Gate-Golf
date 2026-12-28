@@ -1,4 +1,7 @@
 const paths = {
+  expand: "M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5",
+  collapse: "M3 8h5V3m8 0v5h5M3 16h5v5m8 0v-5h5",
+  save: "M4 3h12l5 5v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM8 3v6h7V3M7 21v-8h10v8",
   panel: "M3 4h18v16H3zM14 4v16M17 8h1m-1 4h1m-1 4h1",
   play: "M6 4.5v15l13-7.5z",
   pause: "M8 5v14m8-14v14",

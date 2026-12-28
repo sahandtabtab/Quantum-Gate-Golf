@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import type { ExperimentFrame, ExperimentRun } from "./dynamics";
 import { jointFrame, jointTrajectory, pathTrajectory } from "./interferenceState";
-import { LabScene, PairScene } from "./Scene";
+import { LabScene, PairScene, type Recording } from "./Scene";
 import { Tex } from "./Tex";
 import { Icon } from "./Icon";
 import type { Complex, Vec3 } from "./quantum";
@@ -41,7 +41,7 @@ function JointState({ state }: { state: Complex[] }) {
   </div>;
 }
 
-type Props = {
+type Props = Recording & {
   run: ExperimentRun;
   progress: number;
   frame: ExperimentFrame;
@@ -53,7 +53,7 @@ type Props = {
   children: ReactNode;
 };
 
-export function StatePanel({ run, progress, frame, target, resetView, view, changeView, controls, children }: Props) {
+export function StatePanel({ movie, run, progress, frame, target, resetView, view, changeView, controls, children }: Props) {
   const pair = useMemo(() => jointTrajectory(run), [run]);
   const path = useMemo(() => pathTrajectory(run), [run]);
   const both = view === "Both qubits";
@@ -67,8 +67,8 @@ export function StatePanel({ run, progress, frame, target, resetView, view, chan
     {joint && <JointState state={joint.state} />}
     <div className="labViewport">
       {both
-        ? <PairScene run={pair} progress={progress} resetView={resetView} target={null} bases={null} labels={["Path", "Spin"]} />
-        : <LabScene run={reduced ? path : run} mode="interference" target={target} progress={progress} resetView={resetView} />}
+        ? <PairScene movie={movie} run={pair} progress={progress} resetView={resetView} target={null} bases={null} labels={["Path", "Spin"]} />
+        : <LabScene movie={movie} run={reduced ? path : run} mode="interference" target={target} progress={progress} resetView={resetView} />}
       {children}
     </div>
     <div className="stateCaption">

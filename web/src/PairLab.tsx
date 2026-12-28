@@ -470,6 +470,7 @@ function Session({ puzzle, index, best, dialog, options, click, finish, advance 
   const stage = useRef<HTMLDivElement>(null);
   const playhead = useRef(0);
   const run = useMemo(() => simulatePair(source, played), [source, played]);
+  const duration = Math.max(1300, Math.min(9000, run.duration * 1200)) / options.speed;
   // A measurement acts on a copy, so it cannot change the circuit, replay or score.
   const view = useMemo(() => sample ? simulatePair({ ...source, initial: sample.state }, []) : run, [source, run, sample]);
   const frame = useMemo(() => view.at(sample ? 0 : progress), [view, sample, progress]);
@@ -496,7 +497,6 @@ function Session({ puzzle, index, best, dialog, options, click, finish, advance 
 
   useEffect(() => {
     if (!active) return;
-    const duration = Math.max(1300, Math.min(9000, run.duration * 1200)) / options.speed;
     const start = performance.now() - playhead.current * duration;
     let id = requestAnimationFrame(tick);
     function tick(now: number) {
@@ -506,7 +506,7 @@ function Session({ puzzle, index, best, dialog, options, click, finish, advance 
       else setPlaying(false);
     }
     return () => cancelAnimationFrame(id);
-  }, [active, run, options.speed]);
+  }, [active, run, duration]);
 
   function start(replay = false) {
     if (playing || !(replay ? played : draft.gates).length) return;
@@ -589,7 +589,8 @@ function Session({ puzzle, index, best, dialog, options, click, finish, advance 
     <section className="labBench">
       <div className="labStage" ref={stage}>
         <div className="labViewport">
-          <PairScene run={view} progress={sample ? 0 : progress} resetView={resetView} bases={bases} target={puzzle.target} />
+          <PairScene run={view} progress={sample ? 0 : progress} resetView={resetView} bases={bases} target={puzzle.target}
+            movie={played.length && !sample ? {name:"pair",seconds:duration/1000} : undefined}/>
           {complete && !sandbox && <ResultCue outcome={outcome} hidden={!finished} />}
           <button className="labOrbit" title="Reset view" aria-label="Reset view" onClick={() => setResetView((v) => v + 1)}>
             <Icon name="orbit" size={23} />

@@ -176,6 +176,9 @@ export function PulseGuide() {
       Existing samples stay unchanged until you edit them.</p>
     <p>Focus a waveform and use left and right to move, up and down to edit or Delete to zero a sample.
       Escape cancels a stroke. Ctrl or ⌘ with Z undoes it. Add Shift to redo. Space plays or pauses.
-      Animation duration sets the viewing time for a full pass. Increase it to see fast precession more clearly.</p>
+      Edits keep playback running. Animation duration sets the viewing time for a full pass.</p>
+    <p>Press F for an enlarged sphere with a read-only waveform inset. Press Esc to return.
+      The save icon exports a GIF of the full pulse at the current camera angle.
+      Set Animation duration and Loop before exporting. Choose whether to include the waveforms.</p>
   </article>;
 }

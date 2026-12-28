@@ -9,7 +9,7 @@ import { readChallenge } from "./challenge";
 import { getAudioContext, effectOutput, playClear, RESULT_GAIN, useSoundtrack, useSignal } from "./signal";
 import { Activity, memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import Scene from "./Scene";
+import Scene, { circuitSeconds } from "./Scene";
 import {
   PROBE_INPUTS,
   PUZZLES,
@@ -968,6 +968,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
         <section className="sceneStage" aria-label="Bloch sphere">
           <div className="stage" ref={stageRef}>
             <Scene
+              movie={showReview ? {name:"circuit",seconds:circuitSeconds(displaySequence.length,options.speed)} : undefined}
               picking={isSandbox ? picking : null}
               onPick={choosePoint}
               keyVectors={keyVectors}
@@ -1016,9 +1017,7 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
               </button>}
               <button className="tool centerView" aria-label="Center view" title="Center view" onClick={() => setResetView((n) => n + 1)}><Icon name="aim" /></button>
               <button className="tool focusView" aria-label={focusTitle} title={focusTitle + " (F)"} onClick={() => { pick(null); present(!presenting); }}>
-                <svg viewBox="0 0 24 24" height="19" width="19" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-                  <path d={presenting ? "M3 8h5V3m8 0v5h5M3 16h5v5m8 0v-5h5" : "M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5"} />
-                </svg>
+                <Icon name={presenting?"collapse":"expand"} size={19}/>
               </button>
             </div>
           </div>

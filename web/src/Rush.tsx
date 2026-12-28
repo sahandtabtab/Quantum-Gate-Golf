@@ -2,7 +2,7 @@ import { Tex, prose } from "./Tex";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { question } from "./rushLogic";
 import "./rush.css";
-import Scene from "./Scene";
+import Scene, { circuitSeconds } from "./Scene";
 import { Icon } from "./Icon";
 import { Tools, type Preferences } from "./Tools";
 import { describeTurn, gateFamily, renderGateSymbol } from "./notation";
@@ -142,6 +142,7 @@ export default function Rush({ exit, click, win, miss, options, change }: RushPr
   }
 
   const watching = phase === "demo" || phase === "turn";
+  const speed=(comparison?1:2.25)*options.speed;
   return (
     <main className="game rush unitary-design">
       <header className="gameHeader">
@@ -168,7 +169,8 @@ export default function Rush({ exit, click, win, miss, options, change }: RushPr
             <Scene
               keyVectors={vectors} gateSequence={sequence} targetVector={shot.target} gateErrorEpsilon={0}
               ghostSequence={missed ? [missed] : undefined} ghostVectors={comparison}
-              speed={phase === "demo" ? options.speed : 2.25 * options.speed} replayNonce={nonce} solved={phase === "hit"}
+              speed={speed} replayNonce={nonce} solved={phase === "hit"}
+              movie={phase==="miss"?{name:"rush",seconds:circuitSeconds(sequence.length,speed)}:undefined}
               resetView={reset} reviewStep={null} onGate={() => {}} onAnimationNearEnd={() => {}} onAnimationComplete={finishTurn}
             />
             <button className="tool centerView" aria-label="Center view" onClick={() => setReset(reset + 1)}><Icon name="aim" /></button>

@@ -344,6 +344,68 @@ test("snap presets, custom steps, temporary guides and separate frequency interv
   expect((await current(page)).fields[0][2]).toBeCloseTo(2*Math.PI*250);
 });
 
+test("edits keep the clock running at the same phase and respect a manual pause",async({page})=>{
+  await open(page,true);
+  await enter(page,"Animation duration","60 s");
+  await time(page).fill("0.35");
+  await press(page,"Resume");
+  const read=async()=>Number(await time(page).inputValue());
+  const initial=await read();
+  await enter(page,"Pulse duration","80 us");
+  await enter(page,"Ω_x/(2π)","15 kHz");
+  await enter(page,"Samples","120");
+  await enter(page,"Initial theta","40");
+  await press(page,"Undo");
+  await press(page,"Redo");
+  await expect(button(page,"Pause")).toBeVisible();
+  expect(await read()).toBeGreaterThan(initial);
+  const wave=await current(page);
+  expect(wave.duration).toBeCloseTo(80e-6,9);
+  expect(wave.factors[0]).toBeCloseTo(2*Math.PI*15000);
+  expect(wave.fields.length).toBe(120);
+  await press(page,"Pause");
+  const position=await read();
+  await enter(page,"Pulse duration","45 us");
+  expect(await read()).toBe(position);
+  await expect(button(page,"Resume")).toBeVisible();
+});
+
+test("focus preserves the camera, field settings, playhead and an unobstructed mobile inset",async({page})=>{
+  await open(page);
+  await page.getByRole("checkbox",{name:"Rotation axis"}).check();
+  await time(page).fill("0.35");
+  const scene=page.locator(".pulseViewport .sceneMount");
+  const canvas=await scene.locator("canvas").elementHandle();
+  const before=(await scene.boundingBox())!;
+  await press(page,"Focus mode");
+  await expect(page.locator(".pulseLab .labHeader,.pulseDesk,.pulsePanel,.pulseLegend").filter({visible:true})).toHaveCount(0);
+  await expect(page.locator(".miniWave")).toBeVisible();
+  await expect(button(page,"Export GIF")).toBeInViewport();
+  await expect(scene.locator(".plotLabel:visible")).toHaveCount(4);
+  expect((await scene.boundingBox())!.height).toBeGreaterThan(before.height);
+  const hiddenClock=page.locator(".pulseTime input");
+  await expect(hiddenClock).toHaveValue("0.35");
+  await press(page,"Resume");
+  await expect.poll(async()=>Number(await hiddenClock.inputValue())).toBeGreaterThan(.35);
+  await press(page,"Pause");
+  const position=await hiddenClock.inputValue();
+  for (const [width,height] of [[320,568],[390,844],[640,360],[1366,768]]) {
+    await page.setViewportSize({width,height});
+    const inset=(await page.locator(".miniWave").boundingBox())!;
+    const actions=(await button(page,"Export GIF").boundingBox())!;
+    expect(inset.x+inset.width).toBeLessThan(actions.x);
+    expect(inset.y+inset.height).toBeLessThan(height);
+    await expect(button(page,"Exit focus mode")).toBeInViewport({ratio:.95});
+  }
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".pulseDesk")).toBeVisible();
+  expect(await canvas!.evaluate(el=>el.isConnected)).toBe(true);
+  await expect(page.getByRole("checkbox",{name:"Rotation axis"})).toBeChecked();
+  await expect(time(page)).toHaveValue(position);
+  await page.keyboard.press("f");
+  await press(page,"Exit focus mode");
+});
+
 test("animation duration fixes the clock even for 500 turns, loop and replay",async({page})=>{
   await open(page,true);
   const initial=await current(page);

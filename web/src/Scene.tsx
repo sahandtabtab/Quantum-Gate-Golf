@@ -3,11 +3,15 @@ import type { PulseProps } from "./PulseScene";
 import type { GameProps, LabProps, MenuProps } from "./BlochScene";
 import type { PairProps } from "./PairView";
 import { smoothstep } from "./quantum";
+import type { Movie, Lens } from "./film";
 
 const Renderer = lazy(() => import("./BlochScene"));
 const Twin = lazy(() => import("./PairView"));
 const Fallback = lazy(() => import("./SceneFallback"));
+const GifButton = lazy(() => import("./GifButton"));
 export type SceneModel = GameProps | LabProps | MenuProps | PulseProps | PairProps;
+export type Recording = { movie?: Movie };
+export const circuitSeconds = (count:number,speed:number)=>Math.max(1.45,count)/speed;
 
 // Allocate the actual drawing surface once. A browser may expose WebGL2 yet
 // deny this canvas a context due to driver policy or resource pressure.
@@ -64,8 +68,8 @@ export class Playback {
   tick(p: GameProps, now: number) {
     if (!this.running || p.reviewStep !== null) return p.reviewStep ?? this.turns;
     const count = p.gateSequence.length;
-    const duration = Math.max(1450, count * 1000);
-    if (this.last !== null) this.position = Math.min(count, this.position + (now - this.last) * p.speed * count / duration);
+    const duration = 1000*circuitSeconds(count,p.speed);
+    if (this.last !== null) this.position = Math.min(count, this.position + (now - this.last) * count / duration);
     this.last = now;
     const gate = Math.min(count - 1, Math.floor(this.position));
     if (gate !== this.gate) {
@@ -86,9 +90,10 @@ export class Playback {
   }
 }
 
-class Graphics extends Component<{ model: SceneModel }> {
+class Graphics extends Component<{ model: SceneModel } & Recording> {
   state = { fallback: typeof WebGL2RenderingContext === "undefined" };
   private host = createRef<HTMLDivElement>();
+  private lens = createRef<() => Lens>();
   private clock = new Playback();
   private lost = () => this.setState({ fallback: true });
 
@@ -113,18 +118,21 @@ class Graphics extends Component<{ model: SceneModel }> {
     return (
       <div ref={this.host} style={{ display: "contents" }}>
         <Suspense fallback={<div className="loadingGlobe" role="status">Loading scene…</div>}>
-          {this.state.fallback ? <Fallback model={p} clock={this.clock} /> :
-            "bases" in p ? <Twin {...p} /> : <Renderer {...p} clock={this.clock} />}
+          {this.state.fallback ? <Fallback model={p} clock={this.clock} lensRef={this.lens} /> :
+            "bases" in p ? <Twin {...p} lensRef={this.lens}/> : <Renderer {...p} clock={this.clock} lensRef={this.lens}/>}
         </Suspense>
+        {this.props.movie && <Suspense fallback={null}>
+          <GifButton model={p} movie={this.props.movie} lens={this.lens}/>
+        </Suspense>}
       </div>
     );
   }
 }
 
-export function View(props: GameProps | LabProps | MenuProps | PulseProps) {
-  return <Graphics model={props} />;
+export function View({movie,...props}: (GameProps | LabProps | MenuProps | PulseProps) & Recording) {
+  return <Graphics model={props} movie={movie}/>;
 }
-export default function Scene(props: GameProps) { return <View {...props} />; }
-export function LabScene(props: LabProps) { return <View {...props} />; }
+export default function Scene(props: GameProps & Recording) { return <View {...props} />; }
+export function LabScene(props: LabProps & Recording) { return <View {...props} />; }
 export function MenuScene(props: MenuProps) { return <View {...props} />; }
-export function PairScene(props: PairProps) { return <Graphics model={props} />; }
+export function PairScene({movie,...props}: PairProps & Recording) { return <Graphics model={props} movie={movie}/>; }

@@ -55,6 +55,18 @@ try {
   await expect(page.locator(".pulseCompare")).toContainText("Gate match 0.00%");
   await button("Undo").click();
   await button("Simple HUD").click();
+  const animation = page.getByLabel("Animation duration");
+  await animation.fill("240 ms");
+  await animation.press("Enter");
+  await button("Focus mode").click();
+  await button("Export GIF").click();
+  await expect(page.getByLabel("Include waveforms")).toBeChecked();
+  const download = page.waitForEvent("download");
+  await button("Download GIF").click();
+  const gif = await download;
+  expect(gif.suggestedFilename()).toBe("qubit-golf-pulse.gif");
+  expect(await gif.failure()).toBeNull();
+  await button("Exit focus mode").click();
   await button("Single state").click();
   await button("H Hadamard").click();
   await button("Circuit library").click();
@@ -71,7 +83,7 @@ try {
   await button("Show maximum").click();
   await expect(page.locator(".bellMeter strong")).toHaveText("2.828");
   expect(errors).toEqual([]);
-  console.log("Offline fonts, graphics, music, gate hum, level-clear cue, campaign, Pulse sandbox, challenges and Bell test passed.");
+  console.log("Offline fonts, graphics, music, gate hum, level-clear cue, campaign, Pulse sandbox, GIF download, challenges and Bell test passed.");
 } finally {
   await browser.close();
 }

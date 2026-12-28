@@ -323,3 +323,35 @@
 @media(max-width:360px) {
   .pulseDesk { --rowHeight:clamp(36px,6.4svh,62px); }
 }
+
+.pulseViewport .focusActions {
+  position:absolute; right:calc(var(--inset) - 7px); bottom:4px; display:flex; color:var(--muted);
+}
+.pulseViewport .focusActions button { width:38px; height:38px; }
+.pulseLab .pulseViewport .pulseComponents { bottom:46px; }
+@media(min-width:541px) and (max-height:620px) {
+  .pulseLab .pulseViewport .pulseComponents { font-size:12px; gap:3px; }
+}
+.pulseFocus { position:fixed; inset:0; z-index:5; }
+.pulseFocus .pulseBench { display:block; }
+.pulseFocus .pulseStage { height:100dvh; min-height:0; }
+.pulseFocus .pulseViewport { margin:0; min-height:0; }
+.pulseLab.pulseFocus :is(.labHeader,.pulsePanel,.pulseDesk,.pulseCompare,.pulseLegend,.labOrbit,.pulseProbes,.frameBar) {
+  display:none;
+}
+.pulseFocus .pulseViewport { overflow:clip; }
+.pulseFocus .sceneMount { left:-4%; width:108%; top:-4%; height:108%; }
+.pulseFocus .focusActions { bottom:max(12px,env(safe-area-inset-bottom)); }
+.miniWave {
+  position:absolute; bottom:max(var(--inset),env(safe-area-inset-bottom)); left:var(--inset);
+  width:min(24%,38dvh,400px); height:min(17dvh,178px); pointer-events:none;
+}
+@media(max-aspect-ratio:7/5) {
+  .pulseFocus .pulseViewport:has(.miniWave) .sceneMount { height:86%; }
+  .miniWave { width:min(52%,330px); height:min(16dvh,158px); }
+}
+@media(max-width:540px) {
+  .pulseLab .pulseViewport .pulseComponents { bottom:2px; right:80px; }
+  .pulseViewport .focusActions button { width:34px; height:34px; }
+  .pulseFocus .focusActions { flex-direction:column; }
+}

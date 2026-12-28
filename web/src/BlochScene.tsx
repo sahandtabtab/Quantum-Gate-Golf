@@ -9,6 +9,7 @@ import { drawingSurface, type Playback } from "./Scene";
 import type { ExperimentMode, ExperimentRun } from "./dynamics";
 import { UP, beam, figure, lettering, release, rotationAxis, target, world } from "./Optics";
 import { eye } from "./coordinates";
+import { viewOf, type LensRef } from "./film";
 import { illustration } from "./Polar";
 import { pulseDrawing, type PulseProps } from "./PulseScene";
 import { experimentTrace, track } from "./Traces";
@@ -55,7 +56,7 @@ function rotations(sequence:string[], error:number) {
   });
 }
 
-function player(scene:T.Group, clock:Playback, ink:Ink) {
+export function player(scene:T.Group, clock:Playback, ink:Ink) {
   const labTrails=new T.Group();
   const axis=rotationAxis(ink);
   const probes=ink.probes.map(c=>({ ...beam(c), trail:new T.Group(), ghost:new T.Group() }));
@@ -154,7 +155,7 @@ function player(scene:T.Group, clock:Playback, ink:Ink) {
   return {update};
 }
 
-export default function BlochScene(props: Props & {clock:Playback}) {
+export default function BlochScene(props: Props & {clock:Playback; lensRef:LensRef}) {
   const palette=useContext(DiagramInk);
   const latestInk=useRef(palette);
   const full=useContext(FullDetail);
@@ -188,6 +189,7 @@ export default function BlochScene(props: Props & {clock:Playback}) {
     controls.minZoom=.7;
     controls.maxZoom=1.65;
     controls.rotateSpeed=.75;
+    props.lensRef.current=()=>viewOf(camera,controls.autoRotate?controls.autoRotateSpeed:0);
     const cinematic="cinematic" in live.current && live.current.cinematic;
     const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
     let dirty=true, first=true, frame=0, reset=0, lastMode=-1;
@@ -292,6 +294,7 @@ export default function BlochScene(props: Props & {clock:Playback}) {
     frame=requestAnimationFrame(draw);
     return ()=>{
       cancelAnimationFrame(frame);
+      props.lensRef.current=null;
       observer.disconnect();
       figureView.dispose();
       controls.dispose();

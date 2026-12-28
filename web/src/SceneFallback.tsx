@@ -3,6 +3,7 @@ import type { PulseProps } from "./PulseScene";
 import type { GameProps, LabProps } from "./BlochScene";
 import type { PairProps } from "./PairView";
 import type { Playback, SceneModel } from "./Scene";
+import type { LensRef } from "./film";
 import { pairFrame } from "./pairs";
 import { gateRotation, rotateBlochVector, type Vec3 } from "./quantum";
 import { Tex } from "./Tex";
@@ -11,7 +12,7 @@ import { FullDetail } from "./Tools";
 import { examples, HOME, camera, polar, type Camera } from "./coordinates";
 import "./fallback.css";
 
-export default function SceneFallback({ model, clock }: { model: SceneModel; clock: Playback }) {
+export default function SceneFallback({ model, clock, lensRef }: { model: SceneModel; clock: Playback; lensRef: LensRef }) {
   const ink=useContext(DiagramInk);
   const [angles, setAngles] = useState(HOME);
   const [zoom, setZoom] = useState(1);
@@ -25,6 +26,11 @@ export default function SceneFallback({ model, clock }: { model: SceneModel; clo
   const menu = "preview" in model;
   const reset = "resetView" in model ? model.resetView : 0;
   const auto = ("orbit" in model && model.orbit);
+  useLayoutEffect(()=>{
+    lensRef.current=()=>({...angles,zoom,svg:true,orbit:auto && !touched.current &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches ? .16 : 0});
+    return ()=>{lensRef.current=null;};
+  },[angles,zoom,auto,lensRef]);
 
   useEffect(() => {
     setAngles(HOME);
@@ -101,14 +107,18 @@ export default function SceneFallback({ model, clock }: { model: SceneModel; clo
         setCursor(null);
       }}
       onLostPointerCapture={() => { drag.current = null; }}>
-      {"bases" in model ? <Pair p={model} lens={lens} /> :
-        "pulse" in model ? <Pulse p={model} lens={lens} /> :
-        "run" in model ? <Lab p={model} lens={lens} /> :
-        "gateSequence" in model ? <Game p={model} lens={lens} clock={clock} /> :
-        <Preview lens={lens} mode={model.preview} />}
+      <Diagram model={model} lens={lens} clock={clock}/>
       {picking && cursor && <Marker lens={lens} vector={cursor} color={ink.target} />}
     </svg>
   </div>;
+}
+
+export function Diagram({model,lens,clock}:{model:SceneModel;lens:Camera;clock:Playback}) {
+  if ("bases" in model) return <Pair p={model} lens={lens}/>;
+  if ("pulse" in model) return <Pulse p={model} lens={lens}/>;
+  if ("run" in model) return <Lab p={model} lens={lens}/>;
+  if ("gateSequence" in model) return <Game p={model} lens={lens} clock={clock}/>;
+  return <Preview lens={lens} mode={model.preview}/>;
 }
 
 const AXES: Record<"X" | "Y" | "Z", Vec3> = { X: [1, 0, 0], Y: [0, 1, 0], Z: [0, 0, 1] };
