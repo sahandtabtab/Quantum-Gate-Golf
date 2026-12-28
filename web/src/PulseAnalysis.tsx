@@ -2,7 +2,8 @@ import { memo, useEffect, useState } from "react";
 import { Tex } from "./Tex";
 import { Equation, Hamiltonian, LarmorHz } from "./PulseMath";
 import { axes, clamp, response, spinor, unitary, type Moment, type Pulse, type Spin, type Trace } from "./pulse";
-import { channel, pulseTime } from "./WaveEditor";
+import { channel } from "./WaveEditor";
+import { frequency, pulseTime } from "./pulseUnits";
 import type { Complex, Vec3 } from "./quantum";
 
 export const decimal = (v: number) => Math.abs(v)<.0005 ? "0.000" : v.toFixed(3);
@@ -10,9 +11,9 @@ function complex({re,im}: Complex) {
   const a = Math.abs(re) < .0005, b = Math.abs(im) < .0005;
   return b ? decimal(re) : (a ? "" : decimal(re)) + (im>0 && !a?"+":"") + decimal(im) + "i";
 }
-export function Components({ v }: { v: Vec3 }) {
+export function Components({ v, field=false }: { v: Vec3; field?: boolean }) {
   return <div className="pulseComponents">{axes.map(k=><span data-axis={k} key={k}>
-    <Tex>{channel(k)}</Tex> {decimal(v[k])}
+    <Tex>{channel(k)}</Tex> {field?frequency(v[k]):decimal(v[k])}
   </span>)}</div>;
 }
 
@@ -57,6 +58,7 @@ function Sweep({p,omega}: {p: Pulse; omega: number}) {
     return ()=>cancelAnimationFrame(raf);
   },[p,omega,choice]);
   const x = horizontal?xAt:yAt;
+  const tick = (i:number) => horizontal ? frequency(x(i)) : decimal(x(i));
   const point = points[index];
   return <section className="pulseSweep">
     <div className="pulseLine">
@@ -84,11 +86,11 @@ function Sweep({p,omega}: {p: Pulse; omega: number}) {
             fill={v[component] < 0?"var(--warm)":"var(--cyan)"} opacity={Math.abs(v[component])}/>)}
         </svg> : <Curves points={points}/>)}
     </div>
-    <div className="pulseLine"><span>{decimal(x(0))}</span>{horizontal?"Static offset (rad/s)":e.kind==="global"?"Calibration":"Rabi scale"}<span>{decimal(x(width-1))}</span></div>
+    <div className="pulseLine"><span>{tick(0)}</span>{horizontal?"Static offset":e.kind==="global"?"Calibration":"Rabi scale"}<span>{tick(width-1)}</span></div>
     {map && <p><span data-axis="1">−1</span> · paper 0 · <span data-axis="0">+1</span></p>}
     <input type="range" min={0} max={width*height-1} value={index} aria-label="Inspect response" onChange={e=>hover(+e.target.value)}/>
-    {point && <><p>{horizontal?"Offset ":"Scale "}{decimal(x(index%width))}
-      {map && " rad/s · Scale "+decimal(yAt(height-1-Math.floor(index/width)))}</p><Components v={point}/></>}
+    {point && <><p>{horizontal?"Offset ":"Scale "}{tick(index%width)}
+      {map && " · Scale "+decimal(yAt(height-1-Math.floor(index/width)))}</p><Components v={point}/></>}
   </section>;
 }
 
@@ -102,10 +104,10 @@ export function PulseAnalysis({p,frame,inspect,focus,v,b,lab,omega,trace,u,seek,
   const label = lab ? "Lab" : "Rotating";
   return <div className="pulseAnalysis">
     <section>
-      <div className="pulseLine"><h3>{label} frame</h3><span>{pulseTime(frame.time,p.duration)}</span></div>
+      <div className="pulseLine"><h3>{label} frame</h3><span>{pulseTime(frame.time)}</span></div>
       <Hamiltonian/><Equation/>
-      <p>{lab?"Total lab field":"Effective rotating field"} {ensemble && !inspect && "· nominal"} (rad/s)</p>
-      <Components v={b}/>
+      <p>{lab?"Total lab field":"Effective rotating field"} <Tex source={String.raw`\mathbf b/(2\pi)`}>b/(2π)</Tex> {ensemble && !inspect && "· nominal"}</p>
+      <Components v={b} field/>
       <p>Magnetization · {ensemble ? inspect ? "Member "+(inspect.id+1):"Mean" : p.mode==="single"?"Spin": "Probe "+(focus+1)}</p>
       <Components v={v}/>
       {!trace.limited && <div className="magnetizationPlot">
@@ -115,13 +117,13 @@ export function PulseAnalysis({p,frame,inspect,focus,v,b,lab,omega,trace,u,seek,
           onChange={e=>seek(+e.target.value)}/>
       </div>}
       {trace.limited ? <p>Reduce the frequency or duration to see the full time plot.</p> :
-        <div className="pulseLine"><span>0</span><span>−1 to +1</span><span>{pulseTime(p.duration,p.duration)}</span></div>}
+        <div className="pulseLine"><span>0</span><span>−1 to +1</span><span>{pulseTime(p.duration)}</span></div>}
     </section>
     {ensemble && <section>
       <h3>Ensemble · {frame.states.length}</h3>
       <Components v={frame.mean}/>
       <p>Mean length {decimal(Math.hypot(...frame.mean))} · Transverse {decimal(Math.hypot(frame.mean[0],frame.mean[1]))}</p>
-      {inspect ? <p>Scale {decimal(inspect.scale)} · Offset {decimal(inspect.delta)} rad/s</p> :
+      {inspect ? <p>Scale {decimal(inspect.scale)} · Offset {frequency(inspect.delta)}</p> :
         <p>Inspect a member to see its amplitudes and unitary.</p>}
     </section>}
     <section>
@@ -145,7 +147,7 @@ export function PulseGuide() {
     <p>Drag across a row in either direction. The Bloch vector shows the state at the time under your pointer.
       The pale path and open circle predict the rest of the motion and its endpoint. Play follows the draft.
       Replay recalls the last completed run. Pin keeps a dashed reference while you edit.</p>
-    <p>In normalized mode each row scales its channel frequency. For example, enter 10,000 Hz for <Tex>Ω_x/(2π)</Tex>.
+    <p>In normalized mode each row scales its channel frequency. For example, enter 10 kHz for <Tex>Ω_x/(2π)</Tex>.
       Holding the <Tex>x</Tex> row at 1 for 50 µs gives a resonant <Tex>π</Tex> pulse.
       The spin moves from the north pole through <Tex>+y</Tex> to the south pole. Choose Default pulse to try it.</p>
     <p>Each slice holds all three components constant. Changing a multiplier rescales the whole row.
@@ -153,13 +155,13 @@ export function PulseGuide() {
     <div><Tex source={String.raw`\mathbf b(t)=b_x(t)\hat{\mathbf x}+b_y(t)\hat{\mathbf y}+b_z(t)\hat{\mathbf z}`}>b(t) = bₓ(t)x̂ + bᵧ(t)ŷ + b_z(t)ẑ</Tex></div>
     <div><Hamiltonian/></div><div><Equation/></div>
     <p>The signed angle about a constant field is <Tex source={String.raw`-\lvert\mathbf b\rvert\Delta t`}>−|b|Δt</Tex>.
-      Pulse control missions use positive rotations in multiples of <Tex>π</Tex>. Import multiplies their drive by <Tex>−π</Tex> rad/s.</p>
+      Pulse control missions use positive rotations in multiples of <Tex>π</Tex>. Each imported drive unit gives −0.5 Hz.</p>
     <h3>Reference frames</h3>
     <p>Edit in the rotating frame. The lab and rotating axes coincide at zero time.
-      Enter <LarmorHz/> in Hz. Multiply by <Tex>2π</Tex> for <Tex source={String.raw`\omega_0`}>ω₀</Tex> in rad/s.</p>
+      Enter <LarmorHz/> as a frequency. The equations use angular frequencies, so the simulator multiplies Hz by <Tex>2π</Tex>.</p>
     <div><Tex source={String.raw`\mathbf M_{\mathrm{lab}}(t)=R_z(-\omega_0 t)\mathbf M_{\mathrm{rot}}(t)`}>M_lab(t) = R_z(−ω₀t) M_rot(t)</Tex></div>
     <p>At 10 MHz the lab frame shows 500 revolutions in 50 µs. Only the turns near the playhead are drawn.
-      Set <LarmorHz/> to 60,000 Hz to see a three-turn spiral instead.
+      Set <LarmorHz/> to 60 kHz to see a three-turn spiral instead.
       The lab field includes the nominal longitudinal bias. All spins share one reference. Each fixed offset enters once, even in silence.</p>
     <h3>Inspect and compare</h3>
     <p>Choose a probe to isolate it. State match compares final pure states by squared overlap.
@@ -167,8 +169,12 @@ export function PulseGuide() {
     <p>In Ensemble, Rabi scaling changes only the transverse field. Dots are members, spokes show a sample of the distribution, and the central vector shows their mean.
       Select a member for its own Bloch vector and trace. Extended HUD shows components, probabilities and response scans.</p>
     <h3>Controls</h3>
+    <p>Type a number in the displayed unit or include a unit, such as 2 ms or 500 Hz.
+      Choose Extended HUD → Edit fields for field units, minimum range, resonance offset and channel switches.</p>
+    <p>Snap rounds the amplitudes you draw to 16 equal steps between zero and each edge of the plot.
+      At ±1 the step is 0.0625. Existing samples stay unchanged until you edit them.</p>
     <p>Focus a waveform and use left and right to move, up and down to edit or Delete to zero a sample.
       Escape cancels a stroke. Ctrl or ⌘ with Z undoes it. Add Shift to redo. Space plays or pauses.
-      Playback speed changes only the animation. Fast rotations slow automatically for clarity.</p>
+      Animation duration sets the viewing time for a full pass. Increase it to see fast precession more clearly.</p>
   </article>;
 }

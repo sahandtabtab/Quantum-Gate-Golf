@@ -2,7 +2,9 @@
 
 Open **Sandbox → Pulse sandbox**. Drag across any waveform row. The solid path ends at the tip of the Bloch vector for the selected time. The pale continuation ends at an open circle, the predicted final state. On a phone, the controls and analysis are below the drawing area.
 
-The starting pulse is a resonant rectangular drive along $+x$. At a Rabi frequency of 10 kHz a half-turn takes $T_\pi=1/(2\times 10{,}000\,\mathrm{Hz})=50\,\mathrm{µs}$. The Larmor frequency is 10 MHz, so the lab frame shows 500 revolutions during that time. Set $\omega_0/(2\pi)$ to 60,000 Hz for three turns. **Default pulse** restores the starting settings. **Undo** brings your draft back.
+The starting pulse is a resonant rectangular drive along $+x$. At a Rabi frequency of 10 kHz a half-turn takes $T_\pi=1/(2\times 10{,}000\,\mathrm{Hz})=50\,\mathrm{µs}$. The Larmor frequency is 10 MHz, so the lab frame shows 500 revolutions during that time. Set $\omega_0/(2\pi)$ to 60 kHz for three turns. **Default pulse** restores the starting settings. **Undo** brings your draft back.
+
+Time and frequency fields choose a convenient SI prefix after each edit. A number alone uses the displayed unit. You can also type a different unit. For example, replace **50 µs** with **1.5 ms** or **1500**. Both entries give the same duration. You can type **us** for **µs**.
 
 ![The extended HUD with a lab-frame spiral, rotating-frame fields and synchronized magnetization plot](pulse-sandbox.jpg)
 
@@ -10,7 +12,7 @@ The starting pulse is a resonant rectangular drive along $+x$. At a Rabi frequen
 
 To reproduce **Sketch a waveform. See the evolution** from the showcase, use a raised cosine with 15 lab-frame revolutions.
 
-1. Choose **Single spin** and $|0\rangle$. Set duration to 0.0000015 s (1.5 µs), offset to zero and $\omega_0/(2\pi)$ to 10,000,000 Hz. Enable all three channels.
+1. Choose **Default pulse**. Change **Duration** to 1.5 µs and leave $\omega_0/(2\pi)$ at 10 MHz.
 2. Choose **Raised cosine**, then **Apply preset**. Play in **Rotating frame**. At half time the spin points along $+y$.
 3. Switch to **Lab frame** during playback or while paused. The spin makes 15 revolutions about the vertical axis during the inversion. At half time it points along $-y$.
 4. Pin the waveform and change one row. The dashed lines retain the original path and field samples. The horizontal position in both waveforms represents the same fraction of their respective durations.
@@ -26,17 +28,18 @@ For any duration $T$ in seconds, choose $\omega_0/(2\pi)$ equal to $15/T$ Hz for
 
 ## Editing and playback
 
-- Use **Freehand**, **Line**, **Rectangle** or **Erase** in either direction. **Snap** quantizes the amplitude in steps of one sixteenth of the displayed half-range. One stroke is one undo. Escape cancels a stroke.
+- Use **Freehand**, **Line**, **Rectangle** or **Erase** in either direction. **Snap** rounds drawn amplitudes to 16 equal steps from zero to each edge of the plot. At ±1 the steps are 0.0625 apart. Hover over **Snap** for the current step. One stroke is one undo. Escape cancels a stroke.
 - Focus a row with Tab. Left and right choose samples, up and down adjust the amplitude, and Delete zeros the sample. Use Home and End for the first and last sample. Ctrl or ⌘ with Z undoes an edit. Add Shift to redo.
 - Set 2–1,024 samples. Regridding averages over the new time cells to preserve each component's area. Noncommuting rotations can still yield a different final state. The vertical range expands to show a larger waveform or pin.
 - Open **Sample editor and transforms** for exact numeric entries, smoothing, scaling, time reversal, sign inversion and clearing. Press Enter or leave a numeric field to commit. Choose one channel or all three. All presets are editable.
-- Under **Channels**, **Show** controls visibility and **Drive** controls whether a row contributes to the Hamiltonian. The static offset is independent of the programmed rows.
-- **Play** follows the current draft. Use Space to pause or resume, or drag the time slider. **Loop** repeats. **Replay** shows the last completed run even after edits. **Back to draft** restores the current editor. Speed affects viewing time only.
+- Choose **Extended HUD → Edit fields** to change **Field units**, **Min. range**, **Resonance offset** and **Channels**. The defaults are normalized values, a minimum range of ±1 and zero offset. Under **Channels**, **Show** controls visibility and **Drive** controls whether a row contributes to the Hamiltonian. The static offset is independent of the programmed rows.
+- **Play** follows the current draft. Use Space to pause or resume, or drag the time slider. **Loop** repeats. **Replay** shows the last completed run even after edits. **Back to draft** restores the current editor.
+- **Animation duration** sets the viewing time for a full pass, including each loop and replay. For example, a 50 µs pulse plays in 4 seconds by default. Set a longer animation duration to resolve more turns during fast precession. This leaves the physical pulse and its final state unchanged.
 - The working waveform saves locally. **Saved waveforms** lets you save a named version, update it, duplicate it or load a copy. Gate circuits use separate storage. Pins, undo history and completed runs last for the current editor session.
 
 ## Field and frame conventions
 
-The three programmed channels always specify the rotating-frame field. Enter the channel multipliers $\Omega_x/(2\pi)$, $\Omega_y/(2\pi)$ and $\Omega_z/(2\pi)$ in Hz. In **Normalized** mode a row value of 1 applies its full channel frequency. For example, a value of 0.5 on a 10 kHz channel gives 5 kHz. **rad/s** shows the angular frequency directly. Switching units preserves the physical waveform. Editing a multiplier rescales its entire row in either mode.
+The three programmed channels always specify the rotating-frame field. Enter the channel multipliers $\Omega_x/(2\pi)$, $\Omega_y/(2\pi)$ and $\Omega_z/(2\pi)$ in Hz. In **Normalized** mode a value of 0.5 on a 10 kHz channel gives 5 kHz. **Hz** shows each component $b_i(t)/(2\pi)$ directly. Switching units preserves the physical waveform. Editing a multiplier rescales its entire row in either mode.
 
 $$
 \mathbf b(t) = b_x(t)\hat{\mathbf x} + b_y(t)\hat{\mathbf y} + b_z(t)\hat{\mathbf z}
@@ -49,7 +52,7 @@ $$
 
 During each slice all components act together. A constant field gives a signed rotation of $-|\mathbf b|\Delta t$ about its direction. A positive $b_x$ tips a north-pole spin toward $+y$.
 
-Enter $\omega_0/(2\pi)$ in Hz. Multiply by $2\pi$ to get $\omega_0$ in rad/s. The frames coincide at $t=0$. With active right-handed rotations,
+Enter $\omega_0/(2\pi)$ and all resonance offsets in Hz. The simulator multiplies frequencies by $2\pi$ for the angular frequencies in the equations. The frames coincide at $t=0$. With active right-handed rotations,
 
 $$
 \mathbf M_{\mathrm{lab}}(t)=R_z(-\omega_0 t)\mathbf M_{\mathrm{rot}}(t),
@@ -57,7 +60,7 @@ $$
 \mathbf b_{\mathrm{lab}}(t)=R_z(-\omega_0 t)\mathbf b_{\mathrm{rot}}(t)+\omega_0\hat{\mathbf z}.
 $$
 
-The field vector uses the frame on screen. **Extended HUD** shows its components, the magnetization plot, probabilities and, for a pure input, complex amplitudes and the full unitary at the playhead. The sphere and time plot share a cursor. Axis labels stay fixed when switching frames. The renderer samples at least 40 times per turn using an upper bound on rotation speed. Playback slows for fast precession. If more than 16,384 intervals would be needed, the sphere shows only the turns near the playhead. You can still scrub the entire pulse. Lower the frequency or shorten the pulse to see the full magnetization plot.
+The field vector uses the frame on screen. **Extended HUD** shows its components, the magnetization plot, probabilities and, for a pure input, complex amplitudes and the full unitary at the playhead. The sphere and time plot share a cursor. Axis labels stay fixed when switching frames. The renderer samples at least 40 points per turn along the path using an upper bound on rotation speed. If more than 16,384 intervals would be needed, the sphere shows only the turns near the playhead. You can still scrub the entire pulse. Lower the frequency or shorten the pulse to see the full magnetization plot.
 
 ## Comparing experiments
 
@@ -69,6 +72,6 @@ The field vector uses the frame on screen. **Extended HUD** shows its components
 
 ## Importing a mission
 
-In **Pulse control**, choose **Explore in Sandbox**. The mission convention is a positive angle of $\pi d\Delta t$ for a drive $d$ along one axis. The sandbox therefore imports each component as $-\pi d$ rad/s and keeps each 0.25 s slice. It converts the static detuning with the same minus sign. **Broadband inversion** retains calibration error on all three axes, distinct from transverse Rabi error.
+In **Pulse control**, choose **Explore in Sandbox**. The mission convention is a positive angle of $\pi d\Delta t$ for a drive $d$ along one axis. The sandbox therefore imports each component as $-d/2$ Hz and keeps each 250 ms slice. It converts the static detuning with the same minus sign. **Broadband inversion** retains calibration error on all three axes, distinct from transverse Rabi error.
 
 Return with **Pulse control** at the top left. The transfer leaves mission results, draft and replay untouched. The previous sandbox waveform is the first undo point after importing.

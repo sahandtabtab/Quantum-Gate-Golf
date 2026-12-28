@@ -43,10 +43,11 @@ try {
   await pulse.fill("0.5");
   const y = page.locator(".pulseViewport .pulseComponents [data-axis='1']");
   await expect(y).toHaveText("y 1.000");
-  const larmor = page.getByRole("spinbutton",{name:"ω₀/(2π) (Hz)"});
-  await expect(larmor).toHaveValue("10000000");
-  await larmor.fill("60000");
+  const larmor = page.getByRole("textbox",{name:"ω₀/(2π)"});
+  await expect(larmor).toHaveValue("10 MHz");
+  await larmor.fill("60 kHz");
   await larmor.press("Enter");
+  await expect(larmor).toHaveValue("60 kHz");
   await button("Lab frame").click();
   await expect(y).toHaveText("y -1.000");
   await button("Pin waveform").click();

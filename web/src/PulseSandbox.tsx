@@ -3,13 +3,14 @@ import { Tools, type Preferences } from "./Tools";
 import { Tex } from "./Tex";
 import { View } from "./Scene";
 import { Icon } from "./Icon";
-import { arrows, clamp, comparePulses, evolvePulse, field, polar, TAU, totalField, tracePulse,
+import { arrows, comparePulses, evolvePulse, field, polar, TAU, totalField, tracePulse,
   visibleTrace, type Evolution, type Pulse } from "./pulse";
 import { defaultWave, extent, useWaveDraft, type Wave } from "./pulseDraft";
-import { Numeric, Settings, SampleTools, SpinSettings, WaveLibrary } from "./PulseControls";
+import { EnsembleSettings, Quantity, Settings, SampleTools, SpinSettings, WaveLibrary } from "./PulseControls";
 import { Components, PulseAnalysis, PulseGuide } from "./PulseAnalysis";
 import { LarmorHz } from "./PulseMath";
-import WaveEditor, { compact, pens, pulseTime, type Pen } from "./WaveEditor";
+import WaveEditor, { pens, type Pen } from "./WaveEditor";
+import { amplitude, pulseTime } from "./pulseUnits";
 import type { Vec3 } from "./quantum";
 import "./pulse.css";
 
@@ -56,7 +57,7 @@ export default function PulseSandbox({options,change,exit,children,imported}: Pr
   const [arrow, showField] = useState(false);
   const [dialog, opened] = useState(false);
   const [loop, repeat] = useState(false);
-  const [speed, setSpeed] = useState(options.speed);
+  const [animationSeconds, setAnimationSeconds] = useState(4);
   const [playing, play] = useState(false);
   const [paused, pause] = useState(false);
   const [u, position] = useState(0);
@@ -82,7 +83,8 @@ export default function PulseSandbox({options,change,exit,children,imported}: Pr
   const direction = magnitude > 1e-10 ? b.map(v=>v/magnitude) as Vec3 : undefined;
   const range = extent(wave,pin);
   const vector = direction?.map(x=>x*.95*magnitude/(Math.max(trace.peak,magnitude))) as Vec3 | undefined;
-  const slow = trace.peak * wave.duration * speed / TAU > 8;
+  const snapHint = "Round drawn amplitudes to steps of "+amplitude(range/16,wave.normalized)+
+    " (16 equal steps from zero to the top of the plot).";
   function move(t: number) {
     playhead.current = t;
     position(t);
@@ -126,18 +128,16 @@ export default function PulseSandbox({options,change,exit,children,imported}: Pr
   }
   function toggleHUD() { showAnalysis(true); change({...options,extended:!options.extended}); }
 
-  // The normalized playhead belongs to the editor. Reference-frame and
-  // speed changes may change the next increment but never reset the clock.
+  // Advance by elapsed viewing time even when a render misses frames.
+  // The reference frame and physical precession rate never change the clock.
   useEffect(()=>{
     if (!playing || dialog) return;
     let before = performance.now();
     let raf = requestAnimationFrame(tick);
     function tick(now: number) {
-      const dt = clamp((now-before)/1000,0,.08);
+      const dt = Math.max(0,now-before)/1000;
       before = now;
-      const advance = Math.min(dt*speed/4, dt*2*TAU/Math.max(1,trace.peak*wave.duration),
-        .1*TAU/Math.max(1,trace.peak*wave.duration));
-      const next = playhead.current + advance;
+      const next = playhead.current + dt/animationSeconds;
       if (next >= 1) {
         if (!replay) complete(wave);
         if (!loop) { move(1); play(false); pause(false); return; }
@@ -146,7 +146,7 @@ export default function PulseSandbox({options,change,exit,children,imported}: Pr
       raf = requestAnimationFrame(tick);
     }
     return ()=>cancelAnimationFrame(raf);
-  },[playing,dialog,loop,speed,trace.peak,wave,replay]);
+  },[playing,dialog,loop,animationSeconds,wave,replay]);
   useEffect(()=>{
     function key(e: KeyboardEvent) {
       if (dialog || e.repeat || e.altKey || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
@@ -172,7 +172,7 @@ export default function PulseSandbox({options,change,exit,children,imported}: Pr
         <button className="tool" aria-label={options.extended?"Simple HUD":"Extended HUD"} onClick={toggleHUD}>
           <Icon name="panel" size={17}/><span>{options.extended?"Simple":"Extended"} HUD</span>
         </button>
-        <Tools compact options={options} change={change} onDialog={opened} guide={{title:"Pulse sandbox",content:<PulseGuide/>}}/>
+        <Tools compact hideRunSpeed options={options} change={change} onDialog={opened} guide={{title:"Pulse sandbox",content:<PulseGuide/>}}/>
       </div>
     </header>
     <div className="pulseBench">
@@ -183,10 +183,10 @@ export default function PulseSandbox({options,change,exit,children,imported}: Pr
             <button aria-pressed={lab} onClick={()=>setLab(true)}>Lab frame</button>
           </div>
           <label className="larmor"><LarmorHz/>
-            <Numeric name="ω₀/(2π) (Hz)" value={wave.hz} min={-1e9} max={1e9} precision={12} set={hz=>{
+            <Quantity name="ω₀/(2π)" value={wave.hz} unit="Hz" set={hz=>{
               if (replay) { reviewing(false); play(false); }
               book.commit({...book.draft,hz});
-            }}/> Hz
+            }}/>
           </label>
         </div>
         <div className="pulseViewport">
@@ -214,19 +214,23 @@ export default function PulseSandbox({options,change,exit,children,imported}: Pr
           {options.extended && <Components v={vectors[probe]}/>}
           {picking && <span className="pickNote">Tap the sphere to set the initial spin</span>}
         </div>
-        {(trace.limited || ghost?.limited || comparison || pin || slow || replay) && <div className="pulseCompare">
+        {(trace.limited || ghost?.limited || comparison || pin || replay) && <div className="pulseCompare">
           {replay && <button className="pulseLink" onClick={()=>{ reviewing(false); play(false); seek(0); }}>Back to draft</button>}
           {(trace.limited || ghost?.limited) && <span>Dense path · showing nearby turns</span>}
-          {slow && <span>Slow motion</span>}
           {comparison && <><span>State match {percentage(comparison.state)}</span><span>Gate match {percentage(comparison.gate)}</span></>}
-          {pin && <span>Pin · {pulseTime(pin.duration,pin.duration)}</span>}
+          {pin && <span>Pin · {pulseTime(pin.duration)}</span>}
         </div>}
         <section className="pulseDesk" aria-label="Rotating frame waveform">
           <div className="penBar">
             <div className="pulseTabs" role="group" aria-label="Drawing tools">
               {pens.map(name=><button key={name} aria-pressed={pen===name} onClick={()=>tool(name)}>{name}</button>)}
             </div>
-            <label><input type="checkbox" checked={snap} onChange={e=>snapping(e.target.checked)}/> Snap</label>
+            <div className="pulseGuides">
+              <label title={snapHint}><input type="checkbox" title={snapHint} aria-description={snapHint}
+                checked={snap} onChange={e=>snapping(e.target.checked)}/> Snap</label>
+              <label><input type="checkbox" checked={arrow} onChange={e=>showField(e.target.checked)}/> Field vector</label>
+              <label><input type="checkbox" checked={axis} onChange={e=>guide(e.target.checked)}/> Rotation axis</label>
+            </div>
             <div className="row">
               <button aria-label="Undo" title="Undo" disabled={!!preview||replay||!book.canUndo} onClick={()=>history()}><Icon name="undo" size={16}/></button>
               <button aria-label="Redo" title="Redo" disabled={!!preview||replay||!book.canRedo} onClick={()=>history(true)}><Icon name="redo" size={16}/></button>
@@ -237,7 +241,7 @@ export default function PulseSandbox({options,change,exit,children,imported}: Pr
               <Icon name="flag" size={15}/>{pin?"Unpin":"Pin waveform"}
             </button>
           </div>
-          <div className="pulseUnits"><span><span className="unitsPrefix">Rotating frame · </span>±{compact(range)} {wave.normalized?"normalized":"rad/s"}</span>
+          <div className="pulseUnits"><span><span className="unitsPrefix">Rotating frame · </span>±{amplitude(range,wave.normalized)}{wave.normalized?" normalized":""}</span>
             <button className="waveJump" onClick={()=>panel.current?.scrollIntoView({block:"start"})}>
               {showReadouts?"Analysis":"Controls"} <Icon name="settings" size={14}/>
             </button>
@@ -249,10 +253,10 @@ export default function PulseSandbox({options,change,exit,children,imported}: Pr
             <span>0</span>
             <div>
               <input type="range" aria-label="Scrub pulse" min={0} max={1} step="any" value={u}
-                aria-valuetext={pulseTime(frame.time,wave.duration)+" of "+pulseTime(wave.duration,wave.duration)} onChange={e=>seek(+e.target.value)}/>
+                aria-valuetext={pulseTime(frame.time)+" of "+pulseTime(wave.duration)} onChange={e=>seek(+e.target.value)}/>
               <i className="waveCursor" style={{left:u*100+"%"}}/>
             </div>
-            <span>{pulseTime(wave.duration,wave.duration)}</span>
+            <span>{pulseTime(wave.duration)}</span>
           </div>
           <div className="pulseTransport">
             <button className="primaryButton" disabled={!!preview} onClick={toggle}>
@@ -261,11 +265,13 @@ export default function PulseSandbox({options,change,exit,children,imported}: Pr
             <button aria-label="Replay" title="Replay last completed pulse" disabled={!last||!!preview} onClick={()=>{
               reviewing(true); move(0); play(true); pause(false); pick(false);
             }}><Icon name="replay" size={17}/><span>Replay</span></button>
-            <output><Tex>t</Tex> = {pulseTime(frame.time,wave.duration)}</output>
+            <output><Tex>t</Tex> = {pulseTime(frame.time)}</output>
             <label><input type="checkbox" checked={loop} onChange={e=>repeat(e.target.checked)}/> Loop</label>
-            <select aria-label="Playback speed" value={speed} onChange={e=>setSpeed(+e.target.value)}>
-              {[.25,.5,1,2,4].map(x=><option key={x} value={x}>{x}×</option>)}
-            </select>
+            <label className="animationDuration" title="Viewing time for one full pass. The physical pulse stays the same.">
+              <span>Animation<span> duration</span></span>
+              <Quantity name="Animation duration" unit="s" value={animationSeconds} min={.01} max={3600}
+                set={setAnimationSeconds}/>
+            </label>
           </div>
         </section>
       </div>
@@ -276,8 +282,8 @@ export default function PulseSandbox({options,change,exit,children,imported}: Pr
             {analysis?"Edit fields":"Analysis"}<Icon name="right" size={15}/>
           </button>}
         </div>
-        {imported && <p>Copied from Pulse control. Each drive is multiplied by <Tex>−π</Tex> rad/s to keep its rotation.</p>}
-          <p>Draw across a row to steer the spin. {lab ? "The rows always show rotating-frame fields." : "Drag the sphere to change your view."}</p>
+        {imported && <p>Copied from Pulse control. Each drive unit corresponds to −0.5 Hz.</p>}
+        <p>Draw the waveforms on the plot and see the resulting trajectory.</p>
         {book.storageError && <p role="alert">Storage unavailable. Changes are in memory only.</p>}
         <fieldset disabled={replay || !!preview}>
           <div className="pulseTabs" role="group" aria-label="Pulse exploration">
@@ -285,18 +291,15 @@ export default function PulseSandbox({options,change,exit,children,imported}: Pr
               aria-pressed={wave.mode===mode} onClick={()=>{edit({mode});isolate(undefined);inspect(-1);}}>
               {modes[mode]}</button>)}
           </div>
-          <div className="pulseLine pulseGuides">
-            <label><input type="checkbox" checked={arrow} onChange={e=>showField(e.target.checked)}/> Field vector</label>
-            <label><input type="checkbox" checked={axis} onChange={e=>guide(e.target.checked)}/> Rotation axis</label>
-          </div>
           <div hidden={showReadouts}>
-            <Settings wave={wave} edit={edit} visible={visible} show={show} restore={()=>{
+            <SpinSettings wave={wave} edit={edit} picking={picking} pick={()=>{
+              pick(!picking); play(false); move(0);
+              stage.current?.scrollIntoView({block:"start"});
+            }}/>
+            <Settings wave={wave} edit={edit} extended={options.extended} visible={visible} show={show} restore={()=>{
               edit(defaultWave()); move(0); show([true,true,true]); select(0); isolate(undefined); inspect(-1);
             }}/>
-            <SpinSettings wave={wave} edit={edit} picking={picking} pick={()=>{
-            pick(!picking); play(false); move(0);
-            stage.current?.scrollIntoView({block:"start"});
-          }} inspect={inspected} inspectSpin={inspect}/>
+            <EnsembleSettings wave={wave} edit={edit} inspect={inspected} inspectSpin={inspect}/>
             <SampleTools wave={wave} edit={edit} selected={selected} u={u} seek={seek} adjust={adjust}/>
             <WaveLibrary book={book} load={saved=>{edit(saved);move(0);}}/>
           </div>

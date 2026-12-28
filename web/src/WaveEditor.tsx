@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, type PointerEvent } from "react";
-import { axes, clamp } from "./pulse";
+import { axes, clamp, TAU } from "./pulse";
+import { amplitude, quantity } from "./pulseUnits";
 import type { Vec3 } from "./quantum";
 import { extent, factor, type Wave } from "./pulseDraft";
 import { connect, type StrokePoint } from "./stroke";
@@ -21,15 +22,6 @@ type Props = {
   adjust: (k: number, index: number, value: number) => void;
 };
 
-export const compact = (v: number) => {
-  const value = Number(v.toPrecision(5)).toString();
-  return value.length <= 7 ? value : v.toExponential(1).replace("e+", "e");
-};
-export function pulseTime(seconds: number, duration: number) {
-  if (duration < .001) return compact(seconds * 1e6) + " µs";
-  if (duration < 1) return compact(seconds * 1e3) + " ms";
-  return compact(seconds) + " s";
-}
 export const channel = (k: number) => "xyz"[k];
 export function B({ k }: { k: number }) {
   return <Tex>{"b_" + channel(k) + "(t)"}</Tex>;
@@ -127,13 +119,15 @@ export default function WaveEditor({ wave, pin, u, pen, snap, visible, selected,
     {axes.map(k => {
       const value = wave.fields[index][k] / factor(wave,k);
       const scale = range * factor(wave,k);
+      const unit = wave.normalized ? 1 : TAU;
+      const readout = amplitude(value,wave.normalized);
       return <div className="waveRow" key={k} data-axis={k} data-muted={!wave.enabled[k]}>
         <button className="waveName" title="Select channel" aria-pressed={selected===k}
           aria-label={"Select " + channel(k) + " channel"} onClick={()=>seek(u,k)}><B k={k}/></button>
         <div className="waveTrack" role="slider" tabIndex={locked || !visible[k] ? -1 : 0}
           aria-disabled={locked || !visible[k]} aria-label={"Draw " + channel(k) + " field"}
-          aria-valuemin={-range} aria-valuemax={range} aria-valuenow={value}
-          aria-valuetext={"Sample " + (index+1) + ", " + compact(value) + (wave.normalized ? "" : " rad/s")}
+          aria-valuemin={-range/unit} aria-valuemax={range/unit} aria-valuenow={value/unit}
+          aria-valuetext={"Sample " + (index+1) + ", " + readout}
           onPointerDown={e=>paint(e,k)} onPointerMove={e=>paint(e,k)} onPointerUp={e=>paint(e,k)}
           onPointerCancel={e=>lost(e.pointerId)} onLostPointerCapture={e=>lost(e.pointerId)}
           onKeyDown={e=>{
@@ -153,7 +147,7 @@ export default function WaveEditor({ wave, pin, u, pen, snap, visible, selected,
           </> : <small>Hidden</small>}
           <i className="waveCursor" style={{left:u*100+"%"}}/>
         </div>
-        <output title={String(value)}>{compact(value)}</output>
+        <output title={wave.normalized?String(value):quantity(value/TAU,"Hz",12)}>{readout}</output>
       </div>;
     })}
   </div>;

@@ -7,7 +7,7 @@ const time = (page:Page)=>page.getByRole("slider",{name:"Scrub pulse",exact:true
 const track = (page:Page,k:string)=>page.getByRole("slider",{name:"Draw "+k+" field"});
 const current = (page:Page):Promise<Wave>=>page.evaluate(()=>JSON.parse(localStorage.getItem("qubit-golf-pulse-drafts-v1")!).draft);
 const enter = async(page:Page,name:string,value:string)=>{
-  const box = page.getByRole("spinbutton",{name,exact:true});
+  const box = page.getByRole("spinbutton",{name,exact:true}).or(page.getByRole("textbox",{name,exact:true}));
   await box.fill(value);
   await box.press("Enter");
 };
@@ -118,9 +118,15 @@ test("mobile touch input, full member restoration and SVG fallback",async({brows
   await press(page,"Extended HUD");
   await page.getByLabel("Response sweep").selectOption("map");
   await expect(page.locator(".pulseMap rect")).toHaveCount(33*21);
+  await page.evaluate(()=>window.scrollTo(0,0));
   for (const width of [320,360,390,768]) {
     await page.setViewportSize({width,height:720});
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await expect(page.locator(".penBar .pulseGuides")).toBeInViewport();
+    const loop=(await page.getByLabel("Loop",{exact:true}).boundingBox())!;
+    const duration=(await page.getByLabel("Animation duration").boundingBox())!;
+    expect(duration.x).toBeGreaterThan(loop.x+loop.width);
+    expect(duration.x+duration.width).toBeLessThanOrEqual(width);
   }
   await page.close();
 });
@@ -190,12 +196,14 @@ test("normalization, individual multipliers, channel switches and numeric sample
   const original=await current(page);
   expect(original.normalized).toBe(true);
   for (const k of "xyz") {
-    const multiplier = page.getByRole("spinbutton",{name:"Ω_"+k+"/(2π) (Hz)"});
+    const multiplier = page.getByRole("textbox",{name:"Ω_"+k+"/(2π)"});
     await expect(multiplier).toBeInViewport();
-    await expect(multiplier).toHaveValue("10000");
+    await expect(multiplier).toHaveValue("10 kHz");
   }
-  await enter(page,"Ω_x/(2π) (Hz)","5000");
+  await enter(page,"Ω_x/(2π)","5");
   expect((await current(page)).fields[127][0]).toBeCloseTo(original.fields[127][0]/2,10);
+  await press(page,"Extended HUD");
+  await press(page,"Edit fields");
   await page.getByText("Channels",{exact:true}).click();
   await page.getByLabel("Show x channel").uncheck();
   expect((await current(page)).enabled[0]).toBeTruthy();
@@ -204,16 +212,19 @@ test("normalization, individual multipliers, channel switches and numeric sample
   expect((await current(page)).enabled[0]).toBeFalsy();
   await page.getByLabel("Field units").selectOption("direct");
   expect((await current(page)).fields[127][0]).toBeCloseTo(10000*Math.PI,10);
+  await expect(page.locator(".waveRow output").first()).toHaveText("5 kHz");
+  await expect(page.getByLabel("Amplitude range")).toHaveValue("10 kHz");
   await page.getByLabel("Drive x channel").check();
   await page.getByText("Sample editor and transforms").click();
   await enter(page,"Sample number","11");
-  await enter(page,"y sample value","-0.13");
-  expect((await current(page)).fields[10][1]).toBeCloseTo(-.13);
+  await enter(page,"y sample value","-0.13 Hz");
+  await expect(page.getByLabel("y sample value")).toHaveValue("-130 mHz");
+  expect((await current(page)).fields[10][1]).toBeCloseTo(-.13*2*Math.PI);
   await press(page,"Reverse");
-  expect((await current(page)).fields[245][1]).toBeCloseTo(-.13);
+  expect((await current(page)).fields[245][1]).toBeCloseTo(-.13*2*Math.PI);
   await press(page,"Invert");
   await press(page,"Smooth");
-  expect((await current(page)).fields[245][1]).toBeCloseTo(.065);
+  expect((await current(page)).fields[245][1]).toBeCloseTo(.065*2*Math.PI);
   await press(page,"Pick on sphere");
   await page.locator(".pulseViewport svg[role=img]").click();
   expect((await current(page)).theta).toBeGreaterThan(20);
@@ -222,17 +233,17 @@ test("normalization, individual multipliers, channel switches and numeric sample
 test("frequency edits, microsecond clock and undoable default pulse",async({page})=>{
   await open(page);
   const initial=await current(page);
-  const larmor="ω₀/(2π) (Hz)";
-  await expect(page.getByRole("spinbutton",{name:larmor})).toHaveValue("10000000");
+  const larmor="ω₀/(2π)";
+  await expect(page.getByRole("textbox",{name:larmor})).toHaveValue("10 MHz");
   await time(page).fill("0.5");
   await expect(page.locator(".pulseTransport output")).toContainText("25 µs");
   await press(page,"Lab frame");
   await expect(page.locator(".pulseCompare")).toContainText("nearby turns");
-  await enter(page,larmor,"10000001");
+  await enter(page,larmor,"10000001 Hz");
   expect((await current(page)).hz).toBe(10000001);
-  await expect(page.getByRole("spinbutton",{name:larmor})).toHaveValue("10000001");
-  await enter(page,"Ω_y/(2π) (Hz)","2000");
-  await enter(page,"Ω_z/(2π) (Hz)","3000");
+  await expect(page.getByRole("textbox",{name:larmor})).toHaveValue("10.000001 MHz");
+  await enter(page,"Ω_y/(2π)","2000 Hz");
+  await enter(page,"Ω_z/(2π)","3 kHz");
   const changed=await current(page);
   expect(changed.fields).toEqual(initial.fields);
   expect(changed.factors).toEqual([10000,2000,3000].map(hz=>hz*2*Math.PI));
@@ -240,6 +251,76 @@ test("frequency edits, microsecond clock and undoable default pulse",async({page
   expect(await current(page)).toEqual(initial);
   await press(page,"Undo");
   expect(await current(page)).toEqual(changed);
+});
+
+test("simple controls, amplitude snapping and prefixed settings in Extended HUD",async({page})=>{
+  await open(page);
+  const panel=page.locator(".pulsePanel");
+  await expect(panel).toContainText("Draw the waveforms on the plot and see the resulting trajectory.");
+  await expect(panel.locator("h3")).toHaveText(["Initial state","Channel multipliers","Waveform"]);
+  const advanced=page.locator(".pulseOffset, .channelGrid, [aria-label='Amplitude range'], [aria-label='Field units']");
+  await expect(advanced).toHaveCount(0);
+  await press(page,"Settings");
+  await expect(page.getByText("Run speed")).toHaveCount(0);
+  await press(page,"Close dialog");
+  const toggles=page.locator(".penBar input[type=checkbox]");
+  await expect(toggles).toHaveCount(3);
+  await expect(toggles.first()).toHaveAttribute("title",/0\.0625/);
+  await toggles.first().check();
+  await track(page,"y").press("ArrowUp");
+  expect((await current(page)).fields[0][1]).toBeCloseTo(2*Math.PI*10000/16);
+  await expect(page.getByLabel("Pulse duration")).toHaveValue("50 µs");
+  await enter(page,"Pulse duration","1500");
+  await expect(page.getByLabel("Pulse duration")).toHaveValue("1.5 ms");
+  await enter(page,"Pulse duration","50 us");
+  expect((await current(page)).duration).toBe(50e-6);
+  await press(page,"Extended HUD");
+  await press(page,"Edit fields");
+  await expect(advanced).toHaveCount(4);
+  await expect(page.getByLabel("Field units")).toHaveValue("normalized");
+  await expect(page.getByLabel("Amplitude range")).toHaveValue("1");
+  await expect(page.getByLabel("Resonance offset",{exact:true})).toHaveValue("0 Hz");
+  await enter(page,"Resonance offset","-1250 Hz");
+  await expect(page.getByLabel("Resonance offset",{exact:true})).toHaveValue("-1.25 kHz");
+  expect((await current(page)).offset).toBeCloseTo(-2500*Math.PI);
+  await press(page,"Ensemble");
+  await page.getByLabel("Ensemble errors").selectOption("offset");
+  await enter(page,"Offset center","-100 Hz");
+  await enter(page,"Offset spread","0.5 kHz");
+  const {ensemble}=await current(page);
+  expect(ensemble.center).toBeCloseTo(-200*Math.PI);
+  expect(ensemble.width).toBeCloseTo(1000*Math.PI);
+  await press(page,"Analysis");
+  await expect(page.locator(".pulseAnalysis")).toContainText("-1.25 kHz");
+  await expect(page.locator(".pulseSweep")).toContainText("-600 Hz");
+  await expect(page.locator(".pulseSweep")).toContainText("400 Hz");
+  await expect(page.locator(".pulseLab")).not.toContainText("rad/s");
+  await press(page,"Simple HUD");
+  await expect(advanced).toHaveCount(0);
+  expect((await current(page)).offset).toBeCloseTo(-2500*Math.PI);
+});
+
+test("animation duration fixes the clock even for 500 turns, loop and replay",async({page})=>{
+  await open(page,true);
+  const initial=await current(page);
+  await enter(page,"Animation duration","800 ms");
+  await press(page,"Lab frame");
+  await page.clock.install();
+  const start=new Date(Date.now()+5000);
+  await page.clock.pauseAt(start);
+  // Direct clicks while requestAnimationFrame is paused avoid actionability waits.
+  const click=(name:string)=>button(page,name).evaluate(el=>(el as HTMLButtonElement).click());
+  await click("Play");
+  await page.clock.fastForward(400);
+  expect(Number(await time(page).inputValue())).toBeCloseTo(.5,1);
+  await click("Rotating frame");
+  await page.clock.fastForward(420);
+  await expect(time(page)).toHaveValue("1");
+  await page.getByLabel("Loop",{exact:true}).evaluate(el=>(el as HTMLInputElement).click());
+  await click("Replay");
+  await page.clock.fastForward(1000);
+  expect(Number(await time(page).inputValue())).toBeCloseTo(.25,1);
+  expect(await current(page)).toEqual(initial);
 });
 
 test("one rectangular pen stroke, two frames, same playhead and responsive layout",async({page})=>{
@@ -257,7 +338,7 @@ test("one rectangular pen stroke, two frames, same playhead and responsive layou
   expect(p.fields[40][1]).toBeGreaterThan(0);
   expect(p.fields[40][1]).toEqual(p.fields[150][1]);
   await time(page).fill("0.25");
-  await enter(page,"ω₀/(2π) (Hz)","0");
+  await enter(page,"ω₀/(2π)","0");
   await press(page,"Extended HUD");
   const magnet=page.locator(".pulseViewport .pulseComponents");
   const value=await magnet.innerText();

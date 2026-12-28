@@ -4,6 +4,24 @@ import { blochVector, rotateBlochVector, type Vec3 } from "../src/quantum";
 import { comparePulses, evolvePulse, field, importPulse, initialPulse, members, resample,
   response, shape, spinor, TAU, totalField, tracePulse, unitary, visibleTrace, type Pulse } from "../src/pulse";
 import { connect } from "../src/stroke";
+import { frequency, parseQuantity, pulseTime, quantity } from "../src/pulseUnits";
+
+test("adaptive units round trip across prefixes and preserve the displayed unit while editing",()=>{
+  expect(pulseTime(50e-6/256)).toBe("195.31 ns");
+  expect(frequency(-1250*TAU)).toBe("-1.25 kHz");
+  expect(frequency(0)).toBe("0 Hz");
+  expect(quantity(999.9999,"Hz")).toBe("1 kHz");
+  expect(parseQuantity("1.5","s",50e-6)).toBe(1.5e-6);
+  expect(parseQuantity("60 kHz","Hz",10e6)).toBe(60000);
+  expect(parseQuantity("−15.2 mHz","Hz",0)).toBe(-.0152);
+  for (const unit of ["us","µs","μs"]) expect(parseQuantity("25 "+unit,"s",1)).toBe(25e-6);
+  for (const value of [-1e9, -1e6, -1e-6, 0, 1e-9, .1, 1, 999, 1000, 1e7+1]) {
+    expect(parseQuantity(quantity(value,"Hz",12),"Hz",0)).toBe(value);
+  }
+  for (const bad of ["", "-", "1.2.3", "5 ms", "Inf", "10 MHz Hz", "1e400"]) {
+    expect(parseQuantity(bad,"Hz",10)).toBeUndefined();
+  }
+});
 
 function close(v: Vec3, expected: Vec3) {
   v.forEach((x, i) => expect(x).toBeCloseTo(expected[i], 10));

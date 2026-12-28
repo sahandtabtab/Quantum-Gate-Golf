@@ -3,18 +3,19 @@ import { Icon } from "./Icon";
 import { Tex } from "./Tex";
 import { axes, clamp, presets, resample, shape, TAU, type Preset } from "./pulse";
 import { factor, representation, setMultiplier, type Wave, type useWaveDraft } from "./pulseDraft";
-import { B, channel, pulseTime } from "./WaveEditor";
+import { B, channel } from "./WaveEditor";
+import { parseQuantity, pulseTime, quantity, type Unit } from "./pulseUnits";
 import type { Vec3 } from "./quantum";
 
 type NumericProps = {
   name: string; value: number; set: (n: number) => void;
-  min?: number; max?: number; integer?: boolean; precision?: number;
+  min?: number; max?: number; integer?: boolean;
 };
 // A typed decimal (including incomplete signs and exponents) commits once.
-export function Numeric({ name, value, set, min=-1e6, max=1e6, integer=false, precision=7 }: NumericProps) {
+function Numeric({ name, value, set, min=-1e6, max=1e6, integer=false }: NumericProps) {
   const [text, type] = useState<string>();
   return <input type="number" step={integer ? 1 : "any"} aria-label={name} min={min} max={max}
-    title={String(value)} value={text ?? Number(value.toPrecision(precision))}
+    title={String(value)} value={text ?? Number(value.toPrecision(7))}
     onChange={e=>type(e.target.value)} onKeyDown={e=>{
       if (e.key === "Enter") e.currentTarget.blur();
       if (e.key === "Escape") { e.currentTarget.value = ""; e.currentTarget.blur(); }
@@ -28,17 +29,47 @@ export function Numeric({ name, value, set, min=-1e6, max=1e6, integer=false, pr
     }} />;
 }
 
+export function Quantity({name,value,set,unit,min=-1e9,max=1e9}:NumericProps & {unit:Unit}) {
+  const [text,type] = useState<string>();
+  const display = quantity(value,unit,12);
+  const hint = unit==="Hz" ? "Hz, kHz or MHz" : "s, ms or µs";
+  const parsed = text===undefined ? value : parseQuantity(text,unit,value);
+  const valid = parsed!==undefined && parsed>=min && parsed<=max;
+  return <input className="pulseQuantity" type="text" aria-label={name} spellCheck={false}
+    title={"Enter a number in the displayed unit or include a unit ("+hint+")."}
+    value={text ?? display} aria-invalid={!valid}
+    onFocus={e=>e.currentTarget.select()}
+    onChange={e=>{e.currentTarget.setCustomValidity(""); type(e.target.value);}}
+    onKeyDown={e=>{
+      if (e.key==="Escape") { e.currentTarget.setCustomValidity(""); type(undefined); }
+      if (e.key!=="Enter") return;
+      if (valid) e.currentTarget.blur();
+      else {
+        e.currentTarget.setCustomValidity("Enter a value between "+quantity(min,unit)+" and "+quantity(max,unit)+".");
+        e.currentTarget.reportValidity();
+      }
+    }}
+    onBlur={e=>{
+      e.currentTarget.setCustomValidity("");
+      type(undefined);
+      if (valid && text!==undefined && text!==display && parsed!==value) set(parsed);
+    }}/>;
+}
+
+// Stored samples, offsets and ranges keep their angular units for simulation.
+function Frequency({value,set,...props}:NumericProps) {
+  return <Quantity {...props} unit="Hz" value={value/TAU} set={hz=>set(hz*TAU)}/>;
+}
+
 type Change = (updates: Partial<Wave>) => void;
 type Panel = { wave: Wave; edit: Change };
 const states = [["|0⟩",0,0],["|1⟩",180,0],["|+x⟩",90,0],["|+y⟩",90,90]] as const;
 
-export function SpinSettings({wave:p, edit, picking, pick, inspect, inspectSpin}: Panel & {
-  picking: boolean; pick: () => void; inspect: number; inspectSpin: (i: number)=>void;
+export function SpinSettings({wave:p, edit, picking, pick}: Panel & {
+  picking: boolean; pick: () => void;
 }) {
-  const e = p.ensemble;
-  const update = (change: Partial<typeof e>) => edit({ensemble:{...e,...change}});
-  return <>
-    {p.mode !== "probes" && <section>
+  if (p.mode==="probes") return null;
+  return <section>
       <div className="pulseLine">
         <h3>Initial state</h3>
         <button className="pulseLink" aria-pressed={picking} onClick={pick}>
@@ -53,8 +84,16 @@ export function SpinSettings({wave:p, edit, picking, pick, inspect, inspectSpin}
         <label><Tex>θ</Tex> (°)<Numeric name="Initial theta" value={p.theta} set={theta=>edit({theta})} min={0} max={180}/></label>
         <label><Tex>φ</Tex> (°)<Numeric name="Initial phi" value={p.phi} set={phi=>edit({phi})}/></label>
       </div>
-    </section>}
-    {p.mode === "ensemble" && <section>
+    </section>;
+}
+
+export function EnsembleSettings({wave:p, edit, inspect, inspectSpin}: Panel & {
+  inspect: number; inspectSpin: (i: number)=>void;
+}) {
+  if (p.mode!=="ensemble") return null;
+  const e = p.ensemble;
+  const update = (change: Partial<typeof e>) => edit({ensemble:{...e,...change}});
+  return <section>
       <h3>Ensemble</h3>
       <select aria-label="Ensemble errors" value={e.kind} onChange={event=>update({kind:event.target.value as typeof e.kind})}>
         <option value="rabi">Rabi inhomogeneity</option>
@@ -72,8 +111,8 @@ export function SpinSettings({wave:p, edit, picking, pick, inspect, inspectSpin}
           <label>Spread {e.distribution==="uniform"?"(±)":<Tex source={String.raw`(\sigma)`}>(σ)</Tex>}<Numeric name="Scale spread" value={e.spread} min={0} set={spread=>update({spread})}/></label>
         </>}
         {(e.kind==="offset" || e.kind==="both") && <>
-          <label>Center (rad/s)<Numeric name="Offset center" value={e.center} set={center=>update({center})}/></label>
-          <label>Spread (rad/s)<Numeric name="Offset spread" value={e.width} min={0} set={width=>update({width})}/></label>
+          <label>Offset center<Frequency name="Offset center" value={e.center} set={center=>update({center})}/></label>
+          <label>Offset spread<Frequency name="Offset spread" value={e.width} min={0} set={width=>update({width})}/></label>
         </>}
       </div>
       <p>{e.distribution==="uniform"?"Spread is the half-width.":"Spread is one standard deviation."}
@@ -82,17 +121,16 @@ export function SpinSettings({wave:p, edit, picking, pick, inspect, inspectSpin}
         <label><input type="checkbox" checked={inspect>=0} onChange={ev=>inspectSpin(ev.target.checked?0:-1)}/> Inspect member</label>
         {inspect>=0 && <Numeric name="Member number" value={inspect+1} set={v=>inspectSpin(v-1)} min={1} max={e.count} integer/>}
       </div>
-    </section>}
-  </>;
+    </section>;
 }
 
-export function Settings({wave:p,edit, visible, show, restore}: Panel & {visible:boolean[];show:(v:boolean[])=>void;restore:()=>void}) {
+export function Settings({wave:p,edit, extended, visible, show, restore}: Panel & {extended:boolean;visible:boolean[];show:(v:boolean[])=>void;restore:()=>void}) {
   const [preset, choose] = useState<Preset>("Rectangular");
   const update = (a: boolean[], i: number) => a.map((v,k)=>k===i?!v:v);
   return <>
     <section>
       <div className="pulseLine">
-        <h3>Channel multipliers (Hz)</h3>
+        <h3>Channel multipliers</h3>
         <button className="pulseLink" onClick={()=>{choose("Rectangular");restore();}}>Default pulse</button>
       </div>
       <div className="waveInputs three pulseScales">
@@ -100,12 +138,10 @@ export function Settings({wave:p,edit, visible, show, restore}: Panel & {visible
           const label = "Ω_"+channel(k)+"/(2π)";
           return <label key={k} data-axis={k}>
             <Tex>{label}</Tex>
-            <Numeric name={label+" (Hz)"} value={p.factors[k]/TAU} min={1e-9} max={1e9} precision={12}
-              set={hz=>edit(setMultiplier(p,k,hz*TAU))}/>
+            <Frequency name={label} value={p.factors[k]} min={1e-9} set={v=>edit(setMultiplier(p,k,v))}/>
           </label>;
         })}
       </div>
-      <p>{p.normalized ? "A row value of 1 applies the frequency above." : "Changing a frequency rescales that entire row."}</p>
     </section>
     <section>
       <h3>Waveform</h3>
@@ -116,22 +152,27 @@ export function Settings({wave:p,edit, visible, show, restore}: Panel & {visible
         <button className="quiet" onClick={()=>edit({fields:shape(preset,p.fields.length,p.duration)})}>Apply preset</button>
       </div>
       <div className="waveInputs">
-        <label>Duration (s)<Numeric name="Duration (s)" value={p.duration} min={.000001} max={1000} set={duration=>edit({duration})}/></label>
+        <label>Duration<Quantity name="Pulse duration" unit="s" value={p.duration} min={.000001} max={1000} set={duration=>edit({duration})}/></label>
         <label>Samples<Numeric name="Samples" value={p.fields.length} integer min={2} max={1024} set={n=>edit({fields:resample(p.fields,n)})}/></label>
-        <label>Field units<select aria-label="Field units" value={p.normalized?"normalized":"direct"}
-          onChange={e=>edit(representation(p,e.target.value==="normalized"))}>
-          <option value="direct">rad/s</option><option value="normalized">Normalized</option>
-        </select></label>
-        <label title="Minimum vertical range. The graph expands to fit a larger pulse or pin.">Min. range (±)<Numeric name="Amplitude range" min={.000001} value={p.range} set={range=>edit({range})}/></label>
+        {extended && <>
+          <label>Field units<select aria-label="Field units" value={p.normalized?"normalized":"direct"}
+            onChange={e=>edit(representation(p,e.target.value==="normalized"))}>
+            <option value="direct">Hz</option><option value="normalized">Normalized</option>
+          </select></label>
+          <label title="Minimum vertical range. The graph expands to fit a larger pulse or pin.">Min. range (±)
+            {p.normalized ? <Numeric name="Amplitude range" min={.000001} value={p.range} set={range=>edit({range})}/> :
+              <Frequency name="Amplitude range" min={1e-9} value={p.range} set={range=>edit({range})}/>}
+          </label>
+        </>}
       </div>
     </section>
-    <section>
+    {extended && <section>
       <div className="pulseLine">
         <h3>Resonance offset</h3><label className="pulseOffset">
-          <Numeric name="Resonance offset (rad/s)" value={p.offset} set={offset=>edit({offset})}/> rad/s</label>
+          <Frequency name="Resonance offset" value={p.offset} set={offset=>edit({offset})}/></label>
       </div>
-    </section>
-    <details>
+    </section>}
+    {extended && <details>
       <summary>Channels</summary>
       <div className="channelGrid">
         <span>Field</span><span>Show</span><span>Drive</span>
@@ -142,7 +183,7 @@ export function Settings({wave:p,edit, visible, show, restore}: Panel & {visible
         </div>)}
       </div>
       <p>Show controls visibility. Drive includes the field in the simulation. The static offset always applies.</p>
-    </details>
+    </details>}
   </>;
 }
 
@@ -174,12 +215,13 @@ export function SampleTools({wave:p, edit, selected, u, seek, adjust}:Panel & {
     <summary>Sample editor and transforms</summary>
     <div className="pulseLine">
       <label>Sample <Numeric name="Sample number" integer value={i+1} min={1} max={n} set={j=>seek((j-.5)/n,selected)}/></label>
-      <small><Tex>Δt</Tex> = {pulseTime(p.duration/n,p.duration)}</small>
+      <small><Tex>Δt</Tex> = {pulseTime(p.duration/n)}</small>
     </div>
     <div className="waveInputs three">
       {axes.map(k=><label key={k} data-axis={k}><B k={k}/>
-        <Numeric name={channel(k)+" sample value"} value={p.fields[i][k]/factor(p,k)}
-          set={v=>adjust(k,i,v*factor(p,k))}/>
+        {p.normalized ? <Numeric name={channel(k)+" sample value"} value={p.fields[i][k]/factor(p,k)}
+          set={v=>adjust(k,i,v*factor(p,k))}/> :
+          <Frequency name={channel(k)+" sample value"} value={p.fields[i][k]} set={v=>adjust(k,i,v)}/>}
       </label>)}
     </div>
     <div className="pulseLine">

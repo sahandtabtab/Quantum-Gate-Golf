@@ -15,7 +15,7 @@ export function defaultWave(): Wave {
 }
 
 function waveform(p: Pulse): Wave {
-  return { ...p, normalized: false, range: TAU, factors: [TAU, TAU, TAU] };
+  return { ...p, normalized: true, range: 1, factors: [TAU, TAU, TAU] };
 }
 
 // If a numeric edit or preset exceeds the current range, show its full
@@ -28,8 +28,7 @@ export function extent(p: Wave, pin?: Wave) {
   return m;
 }
 export function representation(p: Wave, normalized: boolean): Wave {
-  const next = { ...p, normalized, range: normalized ? 1 : p.range * Math.max(...p.factors) };
-  return {...next, range: extent(next)};
+  return { ...p, normalized, range: normalized ? 1 : p.range * Math.max(...p.factors) };
 }
 export function setMultiplier(p: Wave, k: number, value: number): Wave {
   const factors: Vec3 = [...p.factors];

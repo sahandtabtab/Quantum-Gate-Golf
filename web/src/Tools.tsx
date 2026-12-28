@@ -57,6 +57,7 @@ type Sheet = "guide" | "settings" | "gates" | "scoring";
 type ToolProps = Preferences & {
   reset?: () => void;
   compact?: boolean;
+  hideRunSpeed?: boolean;
   lab?: boolean;
   guide?: { title: string; content: React.ReactNode };
   pairs?: boolean;
@@ -64,7 +65,7 @@ type ToolProps = Preferences & {
   onDialog?: (open: boolean) => void;
 };
 
-export function Tools({ options, change, reset, compact = false, lab, guide, pairs, rush, onDialog }: ToolProps) {
+export function Tools({ options, change, reset, compact = false, hideRunSpeed, lab, guide, pairs, rush, onDialog }: ToolProps) {
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const mute = options.sound ? "Mute sound" : "Enable sound";
@@ -132,11 +133,11 @@ export function Tools({ options, change, reset, compact = false, lab, guide, pai
                   <button aria-pressed={options.detail} onClick={() => change({ ...options, detail: true })}>Full</button>
                 </div>
               </div>
-              <div className="optionRow">Run speed
+              {!hideRunSpeed && <div className="optionRow">Run speed
                 <div className="switches">{[0.5, 1, 2].map((speed) => (
                   <button key={speed} aria-pressed={options.speed === speed} onClick={() => change({ ...options, speed })}>{speed}×</button>
                 ))}</div>
-              </div>
+              </div>}
               {reset && <div className="optionRow"><div>Saved progress<p>Clears campaign, lab, daily and arcade records. Saved circuits stay in your library.</p></div>
                 <button className="quiet danger" onClick={() => { dialog.current?.close(); reset(); }}>Reset progress</button>
               </div>}

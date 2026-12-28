@@ -31,6 +31,8 @@
   height: 36px;
 }
 .pulseLab input[type=number] { width: 6.2em; appearance: textfield; }
+.pulseLab .pulseQuantity { width: 7em; }
+.pulseLab .pulseQuantity[aria-invalid=true] { border-color:var(--warm); }
 .pulseLab input::-webkit-inner-spin-button { appearance: none; }
 .pulseLab select { cursor: pointer; }
 .pulseLab .pulseLink, .pulseLab button:hover:enabled { color: var(--cyan); }
@@ -49,7 +51,7 @@
 }
 .frameBar { padding: 9px var(--inset) 0; }
 .larmor { white-space: nowrap; color: var(--muted); }
-.pulseLab .larmor input { width: 6.6em; height: 31px; }
+.pulseLab .larmor input { width: 8em; height: 31px; }
 .pulseViewport { position:relative; flex: 1; min-height:185px; isolation:isolate; }
 .pulseViewport .labOrbit { top: 18px; right: calc(var(--inset) - 7px); }
 .pulseLegend, .pulseProbes, .pulseViewport .pulseComponents {
@@ -91,6 +93,8 @@
 .penBar .row { gap:4px; }
 .penBar button { min-width: 29px; min-height:32px; }
 .penBar label, .pulseTransport label { color:var(--muted); }
+.pulseGuides { display:flex; align-items:center; gap:clamp(12px,1.5vw,28px); min-height:30px; }
+.pulseGuides label { cursor:pointer; white-space:nowrap; min-height:30px; }
 .pulseUnits { color:var(--muted); font-size:13px; padding-block: 5px 7px; }
 .waveRow, .pulseTime {
   display:grid; align-items:center;
@@ -125,6 +129,7 @@
 .pulseTransport button { height:40px; }
 .pulseTransport .primaryButton { min-width:112px; }
 .pulseTransport output { flex:1; white-space:nowrap; color:var(--cyan); font-size:16px; text-align:center; }
+.pulseLab .animationDuration input { width:5.5em; text-align:center; padding-inline:4px; }
 .pulsePanel {
   border-left:1px solid var(--line);
   padding: clamp(15px,3svh,38px) var(--inset);
@@ -142,7 +147,7 @@
 .pulsePanel :is(section,details) > * + * { margin-top:10px; }
 .pulsePanel .pulseTabs { justify-content:space-between; gap:4px; }
 .pulsePanel .pulseTabs button { font-size:14px; }
-.pulseGuides { padding-block:12px; color:var(--muted); }
+.pulsePanel fieldset > .pulseTabs { margin-bottom:10px; }
 .pulsePanel .quiet, .pulseChips button { min-height:35px; font-size:14px; padding-inline:11px; }
 .pulsePanel select, .pulsePanel input[type=text] { width:100%; }
 .pulseChips button { flex:1; padding:0 4px; border:1px solid var(--line); border-radius:4px; }
@@ -151,15 +156,16 @@
 .waveInputs.three { grid-template-columns:repeat(3,minmax(0,1fr)); }
 .pulseLab .waveInputs label { display:block; min-width:0; }
 .waveInputs label:not([data-axis]) { color:var(--muted); }
-.waveInputs :is(input[type=number],select) { display:block; margin-top:5px; width:100%; }
+.pulseLab .waveInputs :is(input,select) { display:block; margin-top:5px; width:100%; }
 .pulsePanel summary { cursor:pointer; font-weight:600; }
 .pulsePanel .pulseLine span { overflow-wrap:anywhere; }
 .channelGrid { grid-template-columns:repeat(3,1fr); justify-items:center; align-items:center; text-align:center; }
 .pulsePanel .pulseScales { gap:10px; }
 .pulseScales .tex { font-size:16px; }
-.pulseScales + p { margin-bottom:0; }
+.pulseLab .pulseOffset input { width:9em; }
 .channelGrid div { display:contents; }
 .pulseAnalysis { margin-top:6px; }
+.pulseAnalysis .pulseComponents { flex-wrap:wrap; }
 .pulseAnalysis section > .tex { display:block; margin:10px auto; font-size:17px; text-align:center; }
 .magnetizationPlot { height:95px; }
 .pulseMap { height:160px; }
@@ -176,11 +182,24 @@
 @media(max-width:1200px) {
   .pulseTools .tool span { display:none; }
 }
+@container pulse-bench (max-width:935px) {
+  .penBar .pulseTabs { gap:12px; }
+  .pulseGuides { gap:12px; }
+  .pulseLab .penBar label { gap:5px; }
+  .animationDuration span span { display:none; }
+}
+@container pulse-bench (max-width:810px) {
+  .pulseLab .penBar { display:grid; grid-template-columns:1fr auto auto; gap:0 16px; }
+  .penBar .pulseGuides { grid-area:2/1/3/-1; justify-content:center; gap:clamp(12px,4vw,38px); }
+}
 @container pulse-bench (max-width:655px) {
   .penBar { font-size:13px; }
   .penBar .pulseTabs { gap:10px; }
   .pinWave svg { display:none; }
   .pulseDesk { --right:68px; --left:46px; }
+  .pulseLab .pulseTransport { gap:9px; }
+  .pulseTransport button span { display:none; }
+  .pulseTransport .primaryButton { min-width:90px; }
 }
 @media(max-width:860px) {
   .pulseLab { --inset:clamp(12px,3.7vw,24px); }
@@ -202,23 +221,25 @@
   .frameBar { padding-top:5px; }
   .frameBar .pulseTabs { gap:10px; }
   .pulseLab .larmor { gap:4px; }
-  .pulseLab .larmor input { width:5.4em; padding:4px; font-size:14px; }
+  .pulseLab .larmor input { width:6em; padding:4px; font-size:14px; }
   .pulseLegend { font-size:11px; gap:5px; }
   .pulseProbes { gap:1px; left:6px; }
   .pulseProbes button { font-size:12px; padding:4px; }
   .pulseViewport .pulseComponents { flex-direction:row; display:flex; bottom:1px; font-size:12px; }
   .pulseLab .pulseCompare { font-size:11px; gap:4px 9px; }
   .pulseDesk { --right:53px; --left:38px; }
-  .pulseLab .penBar { display:grid; grid-template-columns:1fr auto 1fr; gap:0; }
+  .pulseLab .penBar { grid-template-columns:1fr auto; gap:0; }
   .penBar .pulseTabs { grid-area:1/1/2/-1; justify-content:space-between; }
-  .penBar .row { justify-content:center; gap:7px; }
+  .penBar .row { justify-content:start; gap:7px; }
   .penBar .pinWave { justify-self:end; }
+  .penBar .pulseGuides { grid-row:3; justify-content:space-between; gap:4px; }
   .waveName { font-size:12px; }
   .waveRow output, .pulseUnits { font-size:11px; }
   .pulseLab .pulseTransport { font-size:12px; gap:7px; }
   .pulseTransport button span { display:none; }
   .pulseTransport .primaryButton { font-size:13px; min-width:79px; padding:0 7px; min-height:36px; height:36px; }
-  .pulseLab .pulseTransport select { width:55px; font-size:13px; padding:3px; }
+  .pulseLab .animationDuration { flex-direction:column; gap:0; font-size:11px; }
+  .pulseLab .animationDuration input { width:5em; font-size:13px; height:26px; }
   .pulseTransport output { font-size:13px; }
   .pulseTransport label { gap:4px; }
 }
@@ -255,7 +276,6 @@
 }
 @media(max-width:360px) {
   .pulseTransport .primaryButton { min-width:72px; }
-  .pulseLab .pulseTransport select { width:50px; }
   .pulseLab .pulsePanel .pulseTabs button { font-size:12px; }
   .pulseLab .labBack { white-space:nowrap; }
 }
@@ -272,7 +292,7 @@
   .pulseStage { min-height:520px; }
 }
 @media(max-width:540px) {
-  .pulseStage { min-height:538px; }
+  .pulseStage { min-height:578px; }
   .pulseViewport { margin-bottom:25px; }
   .pulseLab .pulseCompare { margin-top:-25px; min-height:25px; padding:0; }
   .pulseLab .pulseUnits { gap:3px; }
@@ -281,6 +301,5 @@
   .pulseLegend { max-width:80px; }
 }
 @media(max-width:360px) {
-  .pulseLab .pulseTransport select { padding:3px 0; }
   .pulseDesk { --rowHeight:clamp(36px,6.4svh,62px); }
 }
