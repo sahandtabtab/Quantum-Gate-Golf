@@ -20,6 +20,25 @@ export type Shot = {
   width:number; height:number; sphere:Box; inset?:Box;
 };
 
+// Lay out waveform panels before scaling, so the picker shows exactly the
+// dimensions written to the GIF, including a portrait or landscape inset.
+export function gifLayout(shot:Shot,include:boolean) {
+  const {width,height,inset}=shot;
+  if (!include) return {width,height,inset:undefined};
+  if (shot.movie.focus) return {width,height,inset};
+  return {width,height:height+180,inset:{x:54,y:height,width:width-108,height:155}};
+}
+
+export function gifSize(layout:{width:number;height:number},scale:number) {
+  return {width:Math.round(layout.width*scale),height:Math.round(layout.height*scale)};
+}
+
+// Keep custom canvases within a 4K frame's pixel budget, even for a tall
+// phone screen. WebGL and the encoder need several buffers per frame.
+export function maxGifWidth({width,height}:{width:number;height:number}) {
+  return Math.floor(Math.min(3840,3840*width/height,Math.sqrt(3840*2160*width/height)));
+}
+
 // The live camera looks towards the origin in Three's (x,z,-y) coordinates.
 export function viewOf(camera:{position:{x:number;y:number;z:number};zoom:number},speed:number):Lens {
   const {x,y,z}=camera.position;

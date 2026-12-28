@@ -1,7 +1,7 @@
 import { gifTiming, gifWriter } from "./gif";
 import { smoothstep } from "./quantum";
 import type { SceneModel } from "./Scene";
-import type { Shot } from "./film";
+import { gifLayout, gifSize, type Shot } from "./film";
 import { drawWaves } from "./MiniWave";
 
 function sample({movie,model}:Shot,t:number):SceneModel {
@@ -27,37 +27,37 @@ export function label(ctx:CanvasRenderingContext2D,text:string,x:number,y:number
   ctx.restore();
 }
 
-export async function renderGif(source:Shot,include:boolean,signal:AbortSignal,report:(n:number)=>void) {
+export async function renderGif(shot:Shot,include:boolean,scale:number,signal:AbortSignal,report:(n:number)=>void) {
   signal.throwIfAborted();
-  const shot={...source};
   const {movie,paper,ink,sphere}=shot;
-  if (include && !movie.focus) {
-    shot.inset={x:54,y:shot.height,width:shot.width-108,height:155};
-    shot.height+=180;
-  }
-  const {width,height,inset}=shot;
+  const layout=gifLayout(shot,include);
+  const {inset}=layout;
+  const {width,height}=gifSize(layout,scale);
   const canvas=document.createElement("canvas");
   canvas.width=width;
   canvas.height=height;
   const ctx=canvas.getContext("2d",{willReadFrequently:true,alpha:false})!;
+  // Keep type and plot geometry in layout units while both renderers
+  // rasterize their geometry at the requested physical pixel resolution.
+  ctx.scale(scale,scale);
   const writer=gifWriter(width,height,!!movie.loop,paper,ink);
   const frames=gifTiming(movie.seconds);
   const renderer=shot.lens.svg ? await import("./svgFrames") : await import("./webglFrames");
   await document.fonts.ready;
   signal.throwIfAborted();
-  const scene=renderer.frames(shot);
+  const scene=renderer.frames(shot,scale);
   try {
     let last=performance.now();
     for (const [i,{progress,delay}] of frames.entries()) {
       signal.throwIfAborted();
       ctx.fillStyle=paper;
-      ctx.fillRect(0,0,width,height);
+      ctx.fillRect(0,0,layout.width+1,layout.height+1);
       ctx.save();
       ctx.translate(sphere.x,sphere.y);
       const model=sample(shot,progress);
       await scene.paint(ctx,model,progress*movie.seconds);
       ctx.restore();
-      if (include && inset && movie.plot) {
+      if (inset && movie.plot) {
         ctx.save();
         ctx.translate(inset.x,inset.y);
         drawWaves(ctx,movie.plot,ink,"pulse" in model?model.progress:progress,inset.width,inset.height);

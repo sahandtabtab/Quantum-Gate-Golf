@@ -14,9 +14,9 @@ async function open(page:Page,fallback=false) {
 
 // Decode the downloaded file with Chromium, including the composited final
 // frame. This catches corrupt LZW blocks, timing drift and blank exports.
-async function save(page:Page,action="Export GIF") {
+async function save(page:Page) {
   const waiting=page.waitForEvent("download");
-  await press(page,action);
+  await press(page,"Download GIF");
   const file=await waiting;
   expect(file.suggestedFilename()).toMatch(/^qubit-golf-.*\.gif$/);
   const data=await readFile(await file.path());
@@ -80,15 +80,19 @@ for (const fallback of [false,true]) {
     await time.fill("0.42");
     await press(page,"Export GIF");
     await expect(page.getByLabel("Include waveforms")).not.toBeChecked();
-    const plain=await save(page,"Download GIF");
-    expect(plain).toMatchObject({delay:480,width:640,height:640,frames:12,loop:false});
+    const resolution=page.getByLabel("GIF resolution");
+    await expect(resolution).toHaveValue("2");
+    await expect(resolution.locator("option:checked")).toContainText("1280 × 1280 px");
+    const plain=await save(page);
+    expect(plain).toMatchObject({delay:480,width:1280,height:1280,frames:12,loop:false});
     await page.getByLabel("Loop",{exact:true}).check();
     await page.setViewportSize({width:1280,height:720});
     await press(page,"Focus mode");
     await press(page,"Export GIF");
     await expect(page.getByLabel("Include waveforms")).toBeChecked();
-    const full=await save(page,"Download GIF");
-    expect(full).toMatchObject({delay:480,width:1120,height:630,loop:true});
+    await expect(resolution.locator("option:checked")).toContainText("2240 × 1260 px");
+    const full=await save(page);
+    expect(full).toMatchObject({delay:480,width:2240,height:1260,loop:true});
     expect(full.samples[0][1]).toBeGreaterThan(200);
     await expect(button(page,"Exit focus mode")).toBeVisible();
     await expect(page.locator(".pulseTime input")).toHaveValue("0.42");
@@ -107,6 +111,8 @@ test("a campaign export uses the played gates and leaves review and progress alo
   await expect(button(page,"Next level")).toBeVisible();
   const record=()=>page.evaluate(()=>JSON.stringify(localStorage));
   const before=await record();
+  await press(page,"Export GIF");
+  await page.getByLabel("GIF resolution").selectOption("1");
   expect(await save(page)).toMatchObject({delay:730,width:640,loop:false});
   expect(await record()).toEqual(before);
   await expect(button(page,"Next level")).toBeVisible();
@@ -118,7 +124,10 @@ test("a pair export contains both reduced states",async({page})=>{
   await press(page,"Add H on A");
   await press(page,"Run");
   await expect(page.getByTestId("pair-scene").locator(".fallbackTrail").first()).toBeVisible();
-  expect(await save(page)).toMatchObject({width:960,height:484,loop:false});
+  await press(page,"Export GIF");
+  await expect(page.getByLabel("GIF resolution")).toHaveValue("2");
+  await page.getByLabel("GIF resolution").selectOption("1.5");
+  expect(await save(page)).toMatchObject({width:1440,height:726,loop:false});
 });
 
 test("Pulse control exports the played waveform and keeps a new draft intact",async({page})=>{
@@ -132,8 +141,19 @@ test("Pulse control exports the played waveform and keeps a new draft intact",as
   const value=await row.getAttribute("aria-valuenow");
   await press(page,"Export GIF");
   await page.getByLabel("Include waveforms").check();
-  const result=await save(page,"Download GIF");
-  expect(result).toMatchObject({width:640,height:820,loop:false});
+  const resolution=page.getByLabel("GIF resolution");
+  await expect(resolution.locator("option:checked")).toContainText("1280 × 1640 px");
+  await resolution.selectOption("custom");
+  const width=page.getByLabel("GIF width in pixels");
+  await expect(width).toHaveValue("1280");
+  for (const invalid of ["","0","525.5","4000"]) {
+    await width.fill(invalid);
+    await expect(button(page,"Download GIF")).toBeDisabled();
+  }
+  await width.fill("800");
+  await expect(page.locator(".gifDimensions span")).toHaveText("× 1025 px");
+  const result=await save(page);
+  expect(result).toMatchObject({width:800,height:1025,loop:false});
   expect(result.samples[0][1]).toBeGreaterThan(100);
   await expect(row).toHaveAttribute("aria-valuenow",value!);
 });
@@ -146,6 +166,8 @@ test("cancel a Showcase export without changing the paused demonstration",async(
   await timeline.fill("0.45");
   await expect(page.locator(".exhibitStage canvas")).toBeVisible();
   await press(page,"Export GIF");
+  await expect(page.getByLabel("GIF resolution")).toHaveValue("2");
+  await press(page,"Download GIF");
   await press(page,"Cancel");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(timeline).toHaveValue("0.45");

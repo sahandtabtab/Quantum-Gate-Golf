@@ -1,6 +1,6 @@
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
-import type { Shot } from "./film";
+import { gifSize, type Shot } from "./film";
 import { Playback, type SceneModel } from "./Scene";
 import { Diagram } from "./SceneFallback";
 import { camera } from "./coordinates";
@@ -10,7 +10,8 @@ import { label } from "./renderGif";
 
 // Render the same SVG diagram on machines without WebGL. HTML math labels
 // cannot be read back from a canvas, so composite them separately.
-export function frames({sphere:{width,height},model,lens,ink,full}:Shot) {
+export function frames({sphere:{width,height},model,lens,ink,full}:Shot,pixelRatio:number) {
+  const pixels=gifSize({width,height},pixelRatio);
   const pair="bases" in model;
   const h=147/lens.zoom,w=pair?304:h;
   const scale=Math.min(width/(2*w),height/(2*h));
@@ -23,7 +24,7 @@ export function frames({sphere:{width,height},model,lens,ink,full}:Shot) {
   async function paint(ctx:CanvasRenderingContext2D,p:SceneModel,seconds:number) {
     const view=lens.orbit ? camera({...lens,yaw:lens.yaw+seconds*lens.orbit}) : fixed;
     flushSync(()=>root.render(<DiagramInk value={ink}><FullDetail value={full}>
-      <svg width={width} height={height} viewBox={[-w,-h,w*2,h*2].join(" ")}>
+      <svg width={pixels.width} height={pixels.height} viewBox={[-w,-h,w*2,h*2].join(" ")}>
         <Diagram model={p} clock={clock} lens={view}/>
       </svg>
     </FullDetail></DiagramInk>));
@@ -39,7 +40,7 @@ export function frames({sphere:{width,height},model,lens,ink,full}:Shot) {
     const raw=serializer.serializeToString(svg).replaceAll("var(--ink)",ink.ink);
     image.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(raw);
     await image.decode();
-    ctx.drawImage(image,0,0);
+    ctx.drawImage(image,0,0,width,height);
     for (const {x,y,text} of tags) label(ctx,text,width/2+x*scale,height/2+y*scale,(pair?13:10)*scale,ink.ink);
   }
   return {paint,dispose:()=>root.unmount()};

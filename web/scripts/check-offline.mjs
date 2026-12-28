@@ -60,6 +60,8 @@ try {
   await animation.press("Enter");
   await button("Focus mode").click();
   await button("Export GIF").click();
+  await expect(page.getByLabel("GIF resolution")).toHaveValue("2");
+  await page.getByLabel("GIF resolution").selectOption("1");
   await expect(page.getByLabel("Include waveforms")).toBeChecked();
   const download = page.waitForEvent("download");
   await button("Download GIF").click();

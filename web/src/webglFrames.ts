@@ -10,7 +10,7 @@ import { label } from "./renderGif";
 
 // Separate scene and playback clock. Sampling a GIF must never run the
 // live scoring callbacks, move the user's camera, or reveal a level result.
-export function frames({sphere:{width,height},model,lens,ink,full}:Shot) {
+export function frames({sphere:{width,height},model,lens,ink,full}:Shot,pixelRatio:number) {
   const pair="bases" in model;
   const cinematic="cinematic" in model && model.cinematic;
   const radius=pair ? Math.min(width/6.09,height/3.06) : Math.min(width,height)/(cinematic?2.78:2.9);
@@ -20,6 +20,7 @@ export function frames({sphere:{width,height},model,lens,ink,full}:Shot) {
   camera.updateProjectionMatrix();
   const scene=new T.Scene();
   const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
+  renderer.setPixelRatio(pixelRatio);
   renderer.setSize(width,height,false);
   const diagram=pair ? undefined : figure(scene,ink);
   const group=new T.Group();
@@ -48,7 +49,7 @@ export function frames({sphere:{width,height},model,lens,ink,full}:Shot) {
       else if (!("preview" in p)) game!.update(p,0,camera,true);
     }
     renderer.render(scene,camera);
-    ctx.drawImage(renderer.domElement,0,0);
+    ctx.drawImage(renderer.domElement,0,0,width,height);
     tags.draw(camera);
     for (const tag of host.querySelectorAll<HTMLElement>(".plotLabel:not([hidden])")) {
       label(ctx,tag.dataset.label!,parseFloat(tag.style.left)*width/100,parseFloat(tag.style.top)*height/100,
