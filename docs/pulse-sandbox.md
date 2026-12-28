@@ -28,7 +28,9 @@ For any duration $T$ in seconds, choose $\omega_0/(2\pi)$ equal to $15/T$ Hz for
 
 ## Editing and playback
 
-- Use **Freehand**, **Line**, **Rectangle** or **Erase** in either direction. **Snap** rounds drawn amplitudes to 16 equal steps from zero to each edge of the plot. At ±1 the steps are 0.0625 apart. Hover over **Snap** for the current step. One stroke is one undo. Escape cancels a stroke.
+- Use **Freehand**, **Line**, **Rectangle** or **Erase** in either direction. One stroke is one undo. Escape cancels a stroke.
+- Enable **Snap** to draw repeatable amplitudes. Select the step beside it and choose **0.1**, **0.25** or **0.5**, or enter a custom step and press **Set**. With **0.25**, try drawing rectangles at +1, −0.5 and +0.75. In Hz mode you can enter a frequency such as **250 Hz**. Each mode remembers its step during the session.
+- While you draw, faint lines mark the available levels and a stronger line tracks your value. For very fine steps only a subset of lines is shown. The up and down keys move to the next level. Changing Snap leaves existing samples untouched.
 - Focus a row with Tab. Left and right choose samples, up and down adjust the amplitude, and Delete zeros the sample. Use Home and End for the first and last sample. Ctrl or ⌘ with Z undoes an edit. Add Shift to redo.
 - Set 2–1,024 samples. Regridding averages over the new time cells to preserve each component's area. Noncommuting rotations can still yield a different final state. The vertical range expands to show a larger waveform or pin.
 - Open **Sample editor and transforms** for exact numeric entries, smoothing, scaling, time reversal, sign inversion and clearing. Press Enter or leave a numeric field to commit. Choose one channel or all three. All presets are editable.

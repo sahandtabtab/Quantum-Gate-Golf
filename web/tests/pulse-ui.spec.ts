@@ -99,6 +99,7 @@ test("mobile touch input, full member restoration and SVG fallback",async({brows
   await page.getByLabel("Ensemble errors").selectOption("both");
   await page.getByLabel("Inspect member").check();
   await enter(page,"Member number","54");
+  await page.getByLabel("Snap",{exact:true}).check();
   await page.evaluate(()=>window.scrollTo(0,0));
   const rect=(await track(page,"z").boundingBox())!;
   const session=await page.context().newCDPSession(page);
@@ -109,10 +110,12 @@ test("mobile touch input, full member restoration and SVG fallback",async({brows
   await touch("touchMove",.95);
   await expect(page.locator(".pulseLegend")).toContainText(/Mean · 2[56]/);
   await expect(page.locator(".pulseViewport")).toBeInViewport({ratio:.98});
+  await expect(track(page,"z").locator(".snapGuides")).toBeVisible();
   await touch("touchEnd",0);
+  await expect(page.locator(".snapGuides")).toHaveCount(0);
   await expect(page.locator(".pulseLegend")).toContainText("Mean · 401");
   await expect(page.locator(".pulseLegend")).toContainText("#54");
-  expect((await current(page)).fields[105][2]).toBeGreaterThan(0);
+  expect((await current(page)).fields[105][2]).toBeCloseTo(.75*2*Math.PI*10000);
   await expect(page.locator(".pulseViewport .fallbackArrow")).toHaveCount(2);
   await press(page,"Lab frame");
   await press(page,"Extended HUD");
@@ -265,10 +268,11 @@ test("simple controls, amplitude snapping and prefixed settings in Extended HUD"
   await press(page,"Close dialog");
   const toggles=page.locator(".penBar input[type=checkbox]");
   await expect(toggles).toHaveCount(3);
-  await expect(toggles.first()).toHaveAttribute("title",/0\.0625/);
+  await expect(toggles.first()).toHaveAttribute("title",/0\.25/);
+  await expect(toggles.first()).not.toBeChecked();
   await toggles.first().check();
   await track(page,"y").press("ArrowUp");
-  expect((await current(page)).fields[0][1]).toBeCloseTo(2*Math.PI*10000/16);
+  expect((await current(page)).fields[0][1]).toBeCloseTo(2*Math.PI*10000/4);
   await expect(page.getByLabel("Pulse duration")).toHaveValue("50 µs");
   await enter(page,"Pulse duration","1500");
   await expect(page.getByLabel("Pulse duration")).toHaveValue("1.5 ms");
@@ -298,6 +302,46 @@ test("simple controls, amplitude snapping and prefixed settings in Extended HUD"
   await press(page,"Simple HUD");
   await expect(advanced).toHaveCount(0);
   expect((await current(page)).offset).toBeCloseTo(-2500*Math.PI);
+});
+
+test("snap presets, custom steps, temporary guides and separate frequency intervals",async({page})=>{
+  await open(page,true);
+  const initial=await current(page);
+  await page.getByLabel("Snap",{exact:true}).check();
+  await press(page,"Snap interval: 0.25");
+  await press(page,"0.1");
+  await press(page,"Snap interval: 0.1");
+  await press(page,"0.5");
+  await press(page,"Snap interval: 0.5");
+  const input=page.getByRole("textbox",{name:"Custom snap interval"});
+  await input.fill("0");
+  await expect(button(page,"Set")).toBeDisabled();
+  await enter(page,"Custom snap interval","0.2");
+  expect(await current(page)).toEqual(initial);
+  await press(page,"Rectangle");
+  const row=track(page,"y");
+  const box=(await row.boundingBox())!;
+  await page.mouse.move(box.x+.1*box.width,box.y+.78*box.height);
+  await page.mouse.down();
+  await page.mouse.move(box.x+.9*box.width,box.y+.78*box.height);
+  await expect(row.locator(".snapGuides")).toBeVisible();
+  await expect(page.locator(".snapGuides")).toHaveCount(1);
+  await page.mouse.up();
+  await expect(page.locator(".snapGuides")).toHaveCount(0);
+  expect((await current(page)).fields[120][1]).toBeCloseTo(-.6*2*Math.PI*10000);
+  await press(page,"Undo");
+  expect(await current(page)).toEqual(initial);
+  await press(page,"Extended HUD");
+  await press(page,"Edit fields");
+  await page.getByLabel("Field units").selectOption("direct");
+  await press(page,"Snap interval: 2.5 kHz");
+  await enter(page,"Custom snap interval","250 Hz");
+  await track(page,"z").press("Home");
+  await track(page,"z").press("ArrowUp");
+  expect((await current(page)).fields[0][2]).toBeCloseTo(2*Math.PI*250);
+  await page.getByLabel("Field units").selectOption("normalized");
+  await expect(button(page,"Snap interval: 0.2")).toBeVisible();
+  expect((await current(page)).fields[0][2]).toBeCloseTo(2*Math.PI*250);
 });
 
 test("animation duration fixes the clock even for 500 turns, loop and replay",async({page})=>{

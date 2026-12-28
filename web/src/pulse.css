@@ -95,6 +95,22 @@
 .penBar label, .pulseTransport label { color:var(--muted); }
 .pulseGuides { display:flex; align-items:center; gap:clamp(12px,1.5vw,28px); min-height:30px; }
 .pulseGuides label { cursor:pointer; white-space:nowrap; min-height:30px; }
+.snapControl { position:relative; display:flex; align-items:center; gap:4px; }
+.snapPicker > button { gap:1px; font-size:inherit; }
+.snapPicker > button span { max-width:6em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.snapPicker > button svg { transform:rotate(90deg); }
+.snapPicker > button[aria-expanded=true] svg { transform:rotate(-90deg); }
+.snapPicker form {
+  position:absolute; z-index:5; left:0; bottom:calc(100% + 5px);
+  display:grid; gap:10px; width:258px; padding:14px;
+  border:1px solid var(--line); border-radius:6px;
+  color:var(--ink); background:var(--panel);
+  box-shadow:0 6px 22px #0001; font-size:14px;
+}
+.snapPicker form input { flex:1; }
+.snapPicker form input[aria-invalid=true] { border-color:var(--warm); }
+.snapPicker .pulseChips button { white-space:nowrap; font-size:13px; }
+.snapGuides { pointer-events:none; }
 .pulseUnits { color:var(--muted); font-size:13px; padding-block: 5px 7px; }
 .waveRow, .pulseTime {
   display:grid; align-items:center;
@@ -188,7 +204,7 @@
   .pulseLab .penBar label { gap:5px; }
   .animationDuration span span { display:none; }
 }
-@container pulse-bench (max-width:810px) {
+@container pulse-bench (max-width:905px) {
   .pulseLab .penBar { display:grid; grid-template-columns:1fr auto auto; gap:0 16px; }
   .penBar .pulseGuides { grid-area:2/1/3/-1; justify-content:center; gap:clamp(12px,4vw,38px); }
 }
@@ -233,6 +249,8 @@
   .penBar .row { justify-content:start; gap:7px; }
   .penBar .pinWave { justify-self:end; }
   .penBar .pulseGuides { grid-row:3; justify-content:space-between; gap:4px; }
+  .penBar .pulseGuides:has(.snapPicker) { font-size:12px; }
+  .penBar .pulseGuides:has(.snapPicker) label { gap:4px; }
   .waveName { font-size:12px; }
   .waveRow output, .pulseUnits { font-size:11px; }
   .pulseLab .pulseTransport { font-size:12px; gap:7px; }
@@ -244,6 +262,8 @@
   .pulseTransport label { gap:4px; }
 }
 @media(max-width:360px) {
+  .penBar .pulseGuides:has(.snapPicker) { font-size:11px; }
+  .snapPicker > button span { max-width:4.6em; }
   .pulseLab .labBack { gap:4px; font-size:14px; }
   .pulseLab .tool { min-width:29px; }
   .pulseStage { font-size:12px; }

@@ -2,8 +2,8 @@ import { memo, useEffect, useRef, type PointerEvent } from "react";
 import { axes, clamp, TAU } from "./pulse";
 import { amplitude, quantity } from "./pulseUnits";
 import type { Vec3 } from "./quantum";
-import { extent, factor, type Wave } from "./pulseDraft";
-import { connect, type StrokePoint } from "./stroke";
+import { factor, type Wave } from "./pulseDraft";
+import { connect, snapAmplitude, snapLevels, type StrokePoint } from "./stroke";
 import { Tex } from "./Tex";
 
 export const pens = ["Freehand", "Line", "Rectangle", "Erase"] as const;
@@ -14,7 +14,7 @@ type Gesture = {
   u: number; raf: number; host: HTMLElement;
 };
 type Props = {
-  wave: Wave; pin?: Wave; u: number; pen: Pen; snap: boolean; visible: boolean[];
+  wave: Wave; pin?: Wave; u: number; pen: Pen; step: number; range: number; drawing: boolean; visible: boolean[];
   selected: number; locked: boolean;
   draw: (wave: Wave, u: number, k: number, done: boolean) => void;
   cancel: () => void;
@@ -39,9 +39,24 @@ const Steps = memo(function Steps({ fields, k, scale, ghost = false }:
   </svg>;
 });
 
-export default function WaveEditor({ wave, pin, u, pen, snap, visible, selected, locked, draw, cancel, seek, adjust }: Props) {
+// Use the waveform's ±48% vertical scale. For fine intervals draw only
+// every nth line, but always show the exact level under the pointer.
+function SnapGuides({step,range,value}:{step:number;range:number;value:number}) {
+  const count = snapLevels(range,step);
+  const stride = Math.max(1,Math.ceil(count/10));
+  let d = "";
+  for (let i=stride; i<=count; i+=stride) {
+    const y = 48*i*step/range;
+    d += "M0 "+y+"H1M0 "+(-y)+"H1";
+  }
+  return <svg className="snapGuides" aria-hidden="true" viewBox="0 -50 1 100" preserveAspectRatio="none">
+    <path d={d} opacity=".22" stroke="currentColor" vectorEffect="non-scaling-stroke"/>
+    <path d={"M0 "+(-48*value/range)+"H1"} opacity=".65" stroke="currentColor" vectorEffect="non-scaling-stroke"/>
+  </svg>;
+}
+
+export default function WaveEditor({ wave, pin, u, pen, step, range, drawing, visible, selected, locked, draw, cancel, seek, adjust }: Props) {
   const drag = useRef<Gesture | null>(null);
-  const range = extent(wave, pin);
   const n = wave.fields.length, index = Math.min(n-1,Math.floor(u*n));
   const cancelRef = useRef(cancel);
   cancelRef.current = cancel;
@@ -72,7 +87,8 @@ export default function WaveEditor({ wave, pin, u, pen, snap, visible, selected,
     if (!first && drag.current?.id !== e.pointerId) return;
     const host = e.currentTarget, box = host.getBoundingClientRect();
     const scale = drag.current?.scale ?? range * factor(wave,k);
-    const quantize = (v: number) => snap ? Math.round(v / scale * 16) / 16 * scale : v;
+    const increment = step * factor(wave,k);
+    const quantize = (v: number) => increment ? snapAmplitude(v,increment,scale) : v;
     const events = e.nativeEvent.getCoalescedEvents?.() ?? [];
     for (const event of events.length && !done ? events : [e.nativeEvent]) {
       const u = clamp((event.clientX-box.left) / box.width);
@@ -132,16 +148,20 @@ export default function WaveEditor({ wave, pin, u, pen, snap, visible, selected,
           onPointerCancel={e=>lost(e.pointerId)} onLostPointerCapture={e=>lost(e.pointerId)}
           onKeyDown={e=>{
             if (locked || !visible[k]) return;
-            const step = snap ? range/16 : range/(e.shiftKey ? 10 : 100);
             if (["ArrowLeft","ArrowRight","Home","End"].includes(e.key)) {
               const i = e.key === "Home" ? 0 : e.key === "End" ? n-1 : clamp(index+(e.key==="ArrowRight"?1:-1),0,n-1);
               seek((i+.5)/n,k);
             } else if (["ArrowDown","ArrowUp","Delete"].includes(e.key)) {
-              adjust(k,index,e.key==="Delete"?0:clamp(value+(e.key==="ArrowUp"?step:-step),-range,range)*factor(wave,k));
+              const direction = e.key==="ArrowUp"?1:-1;
+              const next = step ? snapAmplitude(value,step,range,direction)
+                : clamp(value+direction*range/(e.shiftKey ? 10 : 100),-range,range);
+              adjust(k,index,e.key==="Delete"?0:next*factor(wave,k));
             } else return;
             e.preventDefault();
           }}>
           {visible[k] ? <>
+            {drawing && k===selected && step>0 && pen!=="Erase" &&
+              <SnapGuides step={step} range={range} value={value}/>}
             {pin && <Steps fields={pin.fields} k={k} scale={scale} ghost />}
             <Steps fields={wave.fields} k={k} scale={scale} />
           </> : <small>Hidden</small>}

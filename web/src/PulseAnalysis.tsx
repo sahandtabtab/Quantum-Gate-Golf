@@ -171,8 +171,9 @@ export function PulseGuide() {
     <h3>Controls</h3>
     <p>Type a number in the displayed unit or include a unit, such as 2 ms or 500 Hz.
       Choose Extended HUD → Edit fields for field units, minimum range, resonance offset and channel switches.</p>
-    <p>Snap rounds the amplitudes you draw to 16 equal steps between zero and each edge of the plot.
-      At ±1 the step is 0.0625. Existing samples stay unchanged until you edit them.</p>
+    <p>Use Snap to draw repeatable pulse heights. Select the step beside Snap or enter a custom value.
+      A step of 0.25 lets you draw levels such as 0.5 and −0.75 exactly. Faint lines guide your stroke.
+      Existing samples stay unchanged until you edit them.</p>
     <p>Focus a waveform and use left and right to move, up and down to edit or Delete to zero a sample.
       Escape cancels a stroke. Ctrl or ⌘ with Z undoes it. Add Shift to redo. Space plays or pauses.
       Animation duration sets the viewing time for a full pass. Increase it to see fast precession more clearly.</p>

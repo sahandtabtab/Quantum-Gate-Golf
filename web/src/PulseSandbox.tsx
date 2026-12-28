@@ -6,7 +6,7 @@ import { Icon } from "./Icon";
 import { arrows, comparePulses, evolvePulse, field, polar, TAU, totalField, tracePulse,
   visibleTrace, type Evolution, type Pulse } from "./pulse";
 import { defaultWave, extent, useWaveDraft, type Wave } from "./pulseDraft";
-import { EnsembleSettings, Quantity, Settings, SampleTools, SpinSettings, WaveLibrary } from "./PulseControls";
+import { EnsembleSettings, Quantity, Settings, SampleTools, SnapPicker, SpinSettings, WaveLibrary } from "./PulseControls";
 import { Components, PulseAnalysis, PulseGuide } from "./PulseAnalysis";
 import { LarmorHz } from "./PulseMath";
 import WaveEditor, { pens, type Pen } from "./WaveEditor";
@@ -46,6 +46,8 @@ export default function PulseSandbox({options,change,exit,children,imported}: Pr
   const [selected, select] = useState(0);
   const [pen, tool] = useState<Pen>("Freehand");
   const [snap, snapping] = useState(false);
+  const [normalizedStep,setNormalizedStep] = useState(.25);
+  const [frequencyStep,setFrequencyStep] = useState<number>();
   const [picking, pick] = useState(false);
   const [focus, isolate] = useState<number>();
   const [member, inspect] = useState(-1);
@@ -81,10 +83,16 @@ export default function PulseSandbox({options,change,exit,children,imported}: Pr
   const b = totalField(field(wave,frame.index,spin),omega,frame.time);
   const magnitude = Math.hypot(...b);
   const direction = magnitude > 1e-10 ? b.map(v=>v/magnitude) as Vec3 : undefined;
-  const range = extent(wave,pin);
+  // Keep the amplitude scale fixed throughout a stroke, even when
+  // painting over the tallest sample. Direct mode stores steps in rad/s.
+  const extentBeforeStroke = extent(preview ? book.draft : wave,pin);
+  const base = wave.normalized ? 1 : TAU * 10 ** Math.floor(Math.log10(extentBeforeStroke/TAU));
+  const interval = wave.normalized ? normalizedStep : frequencyStep ?? base*.25;
+  const step = snap ? interval : 0;
+  const range = Math.max(extentBeforeStroke,step);
   const vector = direction?.map(x=>x*.95*magnitude/(Math.max(trace.peak,magnitude))) as Vec3 | undefined;
-  const snapHint = "Round drawn amplitudes to steps of "+amplitude(range/16,wave.normalized)+
-    " (16 equal steps from zero to the top of the plot).";
+  const snapHint = "Draw repeatable pulse heights by rounding to steps of "+amplitude(interval,wave.normalized)+
+    ". Choose the step next to Snap when enabled.";
   function move(t: number) {
     playhead.current = t;
     position(t);
@@ -226,8 +234,12 @@ export default function PulseSandbox({options,change,exit,children,imported}: Pr
               {pens.map(name=><button key={name} aria-pressed={pen===name} onClick={()=>tool(name)}>{name}</button>)}
             </div>
             <div className="pulseGuides">
-              <label title={snapHint}><input type="checkbox" title={snapHint} aria-description={snapHint}
-                checked={snap} onChange={e=>snapping(e.target.checked)}/> Snap</label>
+              <div className="snapControl" inert={!!preview}>
+                <label title={snapHint}><input type="checkbox" title={snapHint} aria-description={snapHint}
+                  checked={snap} onChange={e=>snapping(e.target.checked)}/> Snap</label>
+                {snap && <SnapPicker key={String(wave.normalized)} step={step} base={base} normalized={wave.normalized}
+                  choose={wave.normalized?setNormalizedStep:setFrequencyStep}/>}
+              </div>
               <label><input type="checkbox" checked={arrow} onChange={e=>showField(e.target.checked)}/> Field vector</label>
               <label><input type="checkbox" checked={axis} onChange={e=>guide(e.target.checked)}/> Rotation axis</label>
             </div>
@@ -247,7 +259,8 @@ export default function PulseSandbox({options,change,exit,children,imported}: Pr
             </button>
             <span>Sample {frame.index+1} / {wave.fields.length}</span>
           </div>
-          <WaveEditor wave={wave} pin={pin} u={u} pen={pen} snap={snap} visible={visible} selected={selected}
+          <WaveEditor wave={wave} pin={pin} u={u} pen={pen} step={step} range={range} drawing={!!preview}
+            visible={visible} selected={selected}
             locked={replay} draw={draw} cancel={()=>setPreview(undefined)} seek={seek} adjust={adjust}/>
           <div className="pulseTime">
             <span>0</span>

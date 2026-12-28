@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
 import { Tex } from "./Tex";
 import { axes, clamp, presets, resample, shape, TAU, type Preset } from "./pulse";
 import { factor, representation, setMultiplier, type Wave, type useWaveDraft } from "./pulseDraft";
 import { B, channel } from "./WaveEditor";
-import { parseQuantity, pulseTime, quantity, type Unit } from "./pulseUnits";
+import { amplitude, parseQuantity, pulseTime, quantity, type Unit } from "./pulseUnits";
 import type { Vec3 } from "./quantum";
 
 type NumericProps = {
@@ -59,6 +59,66 @@ export function Quantity({name,value,set,unit,min=-1e9,max=1e9}:NumericProps & {
 // Stored samples, offsets and ranges keep their angular units for simulation.
 function Frequency({value,set,...props}:NumericProps) {
   return <Quantity {...props} unit="Hz" value={value/TAU} set={hz=>set(hz*TAU)}/>;
+}
+
+export function SnapPicker({step,base,normalized,choose}: {
+  step:number; base:number; normalized:boolean; choose:(step:number)=>void;
+}) {
+  const [open,show] = useState(false);
+  const [text,setText] = useState("");
+  const host = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const format = (value:number)=>amplitude(value,normalized);
+  const custom = normalized ? Number(text) : parseQuantity(text,"Hz",0);
+  const valid = custom!==undefined && custom>=1e-9 && custom<=(normalized?1e6:1e9);
+
+  useEffect(()=>{
+    if (!open) return;
+    function dismiss(e:Event) {
+      if (!host.current?.contains(e.target as Node)) show(false);
+    }
+    document.addEventListener("pointerdown",dismiss);
+    document.addEventListener("focusin",dismiss);
+    return ()=>{
+      document.removeEventListener("pointerdown",dismiss);
+      document.removeEventListener("focusin",dismiss);
+    };
+  },[open]);
+  function close() {
+    show(false);
+    trigger.current?.focus({preventScroll:true});
+  }
+  function apply(value:number) {
+    choose(value);
+    close();
+  }
+  return <div className="snapPicker" ref={host} onKeyDown={e=>{
+    if (open && e.key==="Escape") { e.stopPropagation(); close(); }
+  }}>
+    <button ref={trigger} className="pulseLink" aria-label={"Snap interval: "+format(step)}
+      aria-expanded={open} title={"Change the amplitude step ("+format(step)+")"} onClick={()=>{setText("");show(!open);}}>
+      <span>{format(step)}</span><Icon name="right" size={12}/>
+    </button>
+    {open && <form aria-label="Snap interval" onSubmit={e=>{
+      e.preventDefault();
+      if (valid) apply(normalized?custom:custom*TAU);
+    }}>
+      <strong>Amplitude step</strong>
+      <div className="pulseChips">
+        {[.1,.25,.5].map(f=>{
+          const v = base*f;
+          return <button key={f} type="button" aria-pressed={Math.abs(step/v-1)<1e-12}
+            onClick={()=>apply(v)}>{format(v)}</button>;
+        })}
+      </div>
+      <div className="pulseLine">
+        <input type="text" aria-label="Custom snap interval" spellCheck={false}
+          placeholder={normalized?"Custom step":"Custom step (Hz)"} value={text}
+          onChange={e=>setText(e.target.value)} aria-invalid={!!text && !valid}/>
+        <button className="pulseLink" disabled={!valid}>Set</button>
+      </div>
+    </form>}
+  </div>;
 }
 
 type Change = (updates: Partial<Wave>) => void;

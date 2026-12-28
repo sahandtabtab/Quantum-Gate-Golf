@@ -3,8 +3,19 @@ import { EXPERIMENTS, simulateExperiment, waveformGate } from "../src/dynamics";
 import { blochVector, rotateBlochVector, type Vec3 } from "../src/quantum";
 import { comparePulses, evolvePulse, field, importPulse, initialPulse, members, resample,
   response, shape, spinor, TAU, totalField, tracePulse, unitary, visibleTrace, type Pulse } from "../src/pulse";
-import { connect } from "../src/stroke";
+import { connect, snapAmplitude } from "../src/stroke";
 import { frequency, parseQuantity, pulseTime, quantity } from "../src/pulseUnits";
+
+test("snap amplitudes symmetrically and step from off-grid samples without skipping levels",()=>{
+  for (const sign of [1,-1]) {
+    expect(snapAmplitude(sign*.15,.1,1)).toBeCloseTo(sign*.2);
+    expect(snapAmplitude(sign*.049,.1,1)).toBe(0);
+    expect(snapAmplitude(sign*1,.3,1)).toBeCloseTo(sign*.9);
+    expect(snapAmplitude(sign*.29,.1,.3,sign)).toBeCloseTo(sign*.3);
+    expect(snapAmplitude(sign*.3,.1,1,sign)).toBeCloseTo(sign*.4);
+    expect(snapAmplitude(sign*.29,.1,1,-sign)).toBeCloseTo(sign*.2);
+  }
+});
 
 test("adaptive units round trip across prefixes and preserve the displayed unit while editing",()=>{
   expect(pulseTime(50e-6/256)).toBe("195.31 ns");
