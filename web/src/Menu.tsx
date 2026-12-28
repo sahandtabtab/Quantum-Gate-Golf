@@ -40,7 +40,7 @@ type MenuProps = Preferences & {
   today: number;
   daily: DailyRecord | null;
   startPuzzle: (id: string) => void;
-  explore: (pulse: Pulse) => void;
+  explore: (pulse?: Pulse) => void;
   startSandbox: (gates?:string[]) => void;
   startDaily: () => void;
   startRush: () => void;
@@ -64,16 +64,17 @@ export default function Menu(props: MenuProps) {
     exit: () => { launch(null); window.scrollTo(0, 0); },
   };
 
-  if (watch) return <Showcase initialChapter={chapter} pair={()=>{
+  const activities = {
+    sandbox: startSandbox,
+    pulse: () => props.explore(),
+    lab: (mode: ExperimentMode | "pairs", id: string) => {
       show(false);
       select(null);
-      openLab("pairs", PAIR_PUZZLES[0].id);
-    }} options={options} change={change} exit={()=>show(false)} sandbox={startSandbox}
-    experiment={item=>{
-      show(false);
-      select(null);
-      openLab(item.mode, item.id);
-    }} />;
+      openLab(mode, id);
+    },
+  };
+  if (watch) return <Showcase initialChapter={chapter} activities={activities}
+    options={options} change={change} exit={()=>show(false)} />;
   if (mode === "detective") return <Detective {...shared} />;
   if (mode === "pairs") return <PairLab initialId={featured} {...shared} />;
   if (mode) return <Lab explore={props.explore} initialId={featured} initialMode={mode} {...shared} />;
@@ -135,7 +136,7 @@ export default function Menu(props: MenuProps) {
             <Tex source={String.raw`\textcolor{${ink.probes[0]}}{|\psi\rangle} = \cos\frac{\textcolor{${ink.target}}{\theta}}{2}|0\rangle + e^{i\textcolor{${ink.phase}}{\phi}}\sin\frac{\textcolor{${ink.target}}{\theta}}{2}|1\rangle`}>|ψ⟩ = cos(θ/2)|0⟩ + exp(iφ) sin(θ/2)|1⟩</Tex>
           </div>
           <div className="modelLabel">Drag to orbit</div>
-        </section> : <MenuShowcase chapter={chapter} select={setChapter} />}
+        </section> : <MenuShowcase chapter={chapter} select={setChapter} activities={activities} />}
         {selected ? <Course mode={selected} progress={progress} start={startPuzzle} /> :
           <section className="menuIndex" aria-label="Game modes">
             <div className="intro">

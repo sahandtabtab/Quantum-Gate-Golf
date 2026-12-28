@@ -1,6 +1,6 @@
 import { Tex, prose } from "./Tex";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { EXPERIMENTS, simulateExperiment, type Experiment } from "./dynamics";
+import { EXPERIMENTS, simulateExperiment, type ExperimentMode } from "./dynamics";
 import { blochVector, sequenceStates, smoothstep, stateFromBloch } from "./quantum";
 import { Icon } from "./Icon";
 import { PAIR_SANDBOX, simulatePair } from "./pairs";
@@ -61,17 +61,32 @@ const exhibits = [
   { title: "Sketch a waveform. See the evolution", focus: "Pulse sandbox", duration: 14500, experiment: "pulse", pulses: [], story: [] },
   { title: "Spin echo", focus: "Static detuning", duration: 10300, experiment: "echo-static", pulses: ["WAIT","X180","WAIT"],
     story: ["401 spins start together. Small frequency differences pull them apart.", "A half-turn about x reverses the order of their phases.", "The faster spins catch up again. The signal returns."] },
-  { title: "The hidden sign", focus: "Interference", duration: 11800, experiment: "phase-bright", pulses: ["X180","X180","X180","X180"],
+  // Show both turns, then let players try the first turn in the matching mission.
+  { title: "The hidden sign", focus: "Interference", duration: 11800, experiment: "phase-bright", mission: "phase-dark", pulses: ["X180","X180","X180","X180"],
     story: ["The input splits into two paths. One keeps the spin at |0⟩. The sphere shows the spin on the other path.", "After 360° the Bloch vector returns, but the spinor has changed sign. The dark port lights up.", "Keep turning to 720°. The sign is restored and the bright port fills again."] },
   { title: "Off resonance", focus: "Ensemble control", duration: 11200, experiment: "ensemble-detuning", pulses: ["Y90","X180","Y180","YM90"],
     story: ["One field drives 401 spins with different detunings.", "Each spoke follows one sample of the frequency spread.", "Watch the central spin reach the south pole while its neighbours fall short."] },
 ];
 
+type Activities = {
+  lab: (mode: ExperimentMode | "pairs", id: string) => void;
+  sandbox: (gates: string[]) => void;
+  pulse: () => void;
+};
+
 // The menu and full player sample the same unitary or experiment at the
 // same instant. Only the full player owns audio and keyboard shortcuts.
-function useExhibit(chapter: number, time: number, playing: boolean, exportable=false) {
+function useExhibit(chapter: number, time: number, playing: boolean, activities: Activities, exportable=false) {
   const exhibit=exhibits[chapter];
   const item=EXPERIMENTS.find(exp=>exp.id===exhibit.experiment);
+  function launch() {
+    if (item) return activities.lab(item.mode, exhibit.mission ?? item.id);
+    if (exhibit.experiment==="pair") return activities.lab("pairs","pair-bell");
+    if (exhibit.experiment==="pulse") return activities.pulse();
+    activities.sandbox(sequence);
+  }
+  const title = <button className="exhibitTitle" onClick={launch} aria-label={"Play "+exhibit.title}
+    title={item || exhibit.experiment==="pair" ? "Try in lab" : "Try in sandbox"}>{exhibit.title}</button>;
   const run=useMemo(()=>item&&simulateExperiment(item,exhibit.pulses),[item,exhibit]);
   function at(time:number):SceneModel {
     const t=Math.min(1,time/.89);
@@ -116,15 +131,15 @@ function useExhibit(chapter: number, time: number, playing: boolean, exportable=
     {!linked && !frame && sequence.map((gate,j)=><b key={j} className={i===j?"on":""}><Tex>{gate}</Tex></b>)}
   </div>;
   const pulse = "pulse" in model ? pulseExhibit(time,model.progress) : undefined;
-  return {exhibit,item,linked,scene,readout:pulse?.readout ?? readout,
+  return {exhibit,item,linked,scene,title,launch,readout:pulse?.readout ?? readout,
     caption,story:pulse?.story ?? prose(exhibit.story[caption]),ports,frame,motion,t};
 }
 
-export function MenuShowcase({chapter,select}: {chapter:number;select:(i:number)=>void}) {
+export function MenuShowcase({chapter,select,activities}: {chapter:number;select:(i:number)=>void;activities:Activities}) {
   const [time,setTime]=useState(.215);
   const clock=useRef(time);
   const [playing,play]=useState(()=>!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const {scene,readout,exhibit,story}=useExhibit(chapter,time,playing);
+  const {scene,readout,exhibit,story,title}=useExhibit(chapter,time,playing,activities);
 
   function jump(next:number) {
     const index = (next+exhibits.length)%exhibits.length;
@@ -160,8 +175,8 @@ export function MenuShowcase({chapter,select}: {chapter:number;select:(i:number)
           <button aria-label="Previous preview" onClick={()=>jump(chapter-1)}><Icon name="left" size={16}/></button>
           <button className="previewPlay" aria-label={playing?"Pause preview":"Play preview"} onClick={()=>play(!playing)}>
             <Icon name={playing?"pause":"play"} size={16}/>
-            {exhibit.title}
           </button>
+          {title}
           <button aria-label="Next preview" onClick={()=>jump(chapter+1)}><Icon name="right" size={16}/></button>
         </div>
         {readout}
@@ -173,21 +188,19 @@ export function MenuShowcase({chapter,select}: {chapter:number;select:(i:number)
 
 type Props = Preferences & {
   initialChapter: number;
-  pair: () => void;
+  activities: Activities;
   exit: () => void;
-  experiment: (item: Experiment) => void;
-  sandbox: (gates:string[]) => void;
 };
 
 // The gallery has its own transport. Seeking or looping never launches a
 // scored run, reveals a solution in the editor or changes stored progress.
-export default function Showcase({exit,experiment,sandbox,options,change,pair,initialChapter}:Props) {
+export default function Showcase({exit,activities,options,change,initialChapter}:Props) {
   const [chapter,select]=useState(initialChapter);
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const [time,setTime]=useState(reduced && exhibits[initialChapter].experiment === "pulse" ? .8 : 0);
   const [playing,play]=useState(!reduced);
   const clock=useRef(time);
-  const {exhibit,item,linked,scene,readout,caption,story,ports,frame,motion,t}=useExhibit(chapter,time,playing,true);
+  const {exhibit,item,linked,scene,title,launch,readout,caption,story,ports,frame,motion,t}=useExhibit(chapter,time,playing,activities,true);
 
 
   function seek(t:number) {
@@ -245,7 +258,7 @@ export default function Showcase({exit,experiment,sandbox,options,change,pair,in
             onClick={()=>change({...options,sound:!options.sound})}>
             <Icon name={options.sound?"sound":"muted"}/>
           </button>
-          {exhibit.experiment !== "pulse" && <button className="quiet" onClick={()=>linked ? pair() : item ? experiment(item) : sandbox(sequence)}>
+          {exhibit.experiment !== "pulse" && <button className="quiet" onClick={launch}>
             {item || linked ? "Try in lab" : "Try in sandbox"} <Icon name="arrow" size={16} />
           </button>}
         </div>
@@ -256,7 +269,7 @@ export default function Showcase({exit,experiment,sandbox,options,change,pair,in
         </div>
         <section className="exhibitCopy" key={chapter}>
           <small className="eyebrow">0{chapter+1} &nbsp; / &nbsp; {exhibit.focus}</small>
-          <h1>{exhibit.title}</h1>
+          <h1 aria-label={exhibit.title}>{title}</h1>
           <p key={caption}>{story}</p>
           {readout}
         </section>

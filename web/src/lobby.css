@@ -423,7 +423,8 @@ button, .row, .tools { display: inline-flex; align-items: center; justify-conten
   gap: 6px;
 }
 .homeCaption button { min-width: 36px; min-height: 36px; color: var(--muted); }
-.homeCaption .previewPlay { color: var(--ink); font-size: clamp(17px,1.4vw,22px); gap: 10px; }
+.homeCaption .row { gap: 2px; max-width: 100%; }
+.homeCaption .exhibitTitle { color: var(--ink); font-size: clamp(17px,1.4vw,22px); padding-inline: 5px; }
 .homeCaption .previewPlay svg, .homeCaption button:hover { color: var(--cyan); }
 .homeCaption .demonstration { justify-content: center; font-size: 14px; min-height: 27px; }
 .homeCaption .demonstration b { padding: 4px 7px; border-color: transparent; }
@@ -445,7 +446,7 @@ button, .row, .tools { display: inline-flex; align-items: center; justify-conten
   .lobby .homeShow { inset: auto; height: clamp(286px,38svh,395px); }
   .homeStage { inset: -3% 0 13%; }
   .homeCaption { bottom: 1%; gap: 0; }
-  .homeCaption .previewPlay { font-size: 15px; }
+  .homeCaption .exhibitTitle { font-size: 15px; }
   .homeCaption p, .homeCaption .demonstration { display: none; }
   .menuIndex { padding-top: 10px; }
   .minimal .modeEntry { min-height: 47px; }

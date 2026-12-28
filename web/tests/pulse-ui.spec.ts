@@ -166,7 +166,7 @@ test("Pulse control transfer retains the edited mission, stored result and separ
   await expect(sample()).toHaveAttribute("aria-valuenow","0.125");
 });
 
-test("pulse exhibit uses the shared carousel with no launch action and four persistent palettes",async({page})=>{
+test("pulse exhibit uses the shared carousel with a clickable title and four persistent palettes",async({page})=>{
   await page.emulateMedia({reducedMotion:"reduce"});
   await page.goto("/");
   await press(page,"Settings");
@@ -181,6 +181,7 @@ test("pulse exhibit uses the shared carousel with no launch action and four pers
   await expect(page.locator(".pulseDemo")).toContainText("Pulse sandbox");
   await press(page,"Watch showcase");
   await expect(page.getByRole("heading",{name:"Sketch a waveform. See the evolution"})).toBeVisible();
+  await expect(button(page,"Play Sketch a waveform. See the evolution")).toBeVisible();
   await expect(page.getByRole("button",{name:/Try in/})).toHaveCount(0);
   const slider=page.getByRole("slider",{name:"Showcase timeline"});
   await slider.fill("0.33");

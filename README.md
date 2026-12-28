@@ -6,7 +6,7 @@ A quantum puzzle game about reaching a target in as few gates as possible. It ru
 
 ![Qubit Golf in the default minimal view](docs/qubit-golf.jpg)
 
-The home screen cycles through six live simulations. Use the arrows to choose one, or pause and drag the sphere to examine a path. **Watch showcase** opens the selected demonstration with a timeline and explanation. The third demonstration, **Sketch a waveform. See the evolution**, shows the same inversion tracing a meridian and then a spiral.
+The home screen cycles through six live simulations. Use the arrows to choose one, or pause and drag the sphere to examine a path. **Watch showcase** opens the selected demonstration with a timeline and explanation. Click the animation title in either view to try the activity in its lab or sandbox. The third demonstration, **Sketch a waveform. See the evolution**, shows the same inversion tracing a meridian and then a spiral.
 
 **Game modes** lists three courses and six labs. The progress counter covers 60 challenges, with 31 course levels and 29 lab missions. Course levels unlock in sequence. You can try any lab immediately. **Continue** remembers where you were playing.
 

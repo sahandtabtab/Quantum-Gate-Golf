@@ -56,17 +56,58 @@ test("the home preview respects reduced motion and opens the selected demonstrat
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const button = (name: string) => page.getByRole("button", { name, exact: true });
-  await expect(button("Play preview")).toHaveText("Three probes");
+  const title = page.locator(".homeCaption .exhibitTitle");
+  await expect(button("Play preview")).toBeVisible();
+  await expect(title).toHaveText("Three probes");
   await button("Next preview").click();
-  await expect(button("Play preview")).toHaveText("Entanglement");
+  await expect(title).toHaveText("Entanglement");
   await expect(page.getByTestId("pair-scene").locator("canvas")).toBeVisible();
   await button("Next preview").click();
-  await expect(button("Play preview")).toHaveText("Sketch a waveform. See the evolution");
+  await expect(title).toHaveText("Sketch a waveform. See the evolution");
   await button("Next preview").click();
-  await expect(button("Play preview")).toHaveText("Spin echo");
+  await expect(title).toHaveText("Spin echo");
   await button("Watch showcase").click();
   await expect(page.getByRole("heading", { name: "Spin echo" })).toBeVisible();
 });
+
+const activities = [
+  ["Three probes", "Unitary probes"],
+  ["Entanglement", "Shared fate"],
+  ["Sketch a waveform. See the evolution", "Pulse sandbox"],
+  ["Spin echo", "Spin echo"],
+  ["The hidden sign", "The hidden sign"],
+  ["Off resonance", "Off resonance"],
+];
+
+for (const [index, [title, destination]] of activities.entries()) {
+  test(`the menu and Showcase titles open ${destination}`, async ({page}) => {
+    await page.emulateMedia({reducedMotion:"reduce"});
+    const button = (name:string) => page.getByRole("button",{name,exact:true});
+    for (const full of [false, true]) {
+      await page.setViewportSize(full ? {width:1280,height:800} : {width:360,height:740});
+      await page.goto("/");
+      if (full) {
+        await button("Watch showcase").click();
+        await button(title).click();
+      } else {
+        for (let i=0; i<index; i++) await button("Next preview").click();
+      }
+      const launch = button("Play "+title);
+      await expect(launch).toBeInViewport();
+      await launch.click();
+      await expect(launch).toHaveCount(0);
+      if (destination==="Unitary probes") {
+        await expect(page.getByLabel("Sandbox unitary probes")).toBeVisible();
+        await expect(page.getByText("8/32")).toBeVisible();
+      } else if (destination==="Pulse sandbox") {
+        await expect(button("Pulse sandbox")).toHaveAttribute("aria-pressed","true");
+        await expect(button("Main menu")).toBeVisible();
+      } else {
+        await expect(page.getByRole("heading",{name:destination,exact:true})).toBeVisible();
+      }
+    }
+  });
+}
 
 for (const fallback of [false, true]) {
   test(`Three probes shows its coordinate frame in the menu and showcase (${fallback ? "SVG" : "WebGL"})`, async ({ page }) => {

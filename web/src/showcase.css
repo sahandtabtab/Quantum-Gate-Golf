@@ -12,6 +12,8 @@
 .exhibit { flex: 1; min-height: 400px; display: flex; align-items: center; position: relative; }
 .exhibitStage { position: absolute; inset: -9% -10% -9% 29%;  }
 .exhibitCopy { position: relative; pointer-events: none; width: 34%; }
+.exhibitCopy .exhibitTitle { display: inline; pointer-events: auto; letter-spacing: inherit; text-align: inherit; }
+.exhibitTitle:is(:hover,:focus-visible) { text-decoration: underline; text-decoration-thickness: .055em; text-underline-offset: .15em; }
 .exhibitCopy h1 { font-size: clamp(44px,5.6vw,98px); letter-spacing: -.015em; line-height: .98; margin: 19px 0 26px; font-weight: 400; }
 .exhibitCopy p { font-size: clamp(16px,1.5vw,23px); color: light-dark(#465a68, #b1c6d4); line-height: 1.45; min-height: 6.6em; max-width: 20em; }
 .exhibitCopy,.exhibitCopy p,.exhibitStage { animation: showcaseCut .45s ease-out; }
@@ -70,7 +72,7 @@
 .homeCaption .pulseDemo { justify-content: center; }
 .homeCaption .demoWave svg { height: 35px; }
 .homeShow:has(.pulseDemo) .homeStage { bottom: 21%; }
-.homeShow:has(.pulseDemo) .previewPlay { text-wrap: balance; }
+.homeShow:has(.pulseDemo) .exhibitTitle { text-wrap: balance; }
 .exhibitCopy:has(.pulseDemo) h1 {
   font-size: clamp(32px, min(3.5vw, 7svh), 68px);
   line-height: 1.04;
