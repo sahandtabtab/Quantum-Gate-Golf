@@ -170,8 +170,8 @@ test("reordering and replacing a full circuit leave the played sequence availabl
   await expect(page.getByText("Draft changed")).toBeVisible();
   await button(page, "Undo").click();
   await expect(button(page, "Next")).toBeVisible();
-  await button(page, "Remove gate").click();
-  await button(page, "Remove gate").click();
+  await columns.first().dragTo(page.locator(".pairPalette"));
+  await columns.first().dragTo(page.locator(".pairPalette"));
   await expect(button(page, "Clear circuit")).toBeEnabled();
   expect(await probabilities(page)).toEqual(even);
   await button(page, "Clear circuit").click();

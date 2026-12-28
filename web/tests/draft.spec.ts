@@ -13,7 +13,8 @@ test("a missed full draft can be corrected in place without overwriting the repl
   await button(page, /^X /).click();
   await expect(button(page, /^H /)).toBeDisabled();
   await button(page, "RUN").click();
-  await expect(page.getByText("Replace gate 1")).toBeVisible({ timeout: 9000 });
+  await expect(button(page, /^H /)).toHaveAttribute("aria-description","Replace gate 1", { timeout: 9000 });
+  await expect(page.getByText("Replace gate 1")).toHaveCount(0);
   await button(page, /^H /).click();
   await expect(button(page, "Gate 1: H")).toBeVisible();
   await expect(page.getByText("Solved", { exact: true })).toHaveCount(0);
@@ -39,8 +40,8 @@ test("reorder, remove and reset have reversible wire history on a narrow phone",
   await button(page, /^H /).click();
   await button(page, /^X /).click();
   await button(page, "Gate 2: X").dragTo(button(page, "Gate 1: H"));
-  await button(page, "Remove X").click();
-  await button(page, "Remove H").click();
+  await button(page, "Gate 1: X").dragTo(page.locator(".palette"));
+  await button(page, "Gate 1: H").dragTo(page.locator(".palette"));
   await page.keyboard.press("Control+z");
   await expect(button(page, "Gate 1: H")).toBeVisible();
   await page.keyboard.press("Backspace");

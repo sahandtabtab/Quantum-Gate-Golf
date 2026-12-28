@@ -36,7 +36,7 @@ function Play() {
     <p>Start with the interferometer. An incoming particle can take either path. The two alternatives interfere when they meet. “Bright” and “Dark” are names for the outputs. Their percentages predict how often you would detect the particle at each one over many trials.</p>
     <h3>Try the preset</h3>
     <p>In <em>The hidden sign</em>, run the single pulse. You’ll see equal chances at both outputs. Your goal is to send the entire signal to “Dark”. What could a second pulse change?</p>
-    <p>Choose a pulse to append it. When the sequence is full, choose a slot to replace. Drag pulses to reorder them. Select <strong>Run</strong> to test your edits or <strong>Replay</strong> to repeat the last run.</p>
+    <p>Drag pulses into the sequence. Drop between pulses to insert, onto a pulse to replace, or back on the toolbox to remove. Select <strong>Run</strong> to test your edits or <strong>Replay</strong> to repeat the last run.</p>
     <h3>Inspect the same instant three ways</h3>
     <p>Pause or drag the time trace. Switch the physical setup above the diagram or choose a sphere view below it. Your sequence and position stay the same.</p>
     <p><strong>Conditional spin</strong> shows the spin on path B. The spin on path A stays at <Tex>|0⟩</Tex>. Two spin states can point the same way yet have different phases.</p>

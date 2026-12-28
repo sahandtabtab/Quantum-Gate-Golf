@@ -1,4 +1,4 @@
-/* The tile stays on its wire. Only its visual position tracks the pointer. */
+/* Tools create a copy. The carried tile stays in the wire's coordinate system. */
 button[data-movable] {
   touch-action: none;
   cursor: grab;
@@ -7,10 +7,11 @@ button[data-movable] {
   -webkit-touch-callout: none;
 }
 button[data-movable][aria-pressed=true] { z-index: 1; }
-button[data-movable]:active:not(:disabled) { transform: none; cursor: grabbing; }
+.game button[data-movable]:active:not(:disabled), button[data-movable]:active:not(:disabled) { transform: none; cursor: grabbing; }
 .labWire { position: relative; }
+.circuitBoard:has([data-reordering]) { position: relative; z-index: 3; }
 [data-reordering] { z-index: 3; cursor: grabbing; }
-[data-reordering]::after {
+:is([data-reordering="move"], [data-reordering="insert"])::after {
   content: "";
   position: absolute;
   pointer-events: none;
@@ -24,14 +25,66 @@ button[data-movable]:active:not(:disabled) { transform: none; cursor: grabbing; 
   border-radius: 6px;
 }
 [data-reordering] > button { cursor: grabbing; }
+[data-reordering] > button[data-replace] {
+  opacity: .32;
+  outline: 1px solid currentColor;
+}
+[data-reordering] > button[data-floating] {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 44px;
+}
+.labWire > button[data-floating], .pairWires > button[data-floating],
+.circuitWire > button[data-floating]:is(.custom, .pulse) { width: 76px; }
+.pairWires > button[data-floating] { height: 100%; }
+:is(.labWire, .pairWires) > button[data-carried] {
+  justify-self: center;
+  max-width: 76px;
+  width: 100%;
+}
+.pairWires > button[data-carried][aria-hidden=true]:has(.pairTile):enabled {
+  align-self: start;
+  height: 43px;
+  width: min(100%, 44px);
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+.pairWires > button[data-carried][aria-hidden=true]:has(.pairTile.wireB):enabled { align-self: end; }
+.pairWires button[data-carried][aria-hidden=true] .pairTile { top: 50%; box-shadow: 0 6px 14px light-dark(#12273a24, #0007); }
 [data-reordering] > button[data-carried]:enabled {
-  translate: var(--carry, 0px 0px);
+  translate: calc(var(--carry-x) - var(--slot-left) - 50%) calc(var(--carry-y) - var(--slot-top) - 50%);
+  pointer-events: none;
   z-index: 2;
   color: var(--key, var(--cyan));
   background: color-mix(in srgb, var(--key, var(--cyan)) 11%, var(--panel));
   border-color: var(--key, var(--cyan));
   box-shadow: 0 9px 20px light-dark(#12273a24, #0007);
 }
+[data-return] {
+  position: relative;
+  border-radius: 5px;
+  outline: 1px dashed color-mix(in srgb, var(--cyan) 42%, transparent);
+  outline-offset: 4px;
+}
+[data-return="remove"] {
+  outline-color: var(--coral);
+  background: color-mix(in srgb, var(--coral) 5%, transparent);
+}
+[data-return="remove"] > * { opacity: .18; }
+[data-return="remove"]::after {
+  content: "Drop to remove";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  color: var(--coral);
+  font-size: 16px;
+}
+[data-reordering="remove"] > button[data-carried] { opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
   [data-reordering] > button[data-carried]:enabled { transform: scale(1.065); }
+  [data-reordering] > button, [data-return] > * { transition: opacity .12s ease; }
 }

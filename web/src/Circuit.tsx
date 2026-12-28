@@ -17,6 +17,7 @@ type CircuitProps = {
   extended: boolean;
   active: number | null;
   edit: (updater: (current: string[]) => string[]) => void;
+  drag: ReturnType<typeof useCircuitDrag>;
   selection: number | null;
   select: (index: number) => void;
   canUndo: boolean;
@@ -31,14 +32,19 @@ type CircuitProps = {
 
 const windowSize = 8;
 
-export function Circuit({ draft, played, limit, start, end, running, extended, active, selection, select, edit, canUndo, undo, redo, reset, run, replay, click, palette }: CircuitProps) {
+export function useCircuitDrag(gates: string[], locked: boolean, limit: number, focus: number,
+  apply: (next: string[], selected: number) => void) {
+  return useGateDrag(gates, locked, limit, apply, {
+    offset: Math.floor(Math.max(0, Math.min(focus,gates.length - 1)) / windowSize) * windowSize, size: windowSize,
+  });
+}
+
+export function Circuit({ draft, played, limit, start, end, running, extended, active, selection, select, edit, drag, canUndo, undo, redo, reset, run, replay, click, palette }: CircuitProps) {
   const gates = running ? played : draft;
   const last = gates.length - 1;
   const focus = Math.min(last, active ?? selection ?? last);
-  const { offset, indices, preview, row, gate: bindGate } = useGateDrag(gates, running, move, {
-    offset: Math.floor(Math.max(0, focus) / windowSize) * windowSize, size: windowSize,
-  });
-  const selected = gates[preview?.from ?? focus];
+  const { offset, occupied, tiles, preview, row, gate: bindGate } = drag;
+  const selected = preview?.gate ?? gates[focus];
   const name = selected ? plainMathText(gateSymbolText(selected)) : "";
   const more = offset + windowSize < gates.length;
 
@@ -60,18 +66,17 @@ export function Circuit({ draft, played, limit, start, end, running, extended, a
           <button className="textButton" onClick={reset} disabled={(!draft.length && !played.length) || running}><Icon name="reset" size={16} /> Reset</button>
         </div>
       </div>
-      <div className={`circuitBoard ${indices.length >= 6 ? "dense" : ""}`}>
+      <div className={`circuitBoard ${occupied >= 6 ? "dense" : ""}`}>
         {offset ? (
           <button className="pageWire" disabled={running} aria-label="Previous gates" onClick={() => select(offset - 1)}><Icon name="left" size={16} /></button>
         ) : <span className="ket">{prose(start)}</span>}
         <div {...row} className="circuitWire" aria-label="Current gate sequence">
-          {!gates.length && <span className="wireEmpty">Choose a gate</span>}
-          {indices.map(index => {
-            const gate = gates[index];
+          {!occupied && <span className="wireEmpty">Drag gates here</span>}
+          {tiles.map(({index,gate}) => {
             return (
               <button
                 key={index + gate}
-                title={preview ? undefined : gateDescriptionForName(gate) + (!running && gates.length > 1 ? " · Drag to reorder (Alt + ← or →)" : "")}
+                title={preview ? undefined : gateDescriptionForName(gate) + (running ? "" : " · Drag to reorder or return to toolbox · Delete to remove")}
                 className={"wireGate " + gateFamily(gate) + (isPulseGate(gate) ? " pulse" : "")}
                 aria-label={`Gate ${index + 1}: ${plainMathText(gateSymbolText(gate))}`}
                 aria-pressed={index === (preview?.from ?? focus)}
@@ -79,7 +84,7 @@ export function Circuit({ draft, played, limit, start, end, running, extended, a
                 {...bindGate(index)}
                 onClick={() => { click(); select(index); }}
               >
-                <span>{isCustomRotationGate(gate) && indices.length > 3 ? <Tex>R_n</Tex> : renderGateSymbol(gate, true)}</span>
+                <span>{isCustomRotationGate(gate) && occupied > 3 ? <Tex>R_n</Tex> : renderGateSymbol(gate, true)}</span>
               </button>
             );
           })}
@@ -90,14 +95,12 @@ export function Circuit({ draft, played, limit, start, end, running, extended, a
       </div>
       {selected && !running ? (
         <div className="row spread editBar">
-          <span>{(preview?.to ?? focus) + 1}. {prose(describeTurn(selected))}</span>
-          <div className="row">
-            {extended && <>
+          <span>{drag.hint ?? (focus + 1) + "."} {prose(describeTurn(selected))}</span>
+          {extended && <div className="row">
               <button aria-label={`Move ${name} left`} disabled={!focus} onClick={() => move(focus, focus - 1)}><Icon name="left" size={16} /></button>
               <button aria-label={`Move ${name} right`} disabled={focus === last} onClick={() => move(focus, focus + 1)}><Icon name="right" size={16} /></button>
-            </>}
             <button aria-label={`Remove ${name}`} onClick={() => { click(); edit((current) => current.filter((_, i) => i !== focus)); }}><Icon name="close" size={16} /></button>
-          </div>
+          </div>}
         </div>
       ) : (
         <div className="editBar empty">{running && selected ? prose(describeTurn(selected)) : <span className="wireHint">Gates run from left to right</span>}</div>

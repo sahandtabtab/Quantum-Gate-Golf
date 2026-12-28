@@ -42,7 +42,7 @@ import { Icon } from "./Icon";
 import { ResultCue } from "./ResultCue";
 import Rush, { resetRush } from "./Rush";
 import { PulseError } from "./PulseError";
-import { Circuit, CircuitLibrary } from "./Circuit";
+import { Circuit, CircuitLibrary, useCircuitDrag } from "./Circuit";
 import PulseSandbox from "./PulseSandbox";
 import type { Pulse } from "./pulse";
 import { PairSandbox, resetPairs } from "./PairLab";
@@ -708,6 +708,15 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
     window.scrollTo(0,0);
   }
 
+  const drag = useCircuitDrag(isRunning ? displaySequence : sequence,
+    isRunning || presenting || pairActive || pulseActive, puzzle.gateLimit,
+    isRunning ? activeGate : wire.selection ?? sequence.length - 1, (next, selected) => {
+      playClick();
+      pick(null);
+      wire.edit(() => next, selected < 0 ? null : selected);
+      markCircuitEdited();
+    });
+
   if (view === "rush") {
     return <Rush exit={() => { playClick(); setView("levels"); }} click={playClick} win={playWin} miss={playLoss} options={options} change={setOptions} />;
   }
@@ -938,8 +947,10 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
                     <span>angle (deg)</span>
                     <input type="number" step="1" value={sandboxRotationAngleDegrees} onChange={(event) => setSandboxRotationAngleDegrees(event.target.value)} disabled={isRunning} />
                   </label>
-                  <button type="button" className="primaryButton compactButton sandboxRotationButton" onClick={addSandboxCustomRotation} disabled={!canPlace || !sandboxCustomRotationGate}>
-                    {replaceAt === null ? "Add rotation" : "Replace gate " + (replaceAt + 1)}
+                  <button type="button" className="primaryButton compactButton sandboxRotationButton"
+                    {...(sandboxCustomRotationGate && drag.tool(sandboxCustomRotationGate))}
+                    title="Drag onto the wire or click to add" onClick={addSandboxCustomRotation} disabled={isRunning || !sandboxCustomRotationGate}>
+                    {replaceAt === null || !options.extended ? "Add rotation" : "Replace gate " + (replaceAt + 1)}
                   </button>
                 </div>
                 <p className="sandboxStateReadout">{sandboxCustomRotationGate ? "Axis is normalized automatically." : "Choose a nonzero rotation axis."}</p>
@@ -1073,13 +1084,13 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
           end={circuitEndLabel} running={isRunning} click={playClick}
           active={isRunning ? activeGate : null}
           selection={wire.selection} select={wire.select} canUndo={wire.canUndo}
-          edit={updateDraftSequence} undo={() => historyStep(false)} redo={wire.canRedo ? () => historyStep(true) : undefined}
+          drag={drag} edit={updateDraftSequence} undo={() => historyStep(false)} redo={wire.canRedo ? () => historyStep(true) : undefined}
           reset={reset} run={runCircuit} replay={replay}
           palette={
-            <section className="palette">
+            <section className="palette" {...drag.palette}>
               <div className="row spread">
                 <h2><Icon name="cube" />{isRobust ? "Pulses" : "Gates"}</h2>
-                <small aria-live="polite">{replaceAt !== null ? "Replace gate " + (replaceAt + 1)
+                <small aria-live="polite">{replaceAt !== null && options.extended ? "Replace gate " + (replaceAt + 1)
                   : gateLimitReached ? "Gate limit reached" : isDaily ? "Daily set" : prose(puzzle.gateSetLabel ?? "")}</small>
               </div>
               <div className={`gateGrid${visibleGateOrder.length > 4 ? " many" : ""}`}
@@ -1089,12 +1100,14 @@ function Game({ options, setOptions }: { options: Options; setOptions: (value: O
                   return (
                     <button
                       key={gateName}
+                      {...drag.tool(gateName)}
                       aria-label={plainMathText(gateSymbolText(gateName)) + " " + description}
                       title={description + " · " + describeTurn(gateName) + " (" + (index + 1) + ")"}
                       className={"gateButton " + gateFamily(gateName)}
                       onClick={() => addGate(gateName)}
                       aria-description={replaceAt !== null ? "Replace gate " + (replaceAt + 1) : undefined}
-                      disabled={!canPlace}
+                      disabled={isRunning}
+                      aria-disabled={!canPlace}
                     >
                       <span>{renderGateSymbol(gateName)}</span>
                       <GateDiagram gate={gateName} />

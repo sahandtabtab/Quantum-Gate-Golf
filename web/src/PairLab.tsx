@@ -1,4 +1,5 @@
 import { reordered, useGateDrag } from "./useGateDrag";
+import { useCircuitDraft } from "./useCircuitDraft";
 import { Tex, prose } from "./Tex";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { rememberLevel } from "./resume";
@@ -131,7 +132,6 @@ type SessionProps = {
 };
 type Draft = { gates: PairGate[]; selected: number };
 type Measurement = { state: PairState; report: string };
-const empty: Draft = { gates: [], selected: 0 };
 
 type TimelineProps = {
   run: PairRun;
@@ -338,6 +338,7 @@ type EditorProps = {
   edit: (gates: PairGate[], selected: number) => void;
   reset: () => void;
   undo: () => void;
+  redo?: () => void;
   canUndo: boolean;
   canClear: boolean;
 };
@@ -364,7 +365,7 @@ function GateColumn({ gate }: { gate: PairGate }) {
   );
 }
 
-function Editor({ extended, wire, setWire, puzzle, draft, playing, activeStep, select, edit, reset, undo, canUndo, canClear }: EditorProps) {
+function Editor({ extended, wire, setWire, puzzle, draft, playing, activeStep, select, edit, reset, undo, redo, canUndo, canClear }: EditorProps) {
   const [preview, setPreview] = useState<PairGate>();
   const { gates, selected } = draft;
   const { gateLimit, allowedGates } = puzzle;
@@ -382,13 +383,24 @@ function Editor({ extended, wire, setWire, puzzle, draft, playing, activeStep, s
   function move(from: number, to: number) {
     edit(reordered(gates, from, to), to);
   }
-  const sort = useGateDrag(gates, playing, move);
-  const inspecting = sort.preview ? gates[sort.preview.from] : preview ?? gates[playing ? activeStep : selected];
+  const sort = useGateDrag(gates, playing, gateLimit, (next, index) => {
+    setPreview(undefined);
+    edit(next, index);
+  });
+  const inspecting = sort.preview?.gate ?? preview ?? gates[playing ? activeStep : selected];
 
   function choice(gate: PairGate) {
     const info = pairGateInfo(gate);
+    // In the space between wires keep the explicit A/B choice. Aiming at a
+    // wire directly can only pick a variant available for this mission.
+    function onWire(y: number) {
+      if (y >= .4 && y <= .6) return gate;
+      const destination = y < .4 ? "A" : "B";
+      return singles.find(key => pairGateInfo(key).symbol === info.symbol && pairGateInfo(key).qubits[0] === destination);
+    }
     return (
-      <button key={gate} title={info.description} aria-label={`${full ? "Replace with" : "Add"} ${gateLabel(gate)}`}
+      <button key={gate} {...sort.tool(gate, info.qubits.length === 1 ? onWire : undefined)}
+        title={info.description} aria-label={`${full ? "Replace with" : "Add"} ${gateLabel(gate)}`}
         disabled={playing} onClick={() => add(gate)} onFocus={() => setPreview(gate)} onBlur={() => setPreview(undefined)}
         onMouseEnter={() => setPreview(gate)} onMouseLeave={() => setPreview(undefined)}>
         <Tex>{info.symbol}</Tex>
@@ -402,33 +414,33 @@ function Editor({ extended, wire, setWire, puzzle, draft, playing, activeStep, s
         <span className="labLabel">Circuit &ensp;{gates.length} / {gateLimit}</span>
         <div className="labEditTools">
           <button title="Undo" aria-label="Undo" disabled={playing || !canUndo} onClick={undo}><Icon name="undo" size={17} /></button>
+          {redo && <button title="Redo" aria-label="Redo" disabled={playing} onClick={redo}><Icon name="redo" size={17} /></button>}
           <button title="Clear circuit" aria-label="Clear circuit" disabled={playing || !canClear} onClick={reset}><Icon name="reset" size={17} /></button>
         </div>
       </div>
-      <div {...sort.row} className="pairWires" role="group" aria-label="Gate sequence">
+      <div {...sort.row} className="pairWires" role="group" aria-label="Gate sequence"
+        style={{gridTemplateColumns:`26px repeat(${gateLimit}, minmax(0, 1fr))`}}>
         <div className="pairEnds"><span>A</span><span>B</span></div>
-        {sort.indices.map(i => (
-          <button key={i} {...sort.gate(i)} aria-label={`Select gate ${i + 1}, ${gateLabel(gates[i])}`}
+        {sort.tiles.map(({index:i, gate}) => (
+          <button key={i} {...sort.gate(i)} aria-label={`Select gate ${i + 1}, ${gateLabel(gate)}`}
             aria-pressed={i === (sort.preview?.from ?? selected) && !playing} className={activeStep === i ? "pairLiveGate" : ""}
-            disabled={playing} onClick={() => select(i)}><GateColumn gate={gates[i]} /></button>
+            disabled={playing} onClick={() => select(i)}><GateColumn gate={gate} /></button>
         ))}
-        {Array.from({ length: gateLimit - gates.length }, (_, i) =>
-          <span className="pairSlot" key={i}>{number(gates.length + i)}</span>)}
+        {Array.from({ length: gateLimit - sort.occupied }, (_, i) =>
+          <span className="pairSlot" key={i}>{number(sort.occupied + i)}</span>)}
       </div>
       <div className="labPanelRow labSelection">
-        <span>{sort.preview ? <strong>Position {number(sort.preview.to)} · </strong>
-          : full && !playing && <strong>Replace {number(selected)} · </strong>}
-          {inspecting ? prose(pairGateInfo(inspecting).description) : "Gates run from left to right"}</span>
-        <div className="labEditTools">
-          {extended && <>
+        <span>{sort.preview ? <strong>{sort.hint} </strong>
+          : extended && full && !playing && <strong>Replace {number(selected)} · </strong>}
+          {inspecting ? prose(pairGateInfo(inspecting).description) : "Drag gates here"}</span>
+        {extended && <div className="labEditTools">
             <button disabled={playing || !selected} onClick={() => move(selected, selected - 1)} aria-label="Move left" title="Move left"><Icon name="left" size={18} /></button>
             <button disabled={playing || selected >= gates.length - 1} onClick={() => move(selected, selected + 1)} aria-label="Move right" title="Move right"><Icon name="right" size={18} /></button>
-          </>}
           <button disabled={playing || !gates.length} onClick={() => edit(gates.filter((_, i) => i !== selected), selected)}
             aria-label="Remove gate" title="Remove gate"><Icon name="close" size={17} /></button>
-        </div>
+        </div>}
       </div>
-      <div className="pairPalette">
+      <div {...sort.palette} className="pairPalette">
         <div className="pairWireChoice" role="group" aria-label="Single-qubit gate destination">
           {QUBITS.map((q) => <button key={q} aria-label={`Use wire ${q}`} aria-pressed={q === wire}
             onClick={() => setWire(q)} disabled={playing}>{q}</button>)}
@@ -452,12 +464,12 @@ function Editor({ extended, wire, setWire, puzzle, draft, playing, activeStep, s
 }
 
 function Session({ puzzle, index, best, dialog, options, click, finish, advance }: SessionProps) {
-  const [draft, setDraft] = useState(empty);
+  const history = useCircuitDraft<PairGate>();
+  const draft = { gates: history.gates, selected: history.selection ?? 0 };
   const [wire, setWire] = useState<Wire>("A");
   const [bell, setBell] = useState(false);
   const entry = useRef<HTMLButtonElement>(null);
   const scroll = useRef(0);
-  const [history, setHistory] = useState<Draft[]>([]);
   const [played, setPlayed] = useState<PairGate[]>([]);
   const [playing, setPlaying] = useState(false);
   const [complete, setComplete] = useState(false);
@@ -524,15 +536,14 @@ function Session({ puzzle, index, best, dialog, options, click, finish, advance 
   function edit(gates: PairGate[], selected: number) {
     if (playing || gates.length > puzzle.gateLimit) return;
     click();
-    setHistory((previous) => [...previous.slice(-47), draft]);
-    setDraft({ gates, selected: Math.max(0, Math.min(selected, gates.length - 1)) });
+    history.edit(() => gates, Math.max(0, Math.min(selected, gates.length - 1)));
   }
 
-  function undo() {
-    if (playing || !history.length) return;
+  function undo(redo = false) {
+    if (playing || !(redo ? history.canRedo : history.canUndo)) return;
     click();
-    setDraft(history[history.length - 1]);
-    setHistory(history.slice(0, -1));
+    if (redo) history.redo();
+    else history.undo();
   }
 
   function reset() {
@@ -545,7 +556,7 @@ function Session({ puzzle, index, best, dialog, options, click, finish, advance 
 
   function prepare(item: PairPuzzle) {
     reset();
-    setHistory([]);
+    history.clear();
     setSource(item);
   }
 
@@ -567,12 +578,20 @@ function Session({ puzzle, index, best, dialog, options, click, finish, advance 
 
   useEffect(() => {
     function handle(event: KeyboardEvent) {
-      if (dialog || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (dialog || event.repeat || event.altKey) return;
       if (bell) {
         if (event.key === "Escape") backToCircuit();
         return;
       }
       if (event.target instanceof HTMLSelectElement || event.target instanceof HTMLInputElement) return;
+      if (event.ctrlKey || event.metaKey) {
+        const key = event.key.toLowerCase();
+        if (key === "z" || key === "y") {
+          event.preventDefault();
+          undo(key === "y" || event.shiftKey);
+        }
+        return;
+      }
       if (event.key.toLowerCase() === "r") start();
       if (event.key === "Backspace") {
         event.preventDefault();
@@ -625,7 +644,8 @@ function Session({ puzzle, index, best, dialog, options, click, finish, advance 
         </section>
         <Editor extended={options.extended} wire={wire} setWire={setWire} draft={draft} puzzle={puzzle} playing={playing} activeStep={dirty || sample || progress === 1 ? -1 : frame.gateIndex}
           canClear={draft.gates.length > 0 || played.length > 0}
-          select={(selected) => setDraft({ ...draft, selected })} edit={edit} reset={reset} undo={undo} canUndo={!!history.length} />
+          select={history.select} edit={edit} reset={reset} undo={() => undo()} canUndo={history.canUndo}
+          redo={history.canRedo ? () => undo(true) : undefined} />
         <div className="pairCompare" role="group" aria-label="Matching detector axes">
           <button className="bellOpen" disabled={playing} title="Test Bell correlations on copies of the displayed state"
             onClick={() => {

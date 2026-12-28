@@ -881,7 +881,7 @@
   .dense .ket { font-size: 11px; }
   .dense .pageWire { width: 31px; height: 40px; }
   .game .review button:not(.reviewLabel, .jumpFidelity), .game .editBar button { width: 37px; height: 38px; }
-  .game .editBar { min-height: 38px; }
+  .game .circuitPanel .editBar { min-height: 38px; }
   .game .sandboxTools :is(input, button), .game .library .quiet { min-height: 40px; }
   .game .sandboxTools { order: 3; }
   .playArea .telemetry { order: 4; padding-top: 22px; }

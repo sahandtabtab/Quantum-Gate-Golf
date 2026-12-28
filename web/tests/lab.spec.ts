@@ -35,7 +35,7 @@ test("a spin echo refocuses the edges of the ensemble and survives draft edits a
   await page.getByRole("combobox", { name: "Comparison trace" }).selectOption("purity");
   await expect(page.locator(".labComparison b")).toHaveText("50.00%");
 
-  await button(page, "Remove pulse").click();
+  await pulses.nth(1).dragTo(page.locator(".labPalette"));
   await expect(time).toHaveAttribute("aria-valuetext", "Time 2.00 of 3.00");
   await button(page, "Replay").click();
   await expect(time).toHaveAttribute("aria-valuetext", "Time 3.00 of 3.00", { timeout: 10000 });

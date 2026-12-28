@@ -1,6 +1,7 @@
 import { importPulse, type Pulse } from "./pulse";
 import { connect } from "./stroke";
 import { reordered, useGateDrag } from "./useGateDrag";
+import { useCircuitDraft } from "./useCircuitDraft";
 import { Tex, prose } from "./Tex";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import {
@@ -159,9 +160,9 @@ function ExperimentView({ explore, experiment, stateView, setStateView, view, ch
   const { mode, preset, gateLimit, allowedGates } = experiment;
   const control = mode === "control";
   const interference = mode === "interference";
-  const [draft, setDraft] = useState<Draft>({ gates: preset, selected: 0 });
-  const { gates, selected } = draft;
-  const [history, setHistory] = useState<Draft[]>([]);
+  const draft = useCircuitDraft(preset);
+  const gates = draft.gates;
+  const selected = draft.selection ?? 0;
   const [resetView, setResetView] = useState(0);
   const [scan, setScan] = useState<number>();
   const [played, setPlayed] = useState<string[]>([]);
@@ -227,10 +228,10 @@ function ExperimentView({ explore, experiment, stateView, setStateView, view, ch
     setPlaying(true);
   }
 
-  function edit(next: string[], index: number, checkpoint = true) {
+  function edit(next: string[], index: number, checkpoint?: boolean) {
     if (playing || next.length > gateLimit) return;
-    if (checkpoint) setHistory((stack) => [...stack.slice(-47), draft]);
-    setDraft({ gates: next, selected: Math.max(0, Math.min(index, next.length - 1)) });
+    draft.edit(() => next, Math.max(0, Math.min(index, next.length - 1)),
+      checkpoint === undefined ? undefined : checkpoint ? "start" : "continue");
     inspect("");
   }
 
@@ -241,11 +242,12 @@ function ExperimentView({ explore, experiment, stateView, setStateView, view, ch
     else edit([...gates, gate], gates.length);
   }
 
-  function undo() {
-    if (playing || !history.length) return;
+  function historyStep(redo = false) {
+    if (playing || !(redo ? draft.canRedo : draft.canUndo)) return;
     click();
-    setDraft(history[history.length - 1]);
-    setHistory(history.slice(0, -1));
+    inspect("");
+    if (redo) draft.redo();
+    else draft.undo();
   }
 
   function clear() {
@@ -260,8 +262,11 @@ function ExperimentView({ explore, experiment, stateView, setStateView, view, ch
     click();
     edit(reordered(gates, from, to), to);
   }
-  const sort = useGateDrag(gates, playing || control, move);
-  const selectedGate = sort.preview ? gates[sort.preview.from] : inspectedGate || gates[selected];
+  const sort = useGateDrag(gates, playing || control, gateLimit, (next, index) => {
+    click();
+    edit(next, index);
+  });
+  const selectedGate = sort.preview?.gate || inspectedGate || gates[selected];
 
   function remove() {
     const next = [...gates];
@@ -273,19 +278,27 @@ function ExperimentView({ explore, experiment, stateView, setStateView, view, ch
 
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
-      if (inDialog || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+      if (inDialog || event.repeat || event.altKey) return;
       if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) return;
+      if (event.ctrlKey || event.metaKey) {
+        const key = event.key.toLowerCase();
+        if (key === "z" || key === "y") {
+          event.preventDefault();
+          historyStep(key === "y" || event.shiftKey);
+        }
+        return;
+      }
       if (event.key.toLowerCase() === "r") start();
       if (event.key === "Backspace") {
         event.preventDefault();
-        undo();
+        historyStep();
       }
       const gate = allowedGates[Number(event.key) - 1];
       if (gate) add(gate);
     }
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
-  }, [draft, history, playing, inDialog, allowedGates]);
+  }, [draft, playing, inDialog, allowedGates]);
 
   const transport = (
     <div className="labTransport">
@@ -345,7 +358,8 @@ function ExperimentView({ explore, experiment, stateView, setStateView, view, ch
             <span className="labLabel">{control ? "Waveform" : "Sequence"}&ensp;{gates.length} / {gateLimit}</span>
             <div className="labEditTools">
               <button title="Load the starting example" disabled={playing} onClick={() => { click(); edit(preset, 0); }}>Preset</button>
-              <button title="Undo" aria-label="Undo" disabled={playing || !history.length} onClick={undo}><Icon name="undo" size={17} /></button>
+              <button title="Undo" aria-label="Undo" disabled={playing || !draft.canUndo} onClick={() => historyStep()}><Icon name="undo" size={17} /></button>
+              {draft.canRedo && <button title="Redo" aria-label="Redo" disabled={playing} onClick={() => historyStep(true)}><Icon name="redo" size={17} /></button>}
               <button title="Clear sequence" aria-label="Clear sequence" disabled={playing || !gates.length} onClick={clear}><Icon name="reset" size={17} /></button>
             </div>
           </div>
@@ -358,14 +372,14 @@ function ExperimentView({ explore, experiment, stateView, setStateView, view, ch
             </>
           ) : (
             <div {...sort.row} className="labWire" style={{ gridTemplateColumns: `repeat(${gateLimit}, minmax(0, 1fr))` }}>
-              {sort.indices.map(i => (
-                <button key={i} {...sort.gate(i)} aria-label={`Select pulse ${i + 1}, ${gateInfo(gates[i]).description}`}
-                  aria-pressed={i === (sort.preview?.from ?? selected)} disabled={playing} onClick={() => setDraft({ gates, selected: i })}>
-                  <GateLabel gate={gates[i]} />
+              {sort.tiles.map(({index:i, gate}) => (
+                <button key={i} {...sort.gate(i)} aria-label={`Select pulse ${i + 1}, ${gateInfo(gate).description}`}
+                  aria-pressed={i === (sort.preview?.from ?? selected)} disabled={playing} onClick={() => draft.select(i)}>
+                  <GateLabel gate={gate} />
                 </button>
               ))}
-              {Array.from({ length: gateLimit - gates.length }, (_, i) =>
-                <span key={i}>{numberLabel(gates.length + i)}</span>)}
+              {Array.from({ length: gateLimit - sort.occupied }, (_, i) =>
+                <span key={i}>{numberLabel(sort.occupied + i)}</span>)}
             </div>
           )}
           <div className="labPanelRow labSelection">
@@ -373,22 +387,20 @@ function ExperimentView({ explore, experiment, stateView, setStateView, view, ch
               <span>Slice {numberLabel(selected)} · <Tex>Δt = 0.25</Tex></span>
               <button className="labRepeat" disabled={playing} onClick={() => { click(); edit(Array(gateLimit).fill(gates[selected]), selected); }}
                 title="Copy this slice to every position">Fill all</button>
-            </> : <span>{sort.preview ? <strong>Position {numberLabel(sort.preview.to)} · </strong>
-              : full && !playing && <strong>Replace {numberLabel(selected)} · </strong>}
-              {selectedGate ? prose(gateInfo(selectedGate).description) : "Choose a pulse to begin"}</span>}
-            <div className="labEditTools">
-              {(control || extended) && <>
+            </> : <span>{sort.preview ? <strong>{sort.hint} </strong>
+              : extended && full && !playing && <strong>Replace {numberLabel(selected)} · </strong>}
+              {selectedGate ? prose(gateInfo(selectedGate).description) : "Drag pulses here"}</span>}
+            {(control || extended) && <div className="labEditTools">
                 <button aria-label="Move left" title="Move left" disabled={playing || selected <= 0} onClick={() => move(selected, selected - 1)}><Icon name="left" size={17} /></button>
                 <button aria-label="Move right" title="Move right" disabled={playing || selected >= gates.length - 1} onClick={() => move(selected, selected + 1)}><Icon name="right" size={17} /></button>
-              </>}
               <button aria-label={control ? "Zero selected slice" : "Remove pulse"} title={control ? "Zero slice" : "Remove pulse"}
                 disabled={playing || !gates.length} onClick={remove}><Icon name="close" size={17} /></button>
-            </div>
+            </div>}
           </div>
           {!control && (
-            <div className="labPalette" style={{ gridTemplateColumns: `repeat(${allowedGates.length > 5 ? Math.ceil(allowedGates.length / 2) : allowedGates.length}, 1fr)` }}>
+            <div {...sort.palette} className="labPalette" style={{ gridTemplateColumns: `repeat(${allowedGates.length > 5 ? Math.ceil(allowedGates.length / 2) : allowedGates.length}, 1fr)` }}>
               {allowedGates.map((name) => (
-                <button key={name} aria-label={`${full ? "Replace with" : "Add"} ${gateInfo(name).symbol}`} title={gateInfo(name).description}
+                <button key={name} {...sort.tool(name)} aria-label={`${full ? "Replace with" : "Add"} ${gateInfo(name).symbol}`} title={gateInfo(name).description}
                   disabled={playing} onClick={() => add(name)} onMouseEnter={() => inspect(name)} onMouseLeave={() => inspect("")}
                   onFocus={() => inspect(name)} onBlur={() => inspect("")}>
                   <GateLabel gate={name} />

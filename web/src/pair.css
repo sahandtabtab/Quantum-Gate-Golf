@@ -174,7 +174,7 @@
 .pairGoal b { font-size: 15px; color: var(--ink); font-weight: 450; }
 .pairGoal b:nth-child(4) { color: var(--cyan); }
 .pairWires {
-  display: flex;
+  display: grid;
   height: 86px;
   align-items: stretch;
   position: relative;
@@ -192,7 +192,6 @@
 .pairEnds span:first-child { color: var(--pairA); }
 .pairEnds span:last-child { color: var(--pairB); }
 .pairWires button, .pairSlot {
-  flex: 1;
   min-width: 0;
   margin-inline: 1px;
   position: relative;

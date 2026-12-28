@@ -127,7 +127,7 @@ test.describe("phone hints", () => {
 
     await button("Undo").tap();
     await expect(notice).toBeEmpty();
-    await button("Remove S").tap();
+    await wire.first().dragTo(page.locator(".palette"));
     await button("T Eighth phase").tap();
     await hint.tap();
     await expect(balance).toContainText("230 XP");

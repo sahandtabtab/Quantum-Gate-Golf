@@ -10,7 +10,7 @@ The home screen cycles through six live simulations. Use the arrows to choose on
 
 **Game modes** lists three courses and six labs. The progress counter covers 60 challenges, with 31 course levels and 29 lab missions. Course levels unlock in sequence. You can try any lab immediately. **Continue** remembers where you were playing.
 
-**Play now** starts the campaign. Add gates from left to right, then press **RUN**. In the first course the initial state is |0⟩ and the gold point marks the target. Drag to orbit. Use the crosshair to return to the original view.
+**Play now** starts the campaign. Drag gates from the toolbox onto the wire, then press **RUN**. Gates act from left to right. In the first course the initial state is |0⟩ and the gold point marks the target. Drag to orbit. Use the crosshair to return to the original view.
 
 **How to play → Gates** lets you compare the physical path, complex amplitudes and Z probabilities for four inputs. Try S and its inverse on |+x⟩. Their measurement odds agree in Z even though the Bloch vectors turn in opposite directions.
 
@@ -110,7 +110,9 @@ Each correlation E is the probability of agreeing minus the probability of disag
 
 ## Study and share a shot
 
-Drag a gate along the wire to reorder it. The other gates slide aside to show the new position. Release to commit, or press **Esc** or drop away from the wire to cancel. Select a gate to remove it. Extended HUD also offers left and right buttons. On a full wire, select the gate you want to replace and choose a new one. After a miss the last gate is ready to replace. Undo and Redo restore previous edits, including a cleared draft. The arrows at the ends of a long wire move between groups of eight gates. Hold a gate over an arrow to drag it onto the next page. **Replay** uses the last run, including after you edit the draft. **Reset** clears the wire and its trail.
+Drag a gate or pulse from the toolbox to a gap to insert it, or onto the center of an existing gate to replace it. A full circuit still accepts replacements. Drag along the wire to reorder, or back to the toolbox to remove. Press **Esc** or drop elsewhere to cancel. In the two-qubit editor, aim at wire A or B for a single-qubit gate. Dropping midway uses the selected wire. Two-qubit gates move as a single column.
+
+Click or tap a tool to append it. On a full wire, select a gate first to replace it. After a miss the last gate is ready to replace. Use **Delete** on a focused gate to remove it, or **Alt + ← / →** to move it. Extended HUD includes move and remove buttons. **Undo** and **Redo** treat each drop as one edit. The arrows at the ends of a long wire move between groups of eight gates. Hold a gate over an arrow to change pages. **Replay** uses the last run, including after you edit the draft. **Reset** clears the wire and its trail.
 
 Choose **Pause** below the sphere to inspect a single-qubit run. Drag the slider through a rotation or use the arrows to stop at a gate boundary. Try pausing halfway through H on the first level. The Bloch vector has turned 90° around the diagonal axis and fidelity is 75%. **Resume** continues from the selected angle. If you scrub to the end, choose **Finish** to score the shot.
 
