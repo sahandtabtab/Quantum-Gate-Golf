@@ -52,12 +52,15 @@ export function shape(name: Preset, n: number, duration: number): Vec3[] {
   });
 }
 
+export const DEFAULT_RABI_HZ = 10_000;
+
 export function initialPulse(): Pulse {
+  const duration = 1 / (2 * DEFAULT_RABI_HZ);
   return {
-    duration: 1, fields: shape("Raised cosine", 256, 1), enabled: [true, true, true],
-    theta: 0, phi: 0, offset: 0, hz: 3, mode: "single",
+    duration, fields: shape("Rectangular", 256, duration), enabled: [true, true, true],
+    theta: 0, phi: 0, offset: 0, hz: 10_000_000, mode: "single",
     ensemble: { kind: "rabi", count: 101, distribution: "uniform",
-      scale: 1, spread: .2, center: 0, width: Math.PI },
+      scale: 1, spread: .2, center: 0, width: Math.PI / duration },
   };
 }
 
@@ -69,7 +72,8 @@ export function importPulse(exp: Experiment, gates: string[]): Pulse {
     throw new Error("Expected equal Pulse control slices.");
   // Lab rotates by +π d Δt. Here H = −b·σ/2, so b = −π d.
   // Keep the broadband mission's all-axis error distinct from Rabi spread.
-  return { ...p, duration: samples[0].duration * samples.length,
+  // Keep the original slow lab-frame reference for second-long missions.
+  return { ...p, hz: 3, duration: samples[0].duration * samples.length,
     theta: Math.acos(z) * 360 / TAU, phi: Math.atan2(y, x) * 360 / TAU,
     fields: samples.map(s => [-Math.PI * s.x, -Math.PI * s.y, -Math.PI * s.z]),
     mode: exp.noise ? "ensemble" : "single",
@@ -239,6 +243,22 @@ export function tracePulse(run: Evolution, omega: number, inspect = -1) {
     paths.forEach((path, k) => path.push(end[k]));
   }
   return { times, paths, end, limited, peak };
+}
+
+// Hundreds of lab-frame turns would obscure the sphere. Sample a small
+// window around the exact playhead instead, with the same angular step bound.
+export function visibleTrace(trace: Trace, run: Evolution, omega: number, inspect: number, u: number): Trace {
+  if (!trace.limited) return trace;
+  const step = TAU / (40 * trace.peak * run.pulse.duration);
+  const times: number[] = [];
+  const paths: Vec3[][] = trace.paths.map(()=>[]);
+  for (let j=-40; j<=40; j++) {
+    const t = u + j * step;
+    if (t < 0 || t > 1) continue;
+    times.push(t);
+    arrows(run,run.at(t,omega),inspect).forEach((v,k)=>paths[k].push(v));
+  }
+  return {...trace,times,paths};
 }
 
 // Evolve an entire SU(2) column. Its orthogonal partner with determinant

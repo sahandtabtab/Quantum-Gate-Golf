@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { axes, initialPulse, TAU, type Pulse } from "./pulse";
+import { axes, DEFAULT_RABI_HZ, initialPulse, TAU, type Pulse } from "./pulse";
 import type { Vec3 } from "./quantum";
 
 export type Wave = Pulse & {
@@ -9,7 +9,12 @@ export type Wave = Pulse & {
 };
 export const factor = (p: Wave, k: number) => p.normalized ? p.factors[k] : 1;
 
-export function waveform(p: Pulse): Wave {
+export function defaultWave(): Wave {
+  const omega = TAU * DEFAULT_RABI_HZ;
+  return { ...initialPulse(), normalized: true, range: 1, factors: [omega, omega, omega] };
+}
+
+function waveform(p: Pulse): Wave {
   return { ...p, normalized: false, range: TAU, factors: [TAU, TAU, TAU] };
 }
 
@@ -52,7 +57,7 @@ function valid(p: Wave) {
     p.duration > 0 && p.range > 0;
 }
 function read() {
-  let draft = waveform(initialPulse()), library: Entry[] = [];
+  let draft = defaultWave(), library: Entry[] = [];
   try {
     const data = JSON.parse(localStorage.getItem(key) ?? "{}");
     if (valid(data.draft)) draft = data.draft;

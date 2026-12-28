@@ -162,10 +162,11 @@ test("pulse exhibit uses the shared carousel with no launch action and four pers
   await press(page,"Switch to dark mode");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-board","minimalDark");
-  await press(page,"Previous preview");
+  await press(page,"Next preview");
+  await press(page,"Next preview");
   await expect(page.locator(".pulseDemo")).toContainText("Pulse sandbox");
   await press(page,"Watch showcase");
-  await expect(page.getByRole("heading",{name:"One pulse, two frames"})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Spin inversion"})).toBeVisible();
   await expect(page.getByRole("button",{name:/Try in/})).toHaveCount(0);
   const slider=page.getByRole("slider",{name:"Showcase timeline"});
   await slider.fill("0.33");
@@ -174,23 +175,29 @@ test("pulse exhibit uses the shared carousel with no launch action and four pers
   await expect(page.locator(".pulseDemo")).toContainText("Lab frame");
   await expect(page.getByRole("math",{name:"ω₀/(2π)"})).toBeVisible();
   await press(page,"Next demonstration");
-  await expect(button(page,"Try in sandbox")).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Spin echo"})).toBeVisible();
+  await expect(button(page,"Try in lab")).toBeVisible();
 });
 
 test("normalization, individual multipliers, channel switches and numeric sample transforms",async({page})=>{
   await open(page,true);
   const original=await current(page);
-  await page.getByLabel("Field units").selectOption("normalized");
-  expect((await current(page)).fields).toEqual(original.fields);
-  await page.getByText("Channels and multipliers").click();
-  await enter(page,"x multiplier (rad/s)",String(Math.PI));
+  expect(original.normalized).toBe(true);
+  for (const k of "xyz") {
+    const multiplier = page.getByRole("spinbutton",{name:"Ω_"+k+"/(2π) (Hz)"});
+    await expect(multiplier).toBeInViewport();
+    await expect(multiplier).toHaveValue("10000");
+  }
+  await enter(page,"Ω_x/(2π) (Hz)","5000");
   expect((await current(page)).fields[127][0]).toBeCloseTo(original.fields[127][0]/2,10);
+  await page.getByText("Channels",{exact:true}).click();
   await page.getByLabel("Show x channel").uncheck();
   expect((await current(page)).enabled[0]).toBeTruthy();
   await page.getByLabel("Drive x channel").uncheck();
   await page.getByLabel("Show x channel").check();
   expect((await current(page)).enabled[0]).toBeFalsy();
   await page.getByLabel("Field units").selectOption("direct");
+  expect((await current(page)).fields[127][0]).toBeCloseTo(10000*Math.PI,10);
   await page.getByLabel("Drive x channel").check();
   await page.getByText("Sample editor and transforms").click();
   await enter(page,"Sample number","11");
@@ -204,6 +211,29 @@ test("normalization, individual multipliers, channel switches and numeric sample
   await press(page,"Pick on sphere");
   await page.locator(".pulseViewport svg[role=img]").click();
   expect((await current(page)).theta).toBeGreaterThan(20);
+});
+
+test("frequency edits, microsecond clock and undoable default pulse",async({page})=>{
+  await open(page);
+  const initial=await current(page);
+  const larmor="ω₀/(2π) (Hz)";
+  await expect(page.getByRole("spinbutton",{name:larmor})).toHaveValue("10000000");
+  await time(page).fill("0.5");
+  await expect(page.locator(".pulseTransport output")).toContainText("25 µs");
+  await press(page,"Lab frame");
+  await expect(page.locator(".pulseCompare")).toContainText("nearby turns");
+  await enter(page,larmor,"10000001");
+  expect((await current(page)).hz).toBe(10000001);
+  await expect(page.getByRole("spinbutton",{name:larmor})).toHaveValue("10000001");
+  await enter(page,"Ω_y/(2π) (Hz)","2000");
+  await enter(page,"Ω_z/(2π) (Hz)","3000");
+  const changed=await current(page);
+  expect(changed.fields).toEqual(initial.fields);
+  expect(changed.factors).toEqual([10000,2000,3000].map(hz=>hz*2*Math.PI));
+  await press(page,"Default pulse");
+  expect(await current(page)).toEqual(initial);
+  await press(page,"Undo");
+  expect(await current(page)).toEqual(changed);
 });
 
 test("one rectangular pen stroke, two frames, same playhead and responsive layout",async({page})=>{

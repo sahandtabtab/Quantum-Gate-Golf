@@ -2,15 +2,38 @@ import { test, expect } from "@playwright/test";
 import { EXPERIMENTS, simulateExperiment, waveformGate } from "../src/dynamics";
 import { blochVector, rotateBlochVector, type Vec3 } from "../src/quantum";
 import { comparePulses, evolvePulse, field, importPulse, initialPulse, members, resample,
-  response, shape, spinor, TAU, totalField, tracePulse, unitary, type Pulse } from "../src/pulse";
+  response, shape, spinor, TAU, totalField, tracePulse, unitary, visibleTrace, type Pulse } from "../src/pulse";
 import { connect } from "../src/stroke";
 
 function close(v: Vec3, expected: Vec3) {
   v.forEach((x, i) => expect(x).toBeCloseTo(expected[i], 10));
 }
 
-test("a positive x field tips north toward +y and the raised cosine has area π", () => {
+test("default 10 kHz rectangular π pulse inverts in 50 µs with 500 lab revolutions", () => {
   const p = initialPulse();
+  expect(p.duration).toBe(50e-6);
+  expect(p.hz).toBe(10_000_000);
+  for (const [x,y,z] of p.fields) close([x/TAU,y,z],[10_000,0,0]);
+  const run = evolvePulse(p);
+  const omega = TAU*p.hz;
+  close(run.at(.5).mean, [0,1,0]);
+  close(run.at(1).mean, [0,0,-1]);
+  close(run.at(1,omega).mean, [0,0,-1]);
+  const trace = tracePulse(run,omega);
+  expect(trace.limited).toBe(true);
+  for (const u of [0,.5005,1]) {
+    const visible = visibleTrace(trace,run,omega,-1,u);
+    expect(visible.times).toContain(u);
+    expect(visible.times.length).toBeGreaterThanOrEqual(41);
+    visible.times.forEach((t,i)=>{
+      const phase = -TAU*500*t;
+      close(visible.paths[0][i],[-Math.sin(Math.PI*t)*Math.sin(phase),Math.sin(Math.PI*t)*Math.cos(phase),Math.cos(Math.PI*t)]);
+    });
+  }
+});
+
+test("a positive x field tips north toward +y and the raised cosine has area π", () => {
+  const p = {...initialPulse(), duration:1, fields:shape("Raised cosine",256,1)};
   expect(p.fields.reduce((s, v) => s + v[0] * p.duration / p.fields.length, 0)).toBeCloseTo(Math.PI, 12);
   const run = evolvePulse(p);
   close(run.at(.5).mean, [0, 1, 0]);
@@ -22,7 +45,7 @@ test("a positive x field tips north toward +y and the raised cosine has area π"
 });
 
 test("lab axes stay fixed, idle spin and active fields precess with the same sign", () => {
-  const p: Pulse = { ...initialPulse(), theta: 90, fields: [[0,0,0]] };
+  const p: Pulse = { ...initialPulse(), duration:1, theta: 90, fields: [[0,0,0]] };
   const run = evolvePulse(p);
   close(run.at(.25, TAU).mean, [0,-1,0]);
   close(totalField([1,0,-1], TAU, .25), [0,-1,TAU-1]);
@@ -52,6 +75,7 @@ test("simultaneous fields, full turns, noncommuting slices and probe gate match"
 test("inhomogeneity only scales transverse fields, fixed offsets persist in idle intervals", () => {
   const p: Pulse = { ...initialPulse(), mode:"ensemble", theta:90, fields:[[1,2,3],[0,0,0]] };
   p.ensemble.kind="both";
+  p.ensemble.width=Math.PI;
   const spin = members(p)[0];
   close(field(p,0,spin),[.8,1.6,3+Math.PI]);
   close(field(p,1,spin),[0,0,Math.PI]);

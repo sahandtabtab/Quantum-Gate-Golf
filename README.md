@@ -6,7 +6,7 @@ A quantum puzzle game about reaching a target in as few gates as possible. It ru
 
 ![Qubit Golf in the default minimal view](docs/qubit-golf.jpg)
 
-The home screen cycles through six live simulations. Use the arrows to choose one, or pause and drag the sphere to examine a path. **Watch showcase** opens the selected demonstration with a timeline and explanation. In **One pulse, two frames**, watch the same inversion trace a meridian and then a spiral.
+The home screen cycles through six live simulations. Use the arrows to choose one, or pause and drag the sphere to examine a path. **Watch showcase** opens the selected demonstration with a timeline and explanation. The third demonstration, **Spin inversion**, shows the same inversion tracing a meridian and then a spiral.
 
 **Game modes** lists three courses and six labs. The progress counter covers 60 challenges, with 31 course levels and 29 lab missions. Course levels unlock in sequence. You can try any lab immediately. **Continue** remembers where you were playing.
 
@@ -29,9 +29,9 @@ Choose **Sandbox** on the home screen to experiment without scores or gate targe
 - **Pair sandbox** gives you two wires, entangling gates and a choice of detector bases. Try H on A followed by A → B to prepare a Bell pair. You can also enter this editor through **Two-qubit lab**.
 - **Pulse sandbox** lets you draw three control fields, then follow one spin, three probes or an ensemble. The [pulse guide](docs/pulse-sandbox.md) covers drawing tools, units, frame conventions, and response plots.
 
-### One pulse, two frames
+### Spin inversion
 
-In **Pulse sandbox**, try the default raised cosine with a duration of 1 s and $\omega_0/(2\pi)$ set to 3 Hz. Start at $|0\rangle$ and pause halfway. In **Rotating frame** the spin points toward $+y$. Switch to **Lab frame** at the same instant and it points toward $-y$. Both views end at $|1\rangle$.
+In **Pulse sandbox**, choose **Default pulse** for a 10 kHz rectangular drive and a 10 MHz Larmor frequency. The spin flips from $|0\rangle$ to $|1\rangle$ in 50 µs. For the showcase's three-turn spiral, follow the [raised cosine example](docs/pulse-sandbox.md#try-a-spin-inversion).
 
 ## Campaign
 

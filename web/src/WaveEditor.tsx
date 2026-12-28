@@ -25,6 +25,11 @@ export const compact = (v: number) => {
   const value = Number(v.toPrecision(5)).toString();
   return value.length <= 7 ? value : v.toExponential(1).replace("e+", "e");
 };
+export function pulseTime(seconds: number, duration: number) {
+  if (duration < .001) return compact(seconds * 1e6) + " µs";
+  if (duration < 1) return compact(seconds * 1e3) + " ms";
+  return compact(seconds) + " s";
+}
 export const channel = (k: number) => "xyz"[k];
 export function B({ k }: { k: number }) {
   return <Tex>{"b_" + channel(k) + "(t)"}</Tex>;

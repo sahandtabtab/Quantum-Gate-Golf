@@ -49,7 +49,7 @@
 }
 .frameBar { padding: 9px var(--inset) 0; }
 .larmor { white-space: nowrap; color: var(--muted); }
-.pulseLab .larmor input { width: 5em; height: 31px; }
+.pulseLab .larmor input { width: 6.6em; height: 31px; }
 .pulseViewport { position:relative; flex: 1; min-height:185px; isolation:isolate; }
 .pulseViewport .labOrbit { top: 18px; right: calc(var(--inset) - 7px); }
 .pulseLegend, .pulseProbes, .pulseViewport .pulseComponents {
@@ -149,14 +149,16 @@
 .pulseChips button[aria-pressed=true] { color:var(--cyan); border-color:currentColor; }
 .waveInputs, .channelGrid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap: 12px 16px; }
 .waveInputs.three { grid-template-columns:repeat(3,minmax(0,1fr)); }
-.pulseLab .waveInputs label { display:block; min-width:0; color:var(--muted); }
+.pulseLab .waveInputs label { display:block; min-width:0; }
+.waveInputs label:not([data-axis]) { color:var(--muted); }
 .waveInputs :is(input[type=number],select) { display:block; margin-top:5px; width:100%; }
 .pulsePanel summary { cursor:pointer; font-weight:600; }
 .pulsePanel .pulseLine span { overflow-wrap:anywhere; }
 .channelGrid { grid-template-columns:repeat(3,1fr); justify-items:center; align-items:center; text-align:center; }
-.channelGrid[data-normalized=true] { grid-template-columns: .8fr .8fr .8fr 1.5fr; gap:10px; }
+.pulsePanel .pulseScales { gap:10px; }
+.pulseScales .tex { font-size:16px; }
+.pulseScales + p { margin-bottom:0; }
 .channelGrid div { display:contents; }
-.channelGrid input[type=number] { width:100%; }
 .pulseAnalysis { margin-top:6px; }
 .pulseAnalysis section > .tex { display:block; margin:10px auto; font-size:17px; text-align:center; }
 .magnetizationPlot { height:95px; }
@@ -200,7 +202,7 @@
   .frameBar { padding-top:5px; }
   .frameBar .pulseTabs { gap:10px; }
   .pulseLab .larmor { gap:4px; }
-  .pulseLab .larmor input { width:3.6em; padding:4px; font-size:14px; }
+  .pulseLab .larmor input { width:5.4em; padding:4px; font-size:14px; }
   .pulseLegend { font-size:11px; gap:5px; }
   .pulseProbes { gap:1px; left:6px; }
   .pulseProbes button { font-size:12px; padding:4px; }
@@ -228,7 +230,8 @@
   .pulseTransport .primaryButton { min-width:70px; gap:4px; padding:0 3px; }
   .pulseTransport output { font-size:12px; }
   .frameBar .pulseTabs { gap:6px; }
-  .pulseLab .larmor input { width:3em; }
+  .pulseLab .frameBar { gap:4px; }
+  .pulseLab .larmor input { font-size:13px; }
   .pulseGuide { font-size:13px; }
 }
 

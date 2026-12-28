@@ -59,6 +59,8 @@ test("the home preview respects reduced motion and opens the selected demonstrat
   await expect(button("Play preview")).toHaveText("Entanglement");
   await expect(page.getByTestId("pair-scene").locator("canvas")).toBeVisible();
   await button("Next preview").click();
+  await expect(button("Play preview")).toHaveText("Spin inversion");
+  await button("Next preview").click();
   await expect(button("Play preview")).toHaveText("Spin echo");
   await button("Watch showcase").click();
   await expect(page.getByRole("heading", { name: "Spin echo" })).toBeVisible();

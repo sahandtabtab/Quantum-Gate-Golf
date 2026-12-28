@@ -1,20 +1,20 @@
 import { useState } from "react";
 import { Icon } from "./Icon";
 import { Tex } from "./Tex";
-import { axes, clamp, presets, resample, shape, type Preset } from "./pulse";
+import { axes, clamp, presets, resample, shape, TAU, type Preset } from "./pulse";
 import { factor, representation, setMultiplier, type Wave, type useWaveDraft } from "./pulseDraft";
-import { B, channel, compact } from "./WaveEditor";
+import { B, channel, pulseTime } from "./WaveEditor";
 import type { Vec3 } from "./quantum";
 
 type NumericProps = {
   name: string; value: number; set: (n: number) => void;
-  min?: number; max?: number; integer?: boolean;
+  min?: number; max?: number; integer?: boolean; precision?: number;
 };
 // A typed decimal (including incomplete signs and exponents) commits once.
-export function Numeric({ name, value, set, min=-1e6, max=1e6, integer=false }: NumericProps) {
+export function Numeric({ name, value, set, min=-1e6, max=1e6, integer=false, precision=7 }: NumericProps) {
   const [text, type] = useState<string>();
   return <input type="number" step={integer ? 1 : "any"} aria-label={name} min={min} max={max}
-    title={String(value)} value={text ?? Number(value.toPrecision(7))}
+    title={String(value)} value={text ?? Number(value.toPrecision(precision))}
     onChange={e=>type(e.target.value)} onKeyDown={e=>{
       if (e.key === "Enter") e.currentTarget.blur();
       if (e.key === "Escape") { e.currentTarget.value = ""; e.currentTarget.blur(); }
@@ -86,10 +86,27 @@ export function SpinSettings({wave:p, edit, picking, pick, inspect, inspectSpin}
   </>;
 }
 
-export function Settings({wave:p,edit, visible, show}: Panel & {visible:boolean[];show:(v:boolean[])=>void}) {
-  const [preset, choose] = useState<Preset>("Raised cosine");
+export function Settings({wave:p,edit, visible, show, restore}: Panel & {visible:boolean[];show:(v:boolean[])=>void;restore:()=>void}) {
+  const [preset, choose] = useState<Preset>("Rectangular");
   const update = (a: boolean[], i: number) => a.map((v,k)=>k===i?!v:v);
   return <>
+    <section>
+      <div className="pulseLine">
+        <h3>Channel multipliers (Hz)</h3>
+        <button className="pulseLink" onClick={()=>{choose("Rectangular");restore();}}>Default pulse</button>
+      </div>
+      <div className="waveInputs three pulseScales">
+        {axes.map(k=>{
+          const label = "Ω_"+channel(k)+"/(2π)";
+          return <label key={k} data-axis={k}>
+            <Tex>{label}</Tex>
+            <Numeric name={label+" (Hz)"} value={p.factors[k]/TAU} min={1e-9} max={1e9} precision={12}
+              set={hz=>edit(setMultiplier(p,k,hz*TAU))}/>
+          </label>;
+        })}
+      </div>
+      <p>{p.normalized ? "A row value of 1 applies the frequency above." : "Changing a frequency rescales that entire row."}</p>
+    </section>
     <section>
       <h3>Waveform</h3>
       <div className="pulseLine">
@@ -115,14 +132,13 @@ export function Settings({wave:p,edit, visible, show}: Panel & {visible:boolean[
       </div>
     </section>
     <details>
-      <summary>Channels{p.normalized ? " and multipliers" : ""}</summary>
-      <div className="channelGrid" data-normalized={p.normalized}>
-        <span>Field</span><span>Show</span><span>Drive</span>{p.normalized && <span>× rad/s</span>}
+      <summary>Channels</summary>
+      <div className="channelGrid">
+        <span>Field</span><span>Show</span><span>Drive</span>
         {axes.map(k=><div key={k} data-axis={k}>
           <B k={k}/>
           <input type="checkbox" checked={visible[k]} aria-label={"Show "+channel(k)+" channel"} onChange={()=>show(update(visible,k))}/>
           <input type="checkbox" checked={p.enabled[k]} aria-label={"Drive "+channel(k)+" channel"} onChange={()=>edit({enabled:update(p.enabled,k)})}/>
-          {p.normalized && <Numeric name={channel(k)+" multiplier (rad/s)"} value={p.factors[k]} min={.000001} set={v=>edit(setMultiplier(p,k,v))}/>}
         </div>)}
       </div>
       <p>Show controls visibility. Drive includes the field in the simulation. The static offset always applies.</p>
@@ -158,7 +174,7 @@ export function SampleTools({wave:p, edit, selected, u, seek, adjust}:Panel & {
     <summary>Sample editor and transforms</summary>
     <div className="pulseLine">
       <label>Sample <Numeric name="Sample number" integer value={i+1} min={1} max={n} set={j=>seek((j-.5)/n,selected)}/></label>
-      <small><Tex>Δt</Tex> = {compact(p.duration/n)} s</small>
+      <small><Tex>Δt</Tex> = {pulseTime(p.duration/n,p.duration)}</small>
     </div>
     <div className="waveInputs three">
       {axes.map(k=><label key={k} data-axis={k}><B k={k}/>

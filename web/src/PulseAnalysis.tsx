@@ -2,7 +2,7 @@ import { memo, useEffect, useState } from "react";
 import { Tex } from "./Tex";
 import { Equation, Hamiltonian, LarmorHz } from "./PulseMath";
 import { axes, clamp, response, spinor, unitary, type Moment, type Pulse, type Spin, type Trace } from "./pulse";
-import { channel } from "./WaveEditor";
+import { channel, pulseTime } from "./WaveEditor";
 import type { Complex, Vec3 } from "./quantum";
 
 export const decimal = (v: number) => Math.abs(v)<.0005 ? "0.000" : v.toFixed(3);
@@ -102,7 +102,7 @@ export function PulseAnalysis({p,frame,inspect,focus,v,b,lab,omega,trace,u,seek,
   const label = lab ? "Lab" : "Rotating";
   return <div className="pulseAnalysis">
     <section>
-      <div className="pulseLine"><h3>{label} frame</h3><span>{decimal(frame.time)} s</span></div>
+      <div className="pulseLine"><h3>{label} frame</h3><span>{pulseTime(frame.time,p.duration)}</span></div>
       <Hamiltonian/><Equation/>
       <p>{lab?"Total lab field":"Effective rotating field"} {ensemble && !inspect && "· nominal"} (rad/s)</p>
       <Components v={b}/>
@@ -114,7 +114,8 @@ export function PulseAnalysis({p,frame,inspect,focus,v,b,lab,omega,trace,u,seek,
         <input aria-label="Scrub magnetization" type="range" min={0} max={1} step="any" value={u}
           onChange={e=>seek(+e.target.value)}/>
       </div>}
-      <div className="pulseLine"><span>0 s</span><span>−1 to +1</span><span>{p.duration} s</span></div>
+      {trace.limited ? <p>Reduce the frequency or duration to see the full time plot.</p> :
+        <div className="pulseLine"><span>0</span><span>−1 to +1</span><span>{pulseTime(p.duration,p.duration)}</span></div>}
     </section>
     {ensemble && <section>
       <h3>Ensemble · {frame.states.length}</h3>
@@ -144,17 +145,21 @@ export function PulseGuide() {
     <p>Drag across a row in either direction. The arrow follows the time under your pointer.
       The pale path and open circle predict the rest of the motion and its endpoint. Play follows the draft.
       Replay recalls the last completed run. Pin keeps a dashed reference while you edit.</p>
-    <p>Each slice holds all three components constant. In normalized mode multiply each row by its own angular frequency in rad/s.
-      Switching units leaves the waveform unchanged. A positive <Tex>b_x</Tex> tips a north-pole spin toward <Tex>+y</Tex>.</p>
+    <p>In normalized mode each row scales its channel frequency. For example, enter 10,000 Hz for <Tex>Ω_x/(2π)</Tex>.
+      Holding the <Tex>x</Tex> row at 1 for 50 µs gives a resonant <Tex>π</Tex> pulse.
+      The spin moves from the north pole through <Tex>+y</Tex> to the south pole. Choose Default pulse to try it.</p>
+    <p>Each slice holds all three components constant. Changing a multiplier rescales the whole row.
+      Switching field units preserves the physical waveform.</p>
     <div><Tex source={String.raw`\mathbf b(t)=b_x(t)\hat{\mathbf x}+b_y(t)\hat{\mathbf y}+b_z(t)\hat{\mathbf z}`}>b(t) = bₓ(t)x̂ + bᵧ(t)ŷ + b_z(t)ẑ</Tex></div>
     <div><Hamiltonian/></div><div><Equation/></div>
     <p>The signed angle about a constant field is <Tex source={String.raw`-\lvert\mathbf b\rvert\Delta t`}>−|b|Δt</Tex>.
       Pulse control missions use positive rotations in multiples of <Tex>π</Tex>. Import multiplies their drive by <Tex>−π</Tex> rad/s.</p>
-    <h3>One pulse, two frames</h3>
+    <h3>Reference frames</h3>
     <p>Edit in the rotating frame. The lab and rotating axes coincide at zero time.
       Enter <LarmorHz/> in Hz. Multiply by <Tex>2π</Tex> for <Tex source={String.raw`\omega_0`}>ω₀</Tex> in rad/s.</p>
     <div><Tex source={String.raw`\mathbf M_{\mathrm{lab}}(t)=R_z(-\omega_0 t)\mathbf M_{\mathrm{rot}}(t)`}>M_lab(t) = R_z(−ω₀t) M_rot(t)</Tex></div>
-    <p>Try the raised cosine with <Tex>T=1</Tex> s and <LarmorHz/> = 3 Hz. The same inversion traces a meridian or a three-turn spiral.
+    <p>At 10 MHz the lab frame shows 500 revolutions in 50 µs. Only the turns near the playhead are drawn.
+      Set <LarmorHz/> to 60,000 Hz to see a three-turn spiral instead.
       The lab field includes the nominal longitudinal bias. All spins share one reference. Each fixed offset enters once, even in silence.</p>
     <h3>Inspect and compare</h3>
     <p>Choose a probe to isolate it. State match compares final pure states by squared overlap.

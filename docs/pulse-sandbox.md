@@ -2,9 +2,13 @@
 
 Open **Sandbox → Pulse sandbox**. Drag across any waveform row. The solid path ends at the arrow, which follows the pointer in time. The pale continuation ends at an open circle, the predicted final state. On a phone, the controls and analysis are below the drawing area.
 
+The starting pulse is a resonant rectangular drive along $+x$. At a Rabi frequency of 10 kHz a half-turn takes $T_\pi=1/(2\times 10{,}000\,\mathrm{Hz})=50\,\mathrm{µs}$. The Larmor frequency is 10 MHz, so the lab frame shows 500 revolutions during that time. Set $\omega_0/(2\pi)$ to 60,000 Hz for three turns. **Default pulse** restores the starting settings. **Undo** brings your draft back.
+
 ![The extended HUD with a lab-frame spiral, rotating-frame fields and synchronized magnetization plot](pulse-sandbox.jpg)
 
 ## Try a spin inversion
+
+To reproduce **Spin inversion** from the showcase, use the following slower example.
 
 1. Choose **Single spin** and $|0\rangle$. Set duration to 1 s, offset to zero and $\omega_0/(2\pi)$ to 3 Hz. Enable all three channels.
 2. Choose **Raised cosine**, then **Apply preset**. Play in **Rotating frame**. At half time the spin points along $+y$.
@@ -32,7 +36,7 @@ For any duration $T$ in seconds, choose $\omega_0/(2\pi)$ equal to $3/T$ Hz for 
 
 ## Field and frame conventions
 
-The three programmed channels always specify the rotating-frame field. Direct values are angular frequencies in rad/s. In **Normalized** mode each row is dimensionless. Multiply it by that channel's angular frequency in rad/s to recover the programmed field. Switching representation preserves the physical waveform. Editing a multiplier scales the corresponding field.
+The three programmed channels always specify the rotating-frame field. Enter the channel multipliers $\Omega_x/(2\pi)$, $\Omega_y/(2\pi)$ and $\Omega_z/(2\pi)$ in Hz. In **Normalized** mode a row value of 1 applies its full channel frequency. For example, a value of 0.5 on a 10 kHz channel gives 5 kHz. **rad/s** shows the angular frequency directly. Switching units preserves the physical waveform. Editing a multiplier rescales its entire row in either mode.
 
 $$
 \mathbf b(t) = b_x(t)\hat{\mathbf x} + b_y(t)\hat{\mathbf y} + b_z(t)\hat{\mathbf z}
@@ -53,7 +57,7 @@ $$
 \mathbf b_{\mathrm{lab}}(t)=R_z(-\omega_0 t)\mathbf b_{\mathrm{rot}}(t)+\omega_0\hat{\mathbf z}.
 $$
 
-The field arrow uses the frame on screen. **Extended HUD** shows its components, the magnetization plot, probabilities and, for a pure input, complex amplitudes and the full unitary at the playhead. The sphere and time plot share a cursor. Axis labels stay fixed when switching frames. The renderer samples each slice at least 40 times per turn using an upper bound on rotation speed. Playback slows for fast precession. If more than 16,384 intervals would be needed, the editor hides the dense path and keeps exact time seeks available.
+The field arrow uses the frame on screen. **Extended HUD** shows its components, the magnetization plot, probabilities and, for a pure input, complex amplitudes and the full unitary at the playhead. The sphere and time plot share a cursor. Axis labels stay fixed when switching frames. The renderer samples at least 40 times per turn using an upper bound on rotation speed. Playback slows for fast precession. If more than 16,384 intervals would be needed, the sphere shows only the turns near the playhead. You can still scrub the entire pulse. Lower the frequency or shorten the pulse to see the full magnetization plot.
 
 ## Comparing experiments
 
