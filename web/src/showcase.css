@@ -70,7 +70,19 @@
 .homeCaption .pulseDemo { justify-content: center; }
 .homeCaption .demoWave svg { height: 35px; }
 .homeShow:has(.pulseDemo) .homeStage { bottom: 21%; }
+.homeShow:has(.pulseDemo) .previewPlay { text-wrap: balance; }
+.exhibitCopy:has(.pulseDemo) h1 {
+  font-size: clamp(32px, min(3.5vw, 7svh), 68px);
+  line-height: 1.04;
+  text-wrap: balance;
+}
+.showcase nav button { text-wrap: balance; }
+@media(min-width:951px) and (max-width:1170px) {
+  .showcase nav [data-exhibit="pulse"] { max-width: 9em; text-align: center; }
+}
 @media(max-width:950px) {
+  .exhibit:has(.pulseDemo) .exhibitStage { height: clamp(220px, calc(100svh - 445px), 48svh); }
+  .exhibitCopy:has(.pulseDemo) h1 { font-size: clamp(24px, 5.8vw, 40px); }
   .showcase .pulseDemo { justify-content: center; }
   .showcase nav { display: grid; grid-template-columns: repeat(3,1fr); gap: 0; }
   .showcase nav button { padding: 8px 1px; font-size: clamp(11px,3.1vw,14px); }
@@ -79,6 +91,9 @@
   .homeShow:has(.pulseDemo) .homeStage { bottom: 24%; }
   .homeShow .homeCaption .pulseDemo { display:grid; font-size: 12px; gap: 0; }
   .homeCaption .demoWave svg { height: 21px; }
+}
+@media(max-width:380px) {
+  .homeShow:has(.pulseDemo) .homeStage { bottom: 28%; }
 }
 @media(prefers-reduced-motion:reduce) {
   .exhibitCopy,.exhibitCopy p,.exhibitStage { animation:none; }

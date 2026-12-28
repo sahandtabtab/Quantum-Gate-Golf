@@ -21,7 +21,9 @@ test("showcase follows the spinor through 2π and 4π and opens its lab experime
   await button("Off resonance").click();
   await expect(page.locator(".demonstration")).toContainText("Worst fidelity");
   await button("Three probes").click();
+  await expect(page.locator(".exhibitCopy p")).toHaveText("Three states. One circuit.");
   await timeline.fill("0.39");
+  await expect(page.locator(".exhibitCopy p")).toHaveText("Each gate turns all three states together.");
   await expect(page.locator(".demonstration .on")).toHaveText("S");
   expect(await canvas!.evaluate(element => element.isConnected)).toBe(true);
   await button("Entanglement").click();
@@ -59,7 +61,7 @@ test("the home preview respects reduced motion and opens the selected demonstrat
   await expect(button("Play preview")).toHaveText("Entanglement");
   await expect(page.getByTestId("pair-scene").locator("canvas")).toBeVisible();
   await button("Next preview").click();
-  await expect(button("Play preview")).toHaveText("Spin inversion");
+  await expect(button("Play preview")).toHaveText("Sketch a waveform. See the evolution");
   await button("Next preview").click();
   await expect(button("Play preview")).toHaveText("Spin echo");
   await button("Watch showcase").click();

@@ -37,7 +37,7 @@ function Rules({ close }: { close: () => void }) {
         <button className="tool" onClick={close} aria-label="Close rules"><Icon name="close" /></button>
       </div>
       <h3>Read the evidence</h3>
-      <p>Each case hides one equally likely candidate. Every shot uses a fresh copy of that same hidden state. The cyan arrow previews the candidate you select.</p>
+      <p>Each case hides one equally likely candidate. Every shot uses a fresh copy of that same hidden state. The cyan Bloch vector shows the selected candidate.</p>
       <p>The table shows each candidate’s chance of a + result. Measure in X, Y or Z. A single + rules out a 0% prediction. A 50% prediction allows either sign.</p>
       <h3>Choose a state</h3>
       <p>For a Bloch vector <Tex>(x, y, z)</Tex>, <Tex>P(X+) = (1 + x)/2</Tex>. The same rule holds for Y and Z. Multiply the probabilities of the observed signs, then normalize across candidates to get their updated chances.</p>

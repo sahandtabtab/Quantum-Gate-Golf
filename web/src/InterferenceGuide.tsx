@@ -40,7 +40,7 @@ function Play() {
     <h3>Inspect the same instant three ways</h3>
     <p>Pause or drag the time trace. Switch the physical setup above the diagram or choose a sphere view below it. Your sequence and position stay the same.</p>
     <p><strong>Conditional spin</strong> shows the spin on path B. The spin on path A stays at <Tex>|0⟩</Tex>. Two spin states can point the same way yet have different phases.</p>
-    <p><strong>Path qubit</strong> shows the coherence between the paths. A longer arrow means stronger interference. At zero length the two outcomes are equally likely at every reference phase.</p>
+    <p><strong>Path qubit</strong> shows the coherence between the paths. A longer Bloch vector means stronger interference. At zero length the two outcomes are equally likely at every reference phase.</p>
     <p><strong>Both qubits</strong> shows the path and spin separately. They share one four-dimensional state. Open Amplitudes to see its four complex coefficients, ordered by path first and spin second. The spheres alone cannot show all their correlations.</p>
     <h3>Preview a different reference phase</h3>
     <p>The states are shown just before readout. Drag the phase graph to preview the output probabilities. The score always uses the angle printed below the graph, <Tex>0°</Tex> for the two port challenges and <Tex>+90°</Tex> for <em>Quarter phase</em>.</p>

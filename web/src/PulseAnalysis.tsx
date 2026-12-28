@@ -142,7 +142,7 @@ export function PulseAnalysis({p,frame,inspect,focus,v,b,lab,omega,trace,u,seek,
 export function PulseGuide() {
   return <article className="pulseGuide">
     <h3>Draw a field, follow the spin</h3>
-    <p>Drag across a row in either direction. The arrow follows the time under your pointer.
+    <p>Drag across a row in either direction. The Bloch vector shows the state at the time under your pointer.
       The pale path and open circle predict the rest of the motion and its endpoint. Play follows the draft.
       Replay recalls the last completed run. Pin keeps a dashed reference while you edit.</p>
     <p>In normalized mode each row scales its channel frequency. For example, enter 10,000 Hz for <Tex>Ω_x/(2π)</Tex>.
@@ -164,8 +164,8 @@ export function PulseGuide() {
     <h3>Inspect and compare</h3>
     <p>Choose a probe to isolate it. State match compares final pure states by squared overlap.
       Gate match uses <Tex source={String.raw`|\mathrm{Tr}(V^\dagger U)|/2`}>|Tr(V†U)|/2</Tex> for the full operations. Pinned plots share the fraction of each pulse's duration.</p>
-    <p>In Ensemble, Rabi scaling changes only the transverse field. Dots are members, spokes show a sample of the distribution, and the arrow shows their mean.
-      Select a member for its own arrow and trace. Extended HUD shows components, probabilities and response scans.</p>
+    <p>In Ensemble, Rabi scaling changes only the transverse field. Dots are members, spokes show a sample of the distribution, and the central vector shows their mean.
+      Select a member for its own Bloch vector and trace. Extended HUD shows components, probabilities and response scans.</p>
     <h3>Controls</h3>
     <p>Focus a waveform and use left and right to move, up and down to edit or Delete to zero a sample.
       Escape cancels a stroke. Ctrl or ⌘ with Z undoes it. Add Shift to redo. Space plays or pauses.

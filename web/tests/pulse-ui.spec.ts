@@ -166,14 +166,20 @@ test("pulse exhibit uses the shared carousel with no launch action and four pers
   await press(page,"Next preview");
   await expect(page.locator(".pulseDemo")).toContainText("Pulse sandbox");
   await press(page,"Watch showcase");
-  await expect(page.getByRole("heading",{name:"Spin inversion"})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Sketch a waveform. See the evolution"})).toBeVisible();
   await expect(page.getByRole("button",{name:/Try in/})).toHaveCount(0);
   const slider=page.getByRole("slider",{name:"Showcase timeline"});
   await slider.fill("0.33");
   await expect(page.locator(".pulseDemo")).toContainText("Rotating frame");
   await slider.fill("0.8");
   await expect(page.locator(".pulseDemo")).toContainText("Lab frame");
-  await expect(page.getByRole("math",{name:"ω₀/(2π)"})).toBeVisible();
+  await expect(page.locator(".exhibitCopy p")).toHaveText("In the lab frame, the same inversion winds many times around +z.");
+  for (const width of [320, 390, 960, 1280]) {
+    await page.setViewportSize({width,height:740});
+    expect((await slider.boundingBox())!.width).toBeGreaterThan(80);
+    await expect(page.getByRole("navigation",{name:"Demonstrations"})).toBeInViewport({ratio:0.99});
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
+  }
   await press(page,"Next demonstration");
   await expect(page.getByRole("heading",{name:"Spin echo"})).toBeVisible();
   await expect(button(page,"Try in lab")).toBeVisible();

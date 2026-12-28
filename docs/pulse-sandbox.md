@@ -1,6 +1,6 @@
 # Pulse sandbox
 
-Open **Sandbox → Pulse sandbox**. Drag across any waveform row. The solid path ends at the arrow, which follows the pointer in time. The pale continuation ends at an open circle, the predicted final state. On a phone, the controls and analysis are below the drawing area.
+Open **Sandbox → Pulse sandbox**. Drag across any waveform row. The solid path ends at the tip of the Bloch vector for the selected time. The pale continuation ends at an open circle, the predicted final state. On a phone, the controls and analysis are below the drawing area.
 
 The starting pulse is a resonant rectangular drive along $+x$. At a Rabi frequency of 10 kHz a half-turn takes $T_\pi=1/(2\times 10{,}000\,\mathrm{Hz})=50\,\mathrm{µs}$. The Larmor frequency is 10 MHz, so the lab frame shows 500 revolutions during that time. Set $\omega_0/(2\pi)$ to 60,000 Hz for three turns. **Default pulse** restores the starting settings. **Undo** brings your draft back.
 
@@ -8,11 +8,11 @@ The starting pulse is a resonant rectangular drive along $+x$. At a Rabi frequen
 
 ## Try a spin inversion
 
-To reproduce **Spin inversion** from the showcase, use the following slower example.
+To reproduce **Sketch a waveform. See the evolution** from the showcase, use a raised cosine with 15 lab-frame revolutions.
 
-1. Choose **Single spin** and $|0\rangle$. Set duration to 1 s, offset to zero and $\omega_0/(2\pi)$ to 3 Hz. Enable all three channels.
+1. Choose **Single spin** and $|0\rangle$. Set duration to 0.0000015 s (1.5 µs), offset to zero and $\omega_0/(2\pi)$ to 10,000,000 Hz. Enable all three channels.
 2. Choose **Raised cosine**, then **Apply preset**. Play in **Rotating frame**. At half time the spin points along $+y$.
-3. Switch to **Lab frame** during playback or while paused. The spin makes three revolutions about the vertical axis during the inversion. At half time it points along $-y$.
+3. Switch to **Lab frame** during playback or while paused. The spin makes 15 revolutions about the vertical axis during the inversion. At half time it points along $-y$.
 4. Pin the waveform and change one row. The dashed lines retain the original path and field samples. The horizontal position in both waveforms represents the same fraction of their respective durations.
 
 The example samples the following field at the midpoint of each slice. Its integrated area is $\pi$.
@@ -22,7 +22,7 @@ b_x(t) = \frac{\pi}{T}\left[1-\cos\left(\frac{2\pi t}{T}\right)\right],
 \qquad b_y(t)=b_z(t)=0,\quad 0\le t\le T.
 $$
 
-For any duration $T$ in seconds, choose $\omega_0/(2\pi)$ equal to $3/T$ Hz for three turns. Reapply the preset after changing duration if you want the same pulse area. Changing duration alone stretches the existing samples in time.
+For any duration $T$ in seconds, choose $\omega_0/(2\pi)$ equal to $15/T$ Hz for 15 turns. Reapply the preset after changing duration if you want the same pulse area. Changing duration alone stretches the existing samples in time.
 
 ## Editing and playback
 
@@ -57,7 +57,7 @@ $$
 \mathbf b_{\mathrm{lab}}(t)=R_z(-\omega_0 t)\mathbf b_{\mathrm{rot}}(t)+\omega_0\hat{\mathbf z}.
 $$
 
-The field arrow uses the frame on screen. **Extended HUD** shows its components, the magnetization plot, probabilities and, for a pure input, complex amplitudes and the full unitary at the playhead. The sphere and time plot share a cursor. Axis labels stay fixed when switching frames. The renderer samples at least 40 times per turn using an upper bound on rotation speed. Playback slows for fast precession. If more than 16,384 intervals would be needed, the sphere shows only the turns near the playhead. You can still scrub the entire pulse. Lower the frequency or shorten the pulse to see the full magnetization plot.
+The field vector uses the frame on screen. **Extended HUD** shows its components, the magnetization plot, probabilities and, for a pure input, complex amplitudes and the full unitary at the playhead. The sphere and time plot share a cursor. Axis labels stay fixed when switching frames. The renderer samples at least 40 times per turn using an upper bound on rotation speed. Playback slows for fast precession. If more than 16,384 intervals would be needed, the sphere shows only the turns near the playhead. You can still scrub the entire pulse. Lower the frequency or shorten the pulse to see the full magnetization plot.
 
 ## Comparing experiments
 
@@ -65,7 +65,7 @@ The field arrow uses the frame on screen. **Extended HUD** shows its components,
 - **Unitary probes** sends $|0\rangle$, $|+x\rangle$ and $|+y\rangle$ through the same field. Select a ket to isolate it. Select it again to restore all three. With a pin, state match is $|\langle\psi_{\rm pin}|\psi\rangle|^2$ and gate match is $|\operatorname{Tr}(U_{\rm pin}^\dagger U)|/2$. Without an isolated probe, the state comparison uses the first input.
 - **Ensemble** supports up to 401 members. Rabi inhomogeneity multiplies the transverse components only. Static resonance offsets add to the longitudinal component, including in idle slices. Each member keeps the same offset for the whole sequence. All members use one reference frequency.
 - Uniform spread is a half-width. Gaussian spread is one standard deviation. A combined sweep pairs deterministic samples from both distributions. During a stroke the editor previews up to 25 representative members plus the inspected member. Release to recompute the complete ensemble.
-- Dots represent members, spokes sample the distribution and the main arrow shows mean magnetization. **Inspect member** adds that spin's trajectory. **Extended HUD** shows final components versus offset or drive scale. For combined errors, choose **Both · heatmap** to inspect one final component across the two-dimensional sweep.
+- Dots represent members, spokes sample the distribution and the main vector shows mean magnetization. **Inspect member** adds that spin's trajectory. **Extended HUD** shows final components versus offset or drive scale. For combined errors, choose **Both · heatmap** to inspect one final component across the two-dimensional sweep.
 
 ## Importing a mission
 

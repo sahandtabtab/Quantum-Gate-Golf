@@ -6,13 +6,13 @@ A quantum puzzle game about reaching a target in as few gates as possible. It ru
 
 ![Qubit Golf in the default minimal view](docs/qubit-golf.jpg)
 
-The home screen cycles through six live simulations. Use the arrows to choose one, or pause and drag the sphere to examine a path. **Watch showcase** opens the selected demonstration with a timeline and explanation. The third demonstration, **Spin inversion**, shows the same inversion tracing a meridian and then a spiral.
+The home screen cycles through six live simulations. Use the arrows to choose one, or pause and drag the sphere to examine a path. **Watch showcase** opens the selected demonstration with a timeline and explanation. The third demonstration, **Sketch a waveform. See the evolution**, shows the same inversion tracing a meridian and then a spiral.
 
 **Game modes** lists three courses and six labs. The progress counter covers 60 challenges, with 31 course levels and 29 lab missions. Course levels unlock in sequence. You can try any lab immediately. **Continue** remembers where you were playing.
 
-**Play now** starts the campaign. Add gates from left to right, then press **RUN**. In the first course the arrow starts at |0⟩ and the gold point marks the target. Drag to orbit. Use the crosshair to return to the original view.
+**Play now** starts the campaign. Add gates from left to right, then press **RUN**. In the first course the initial state is |0⟩ and the gold point marks the target. Drag to orbit. Use the crosshair to return to the original view.
 
-**How to play → Gates** lets you compare the physical path, complex amplitudes and Z probabilities for four inputs. Try S and its inverse on |+x⟩. Their measurement odds agree in Z even though the arrows turn in opposite directions.
+**How to play → Gates** lets you compare the physical path, complex amplitudes and Z probabilities for four inputs. Try S and its inverse on |+x⟩. Their measurement odds agree in Z even though the Bloch vectors turn in opposite directions.
 
 ### Display and sound
 
@@ -31,7 +31,7 @@ Choose **Sandbox** on the home screen to experiment without scores or gate targe
 
 ### Spin inversion
 
-In **Pulse sandbox**, choose **Default pulse** for a 10 kHz rectangular drive and a 10 MHz Larmor frequency. The spin flips from $|0\rangle$ to $|1\rangle$ in 50 µs. For the showcase's three-turn spiral, follow the [raised cosine example](docs/pulse-sandbox.md#try-a-spin-inversion).
+In **Pulse sandbox**, choose **Default pulse** for a 10 kHz rectangular drive and a 10 MHz Larmor frequency. The spin flips from $|0\rangle$ to $|1\rangle$ in 50 µs. For the showcase's 15-turn spiral, follow the [raised cosine example](docs/pulse-sandbox.md#try-a-spin-inversion).
 
 ## Campaign
 
@@ -84,11 +84,11 @@ Drag across the x, y or z row to shape a pulse. Each slice lasts 0.25 time units
 
 ![A Bell pair in the two-qubit lab](docs/bell-pair.jpg)
 
-The two spheres display the reduced states of A and B. A maximally entangled pure pair has concurrence 1 and both local arrows shrink to zero. The four joint amplitudes retain the phase information. Selecting detector bases changes the readout. A measurement collapses a copy, leaving the scored circuit untouched. The two-qubit Sandbox also lets you use a measurement outcome as a new input.
+The two spheres display the reduced states of A and B. A maximally entangled pure pair has concurrence 1 and both local Bloch vectors shrink to zero. The four joint amplitudes retain the phase information. Selecting detector bases changes the readout. A measurement collapses a copy, leaving the scored circuit untouched. The two-qubit Sandbox also lets you use a measurement outcome as a new input.
 
 ### Compare a pair with its target
 
-In **The invisible sign**, run X on A alone. Both arrows reach the target rings, yet fidelity is zero. Choose **Compare target**. With both detectors set to Z, each state gives 01 or 10 with equal probability. Select **Try XX**. Now your pair always agrees and the target always disagrees. Changing the detector axes reveals the relative sign.
+In **The invisible sign**, run X on A alone. Both Bloch vectors reach the target rings, yet fidelity is zero. Choose **Compare target**. With both detectors set to Z, each state gives 01 or 10 with equal probability. Select **Try XX**. Now your pair always agrees and the target always disagrees. Changing the detector axes reveals the relative sign.
 
 The table follows the displayed state, including a paused gate or a measured copy. The table compares its predictions with the target. The first letter in **XY** sets A to X and the second sets B to Y. A detector’s positive result is |+⟩ in X, |+i⟩ in Y and |0⟩ in Z.
 
@@ -110,15 +110,15 @@ Each correlation E is the probability of agreeing minus the probability of disag
 
 Drag a gate along the wire to reorder it. The other gates slide aside to show the new position. Release to commit, or press **Esc** or drop away from the wire to cancel. Select a gate to remove it. Extended HUD also offers left and right buttons. On a full wire, select the gate you want to replace and choose a new one. After a miss the last gate is ready to replace. Undo and Redo restore previous edits, including a cleared draft. The arrows at the ends of a long wire move between groups of eight gates. Hold a gate over an arrow to drag it onto the next page. **Replay** uses the last run, including after you edit the draft. **Reset** clears the wire and its trail.
 
-Choose **Pause** below the sphere to inspect a single-qubit run. Drag the slider through a rotation or use the arrows to stop at a gate boundary. Try pausing halfway through H on the first level. The arrow has turned 90° around the diagonal axis and fidelity is 75%. **Resume** continues from the selected angle. If you scrub to the end, choose **Finish** to score the shot.
+Choose **Pause** below the sphere to inspect a single-qubit run. Drag the slider through a rotation or use the arrows to stop at a gate boundary. Try pausing halfway through H on the first level. The Bloch vector has turned 90° around the diagonal axis and fidelity is 75%. **Resume** continues from the selected angle. If you scrub to the end, choose **Finish** to score the shot.
 
-After a scored shot, the slider plots fidelity from 0% at the bottom to 100% at the top. Each interval spans one gate. Drag across the curve to follow the arrow. In Unitary design the curve tracks the whole gate even when you select one probe.
+After a scored shot, the slider plots fidelity from 0% at the bottom to 100% at the top. Each interval spans one gate. Drag across the curve to follow the state. In Unitary design the curve tracks the whole gate even when you select one probe.
 
-Try H then Z on **Find |+y⟩**. Choose **Peak** to see the arrow meet the target 90° into Z. Choose **Finish** to see where the full 180° turn left it, at 50% fidelity. **Peak** appears when the shot reached a higher fidelity earlier. Only the finish counts toward your score.
+Try H then Z on **Find |+y⟩**. Choose **Peak** to see the Bloch vector meet the target 90° into Z. Choose **Finish** to see where the full 180° turn left it, at 50% fidelity. **Peak** appears when the shot reached a higher fidelity earlier. Only the finish counts toward your score.
 
 In Sandbox, run X from |0⟩, select **Pin path**, append Z and run again. **Compare paths** shows a 100% state match and a 0% gate match. Both circuits send |0⟩ to the south pole. Select |+x⟩ to see the difference. X leaves that input in place and the extra Z sends it to |−x⟩.
 
-In the comparison, the gold point marks the pinned output. The slider moves the state arrow through the last run. **State match** compares the two outputs for one input. **Gate match** uses the same trace overlap as Unitary design. Both ignore global phase. Robust comparisons apply the same overrotation to both paths. Closing the comparison leaves the main playhead, draft and score untouched.
+In the comparison, the gold point marks the pinned output. The slider moves the Bloch vector through the last run. **State match** compares the two outputs for one input. **Gate match** uses the same trace overlap as Unitary design. Both ignore global phase. Robust comparisons apply the same overrotation to both paths. Closing the comparison leaves the main playhead, draft and score untouched.
 
 ![Three simultaneous probe trajectories and a scrubbed circuit](docs/three-probes.jpg)
 
@@ -128,7 +128,7 @@ In Sandbox, enter initial angles or use the crosshair beside an input to select 
 
 ### Explore pulse error
 
-Select **Extended HUD**. In **Robust bit flip**, run a single 180° pulse around x. Open **Explore pulse error** and switch between **Ideal** and **Scored**. With ideal pulses the arrow reaches |1⟩. At ε = +0.1 the pulse turns through 198° and fidelity falls to 97.553%.
+Select **Extended HUD**. In **Robust bit flip**, run a single 180° pulse around x. Open **Explore pulse error** and switch between **Ideal** and **Scored**. With ideal pulses the state reaches |1⟩. At ε = +0.1 the pulse turns through 198° and fidelity falls to 97.553%.
 
 Close the experiment, choose **Pin path**, then use **Undo** and try a three-pulse circuit. Open the experiment again. Drag or tap the graph to vary the fractional error on every pulse in both circuits. The solid line follows your last run and the dashed line follows the pin. Both show fidelity against the ideal target. In **Robust X gate**, switching the probe changes the sphere while the graph keeps showing whole-gate fidelity.
 
@@ -141,7 +141,7 @@ The draft’s fidelity expansion estimates sensitivity near zero error. The smoo
 In Sandbox, select **Extended HUD** and run H from |0⟩. Start each experiment by selecting X in the readout.
 
 - **Sample 100** measures 100 independently prepared copies. Every X result is |+x⟩. Switch to Z and sample again. Each copy has equal chances of giving |0⟩ and |1⟩.
-- **Measure one** measures a single copy and opens its own sphere. The state arrow shows the copy and the gold point marks the original preparation. Select Z and press **Measure Z** twice. The first result has a 50% chance and the second always repeats it. Switch back to X. Both X outcomes now have a 50% chance because the Z measurement changed the state.
+- **Measure one** measures a single copy and opens its own sphere. The Bloch vector shows the copy and the gold point marks the original preparation. Select Z and press **Measure Z** twice. The first result has a 50% chance and the second always repeats it. Switch back to X. Both X outcomes now have a 50% chance because the Z measurement changed the state.
 
 The table shows the last three outcomes and their probabilities just before each measurement. **Fresh copy** restores the original preparation. You can also pause during a gate and measure at that angle. Closing the experiment leaves the circuit and playhead untouched.
 

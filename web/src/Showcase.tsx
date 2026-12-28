@@ -8,19 +8,19 @@ import { View, PairScene } from "./Scene";
 import { ThemeToggle, type Preferences } from "./Tools";
 import { useSignal } from "./signal";
 import { evolvePulse, initialPulse, shape, TAU, tracePulse } from "./pulse";
-import { LarmorHz } from "./PulseMath";
 import "./showcase.css";
 
 const sequence = ["H", "T", "X", "S", "H", "Z", "T", "Y"];
 const probes = [[0,0],[Math.PI/2,0],[Math.PI/2,Math.PI/2]].map(([theta,phi]) =>
   sequenceStates(sequence,stateFromBloch(theta,phi)).map(blochVector));
 const bell=simulatePair(PAIR_SANDBOX,["HA","CNOT_AB","ZA"]);
-// Use three revolutions so each turn is visible in the illustration.
-const inversion = evolvePulse({...initialPulse(), duration: 1, hz: 3, fields: shape("Raised cosine", 256, 1)});
+// At 10 MHz this 1.5 µs inversion shows 15 resolved lab-frame turns.
+const duration = 1.5e-6;
+const inversion = evolvePulse({...initialPulse(), duration, fields: shape("Raised cosine", 256, duration)});
 const labOmega = TAU * inversion.pulse.hz;
 const rotation = tracePulse(inversion,0);
 const spiral = tracePulse(inversion,labOmega);
-const raisedCosine = inversion.pulse.fields.map(([x],i) => (i+.5) + "," + (38-35*x/TAU)).join(" ");
+const raisedCosine = inversion.pulse.fields.map(([x],i) => (i+.5) + "," + (38-35*x*duration/TAU)).join(" ");
 
 function pulseExhibit(time: number) {
   const lab = time >= .51;
@@ -44,21 +44,21 @@ function pulseExhibit(time: number) {
   </div>;
   const story = time < .15
     ? <>Draw a raised cosine. Its area is <Tex>π</Tex>.</>
-    : lab ? <>At <LarmorHz/> = <Tex>3/T</Tex> Hz, the same inversion winds three times around <Tex>+z</Tex>.</>
+    : lab ? <>In the lab frame, the same inversion winds many times around <Tex>+z</Tex>.</>
     : <>A positive <Tex>b_x</Tex> tips the spin toward <Tex>+y</Tex>, then down to <Tex>|1⟩</Tex>.</>;
   return {scene,readout,story};
 }
 
 const exhibits = [
   { title: "Three probes", focus: "Unitary motion", duration: 12200, experiment: "", pulses: sequence,
-    story: ["Three perpendicular arrows. One circuit.", "Each gate turns all three arrows together.", "Watch the angles between them. They stay at 90°."] },
+    story: ["Three states. One circuit.", "Each gate turns all three states together.", "The three Bloch vectors stay 90° apart."] },
   { title: "Entanglement", focus: "A Bell pair", duration: 14600, experiment: "pair", pulses: [],
-    story: ["A Hadamard gate puts qubit A in a superposition. B stays at the north pole.", "Watch the arrows shrink as CNOT entangles the pair. At full entanglement the X outcomes agree.", "A phase flip on A changes agreement to disagreement in X. The local states stay the same."] },
-  { title: "Spin inversion", focus: "Pulse sandbox", duration: 14500, experiment: "pulse", pulses: [], story: [] },
+    story: ["A Hadamard gate puts qubit A in a superposition. B stays at the north pole.", "Watch the Bloch vectors shrink as CNOT entangles the pair. At full entanglement the X outcomes agree.", "A phase flip on A changes agreement to disagreement in X. The local states stay the same."] },
+  { title: "Sketch a waveform. See the evolution", focus: "Pulse sandbox", duration: 14500, experiment: "pulse", pulses: [], story: [] },
   { title: "Spin echo", focus: "Static detuning", duration: 10300, experiment: "echo-static", pulses: ["WAIT","X180","WAIT"],
     story: ["401 spins start together. Small frequency differences pull them apart.", "A half-turn about x reverses the order of their phases.", "The faster spins catch up again. The signal returns."] },
   { title: "The hidden sign", focus: "Interference", duration: 11800, experiment: "phase-bright", pulses: ["X180","X180","X180","X180"],
-    story: ["The input splits into two paths. One keeps the spin at |0⟩. The sphere shows the spin on the other path.", "After 360° the arrow returns, but the spinor has changed sign. The dark port lights up.", "Keep turning to 720°. The sign is restored and the bright port fills again."] },
+    story: ["The input splits into two paths. One keeps the spin at |0⟩. The sphere shows the spin on the other path.", "After 360° the Bloch vector returns, but the spinor has changed sign. The dark port lights up.", "Keep turning to 720°. The sign is restored and the bright port fills again."] },
   { title: "Off resonance", focus: "Ensemble control", duration: 11200, experiment: "ensemble-detuning", pulses: ["Y90","X180","Y180","YM90"],
     story: ["One field drives 401 spins with different detunings.", "Each spoke follows one sample of the frequency spread.", "Watch the central spin reach the south pole while its neighbours fall short."] },
 ];
@@ -258,7 +258,7 @@ export default function Showcase({exit,experiment,sandbox,options,change,pair,in
           <input aria-label="Showcase timeline" type="range" min={0} max={1} step={.001} value={time}
             onChange={e=>{play(false);seek(Number(e.currentTarget.value));}} />
         </div>
-        <nav aria-label="Demonstrations">{exhibits.map((x,k)=><button key={x.title}
+        <nav aria-label="Demonstrations">{exhibits.map((x,k)=><button key={x.title} data-exhibit={x.experiment}
           aria-pressed={k===chapter} onClick={()=>jump(k)}>{x.title}</button>)}</nav>
       </footer>
     </main>

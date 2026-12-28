@@ -189,7 +189,7 @@ const challenges: Experiment[] = [
   {
     ...INTERFEROMETER, id: "phase-dark", title: "The hidden sign", metric: "Dark port",
     mission: "Send all output to “Dark”. Can you reverse the interference pattern while returning the spin to its starting direction?",
-    lesson: "A full 360° turn brings the arrow back to the start but gives the spin state a minus sign. When the paths recombine, the two amplitudes cancel at “Bright” and add at “Dark”.",
+    lesson: "A full 360° turn brings the Bloch vector back to the start but gives the spin state a minus sign. When the paths recombine, the two amplitudes cancel at “Bright” and add at “Dark”.",
     gateLimit: 2, allowedGates: HALF_PULSES, preset: ["X180"], solution: ["X180", "X180"],
   },
   {

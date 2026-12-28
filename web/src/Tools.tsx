@@ -159,22 +159,22 @@ export function Tools({ options, change, reset, compact = false, lab, guide, pai
               {sheet === "guide" && pairs && (
                 <>
                   <Lesson icon="circuit" title="Build two wires">Choose A or B for a single-qubit gate. A dot marks a control. Drag a gate to reorder the circuit. Select it to remove it. When the circuit is full, choosing a gate replaces the selection.</Lesson>
-                  <Lesson icon="orbit" title="Read the pair">Each globe shows the local state of one qubit. As the pair becomes entangled, the local arrows shrink. Concurrence ranges from 0 for a product state to 1 for a maximally entangled pair.</Lesson>
+                  <Lesson icon="orbit" title="Read the pair">Each globe shows the local state of one qubit. As the pair becomes entangled, the local Bloch vectors shrink. Concurrence ranges from 0 for a product state to 1 for a maximally entangled pair.</Lesson>
                     <Lesson icon="target" title="Compare target">Two pairs can look identical on the spheres. Compare their predicted outcomes, then try the suggested detector axes to see where the probabilities differ most. In XY, A measures X and B measures Y.</Lesson>
                   <Lesson icon="pulse" title="Test a prediction">Select X, Y or Z for each detector. Measure one qubit on a copy, then check what you can predict about the other. Restore the copy to try again.</Lesson>
                 </>
               )}
               {sheet === "guide" && rush && <>
-                <Lesson icon="bolt" title="Make one turn">Pick the gate that carries the cyan arrow to the gold point. Each choice runs immediately. You can also use keys 1–4.</Lesson>
+                <Lesson icon="bolt" title="Make one turn">Pick the gate that carries the cyan Bloch vector to the gold point. Each choice runs immediately. You can also use keys 1–4.</Lesson>
                 <Lesson icon="replay" title="Compare paths">After a miss, select See why. The dashed trail shows the path you tried while the correct move plays. The clock waits while you study the result.</Lesson>
               </>}
               {sheet === "guide" && !lab && !pairs && !rush && (
                 <>
                   <Lesson icon="aim" title="Find your target">
-                    The cyan arrow shows your qubit. It starts at |0⟩, the north pole. In state transfer, aim for the gold point. Drag to orbit. The dashed half of the equator is behind the sphere’s center. A gold dashed line shows the active rotation axis.
+                    The cyan Bloch vector shows your qubit. It starts at |0⟩, the north pole. In state transfer, aim for the gold point. Drag to orbit. The dashed half of the equator is behind the sphere’s center. A gold dashed line shows the active rotation axis.
                   </Lesson>
                   <Lesson icon="circuit" title="Build from left to right">
-                    Each gate rotates the arrow. Add gates within the limit, then press RUN. Drag a gate along the wire to reorder it, then compare the paths.
+                    Each gate rotates the Bloch vector. Add gates within the limit, then press RUN. Drag a gate along the wire to reorder it, then compare the paths.
                   </Lesson>
                   <Lesson icon="replay" title="Learn from each shot">
                     Pause and drag the slider to inspect a turn. Open Extended HUD for the math, pulse error analysis or Sandbox measurements. Resume there or choose Finish at the end. After a scored shot, the curve shows fidelity from 0% to 100%. If it peaked earlier, tap Peak to see where. Only the finish counts.

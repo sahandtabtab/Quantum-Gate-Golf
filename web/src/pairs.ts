@@ -80,7 +80,7 @@ export const PAIR_PUZZLES: PairPuzzle[] = [
   {
     ...ZERO, id: "pair-bell", title: "Shared fate",
     mission: "Make 00 and 11 equally likely with matching phases. Either qubit alone should look random.",
-    lesson: "A Hadamard splits one amplitude. A controlled flip links the two outcomes. Both local arrows vanish, yet the joint state is pure.",
+    lesson: "A Hadamard splits one amplitude. A controlled flip links the two outcomes. Both local Bloch vectors vanish, yet the joint state is pure.",
     target: PHI, targetLabel: "(|00⟩ + |11⟩) / √2",
     gateLimit: 2, allowedGates: BOTH, solution: ["HA", "CNOT_AB"],
   },
@@ -149,7 +149,7 @@ export const PAIR_PUZZLES: PairPuzzle[] = [
   {
     ...ZERO, id: "pair-partial", title: "Faint link",
     mission: "Link the even outcomes with unequal weights. Aim for a concurrence of 1/√2 and a negative quarter turn on |11⟩.",
-    lesson: "Hadamards can convert a T phase into a small X rotation. A controlled flip then shares the unequal amplitudes. Both arrows retain some length.",
+    lesson: "Hadamards can convert a T phase into a small X rotation. A controlled flip then shares the unequal amplitudes. Both Bloch vectors retain some length.",
     target: ket(Math.cos(Math.PI / 8), 0, 0, complex(0, -Math.sin(Math.PI / 8))),
     targetLabel: "cos(π/8)|00⟩ − i sin(π/8)|11⟩",
     gateLimit: 4, allowedGates: [...BOTH, "TA", "TB", "SA", "SB"], solution: ["HA", "TA", "HA", "CNOT_AB"],
@@ -157,7 +157,7 @@ export const PAIR_PUZZLES: PairPuzzle[] = [
   {
     id: "pair-unwind", title: "Unwind",
     mission: "Remove the conditional sign and decode the remaining phases into |01⟩.",
-    lesson: "After the conditional sign is removed, the two local arrows regain full length. An inverse S subtracts a quarter turn before decoding in X.",
+    lesson: "After the conditional sign is removed, the two local Bloch vectors regain full length. An inverse S subtracts a quarter turn before decoding in X.",
     initial: ket(1, -1, i, i), initialLabel: "(|00⟩ − |01⟩ + i|10⟩ + i|11⟩) / 2",
     target: ket(0, 1, 0, 0), targetLabel: "|01⟩",
     gateLimit: 4, allowedGates: ["HA", "HB", "SA", "SB", "SDGA", "SDGB", "CZ", "SWAP", "CNOT_AB", "CNOT_BA"],
@@ -176,7 +176,7 @@ export const PAIR_PUZZLES: PairPuzzle[] = [
 export const PAIR_SANDBOX: PairPuzzle = {
   ...ZERO, id: "pair-sandbox", title: "Pair sandbox",
   mission: "Build a circuit, change the detector bases and measure either qubit.",
-  lesson: "An arrow describes a single qubit. When the arrows shrink, more of the pair’s information lives in the correlations.",
+  lesson: "Each Bloch vector describes one qubit. When the vectors shrink, more of the pair’s information lives in the correlations.",
   target: null, targetLabel: "Free play", gateLimit: 10, solution: [],
   allowedGates: [
     "HA", "HB", "XA", "XB", "YA", "YB", "ZA", "ZB",

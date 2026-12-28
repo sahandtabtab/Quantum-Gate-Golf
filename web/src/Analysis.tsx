@@ -281,16 +281,16 @@ export function lessonFor(puzzle: Puzzle, result: PuzzleResult, gates: string[],
     const weakest = cases.reduce((a, b) => a.fidelity < b.fidelity ? a : b);
     const aligned = cases.find(probe => probe.fidelity > 1 - 1e-10);
     if (aligned) return `At the finish, ${aligned.startLabel} matches its target. Inspect ${weakest.startLabel} to see why the whole rotation misses.`;
-    return `The ${weakest.startLabel} probe finished furthest off. One matching arrow alone can hide a phase error.`;
+    return `The ${weakest.startLabel} probe finished furthest off. One matching state can hide a phase error.`;
   }
   if (solved) {
     if (puzzle.id === "plus_x") return "H put the qubit on the equator. Measuring in the Z basis now gives 0 or 1 with equal probability.";
     if (puzzle.id === "one") return "The south pole is |1⟩. A Z-basis measurement now gives 1 with certainty.";
     if (Math.abs(z) < 1e-6) return "All equator states give a 50/50 Z measurement. Their relative phases distinguish them.";
-    return "The state matches the target up to a global phase, which doesn't move the arrow.";
+    return "The state matches the target up to a global phase, which leaves the Bloch vector unchanged.";
   }
   if (puzzle.id === "plus_x" && gates[0] === "X") return "X turns around the target axis. The x component stays at zero, so fidelity stays at 50%.";
-  if (Math.abs(z - 1) < 1e-6) return "The shot ended at the north pole. A rotation around z leaves that arrow in place.";
+  if (Math.abs(z - 1) < 1e-6) return "The shot ended at the north pole. A rotation around z leaves the Bloch vector unchanged.";
   if (Math.abs(z + 1) < 1e-6) return "The shot ended at |1⟩. The equator is halfway between the poles.";
   if (Math.abs(z - targetBloch[2]) < 1e-6) {
     const angle = Math.atan2(x * targetBloch[1] - y * targetBloch[0], x * targetBloch[0] + y * targetBloch[1]);
